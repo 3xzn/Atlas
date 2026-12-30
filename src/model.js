@@ -97,7 +97,7 @@ function catalog(){
  }
  // A deliberately rich dossier with multiple authors' claims and separate versions.
  const replace=(id,obj)=>Object.assign(nodes.find(n=>n.id===id),obj);
- replace('c-q-0001',{demoRepresentative:true,title:'对称矩阵的 Rayleigh 商上界是什么？',text:'在给定实对称矩阵 A 的条件下，对非零向量 x，二次型比值 xᵀAx / xᵀx 的上界是什么？这是基础数学例题，不是公开未解猜想。',topic:'线性代数',status:'',seq:3});
+ replace('c-q-0001',{demoRepresentative:true,landmarkLabel:'Rayleigh 商上界',title:'对称矩阵的 Rayleigh 商上界是什么？',text:'在给定实对称矩阵 A 的条件下，对非零向量 x，二次型比值 xᵀAx / xᵀx 的上界是什么？这是基础数学例题，不是公开未解猜想。',topic:'线性代数',status:'',seq:3});
  replace('c-q-0002',{demoRepresentative:false,title:'怎样从极值问题想到特征向量？',topic:'线性代数',text:'希望解释构造动机和适用条件，不只是计算 C。',status:'open'});
  replace('c-q-0003',{title:'约束改变后极值方法仍适用吗？',topic:'线性代数',status:'open'});
  nodes.push(N('c-a-rayleigh','account','实对称情形的特征值解释',{topic:'线性代数',seq:24,entry:'学术目录',author:'合成整理者 A',text:'在实对称矩阵的正交特征分解条件下，Rayleigh 商为特征值的加权平均，最大值为最大特征值。此为演示解释。'}));
@@ -179,7 +179,13 @@ function dossier(view,id){
  const n=view.byId.get(id);if(!n)return null;
  const questionIds=n.kind==='account'?view.edges.filter(e=>e.from===id&&e.role==='responds').map(e=>e.to):[id];
  const accounts=n.kind==='account'?[n]:view.edges.filter(e=>e.role==='responds'&&questionIds.includes(e.to)).map(e=>view.byId.get(e.from));
- const entries=accounts.map(a=>({a,questions:view.edges.filter(e=>e.from===a.id&&e.role==='responds').map(e=>view.byId.get(e.to)),grounds:view.edges.filter(e=>e.from===a.id&&e.role==='basis').map(e=>view.byId.get(e.to)),challenges:view.edges.filter(e=>e.role==='challenges'&&e.to===a.id).map(e=>view.byId.get(e.from)),state:view.state.get(a.id),heads:Object.values(view.heads).filter(j=>j.target===a.id)}));
+ const entries=accounts.map(a=>{
+  // Only DSH lines use 'uses' for grounds. Core applications use it for a different role.
+  const role=a.importFormat==='DSH Atlas v1'?'uses':'basis';
+  const evidence=view.edges.filter(e=>e.from===a.id&&e.role===role)
+   .map(e=>({object:view.byId.get(e.to),note:e.note}));
+  return {a,evidence,questions:view.edges.filter(e=>e.from===a.id&&e.role==='responds').map(e=>view.byId.get(e.to)),grounds:evidence.map(g=>g.object),challenges:view.edges.filter(e=>e.role==='challenges'&&e.to===a.id).map(e=>view.byId.get(e.from)),state:view.state.get(a.id),heads:Object.values(view.heads).filter(j=>j.target===a.id)};
+ });
  return {object:n,questions:questionIds.map(x=>view.byId.get(x)),accounts:entries,resolutions:view.edges.filter(e=>e.role==='settles'&&questionIds.includes(e.to)).map(e=>({object:view.byId.get(e.from),question:view.byId.get(e.to)}))};
 }
 // Presentation metadata only. No nodes, edges or knowledge claims are added.
@@ -197,7 +203,7 @@ function semanticRegion(view,ids){
    return {id:n.id,label:n.facet?.subject||n.title,title:n.title,group:n.facet?.group||'',members,questionCount:membersQ.length,representative:rep?{id:rep.id,title:rep.title,explicit:!!rep.demoRepresentative}:null,synthetic:n.facet?.kind==='authored-synthetic-classification'};
  });
  const representative=qs.slice().sort((a,b)=>(degree.get(b.id)||0)-(degree.get(a.id)||0)||Number(!!b.demoRepresentative)-Number(!!a.demoRepresentative)||a.id.localeCompare(b.id))[0]||ns.slice().sort((a,b)=>(degree.get(b.id)||0)-(degree.get(a.id)||0)||a.id.localeCompare(b.id))[0];
- return {localImport:ns.some(n=>n.localImport),themes:[...themes.values()],materials,representative:representative?{id:representative.id,title:representative.title,kind:representative.kind,degree:degree.get(representative.id)||0}:null,counts:{objects:ns.length,questions:qs.length,materials:materials.length},classification:named.length?'合成分类':'未登记分类'};
+ return {localImport:ns.some(n=>n.localImport),themes:[...themes.values()],materials,representative:representative?{id:representative.id,title:representative.title,label:representative.demoRepresentative?representative.landmarkLabel:undefined,kind:representative.kind,degree:degree.get(representative.id)||0}:null,counts:{objects:ns.length,questions:qs.length,materials:materials.length},classification:named.length?'合成分类':'未登记分类'};
 }
 function exportView(data,view,overlays=[],saved=[],options={}){
  if(options.publicOnly&&data.kind!=='catalog')throw Error('私人求索不能作为公共目录导出');

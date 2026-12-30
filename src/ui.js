@@ -257,6 +257,21 @@ function pickFinish(all){
 function section(title,html){return html?'<h2>'+E(title)+'</h2>'+html:''}
 function fold(title,html){return html?'<details><summary>'+E(title)+'</summary>'+html+'</details>':''}
 function renderTabs(){if(S.layout!=='c'||!tabs.length){$('reading-tabs').hidden=true;return}$('reading-tabs').hidden=false;$('reading-tabs').innerHTML=tabs.map(id=>'<div class="tab '+(id===S.focus?'active':'')+'"><button data-open="'+E(id)+'" title="'+E(V.byId.get(id).title)+'">'+E(V.byId.get(id).title)+'</button><button data-tab-close="'+E(id)+'" title="关闭标签">×</button></div>').join('')}
+function judgmentRow(j){
+ const axis={understand:'理解',endorse:'认可'}[j.axis]||j.axis;
+ const value={yes:'是',no:'否',clear:'已撤回'}[j.value]||j.value;
+ const aspect=j.aspect?(V.byId.get(j.aspect)?.title||j.aspect):'整体';
+ const who=j.recordId?' · '+j.actor+' #'+j.seq:'';
+ return '<div class="judge-row"><span>'+E(axis+' · '+aspect+who)+'</span><b>'+E(value)+'</b></div>';
+}
+function compareAccount({a,questions,evidence,heads}){
+ const grounds=evidence.filter(g=>g.object).map(g=>
+  relButton(g.object,'根据')+(g.note?'<small class="local-link-note">'+E(g.note)+'</small>':'')).join('');
+ const body=a.text===a.title?'':'<p style="font-size:13px">'+E(a.text)+'</p>';
+ return '<div class="account-comparison">'+relButton(a,'解释 · '+a.author)+body+
+  '<small>回应：'+E(questions.filter(Boolean).map(q=>q.title).join('；'))+'</small>'+
+  grounds+heads.map(judgmentRow).join('')+'</div>';
+}
 function renderDetail(){const n=selected();if(!readingD){$('drawer').hidden=true;return}if(!n){$('drawer').hidden=true;return}$('drawer').hidden=false;$('drawer-label').textContent=kind(n);$('pin-read').hidden=S.layout!=='c';$('back').disabled=!backstack.length;renderTabs();
  const rr=rels(n.id),a=rr.filter(e=>e.role==='responds'&&e.to===n.id),grounds=rr.filter(e=>['basis','evidence','uses','dependsOn'].includes(e.role)&&e.from===n.id),others=rr.filter(e=>!a.includes(e)&&!grounds.includes(e)),d=M.dossier(V,n.id),judges=Object.values(V.heads).filter(j=>j.target===n.id),events=V.events.filter(j=>j.target===n.id||j.replacement===n.id);
  const linklist=es=>es.map(e=>{const x=relation(e,n.id);return x?relButton(x,relName(e)+' · '+M.LAYERS[e.layer]+(imported(n)&&e.rawRole?' · 原关系 '+e.rawRole:''))+(imported(n)&&e.note?'<small class="local-link-note">'+E(e.note)+'</small>':''):''}).join('');
@@ -264,10 +279,10 @@ function renderDetail(){const n=selected();if(!readingD){$('drawer').hidden=true
  const other=V.byId.get(e.questionFrom===n.id?e.questionTo:e.questionFrom),from=V.byId.get(e.from),to=V.byId.get(e.to);
  return '<div class="local-link-note">'+E(relName(e)+' · '+M.LAYERS[e.layer]+' · 理解线原关系（疑问端点投影）')+'</div>'+relButton(other,'所属疑问')+relButton(from,'原起点理解线 · '+e.fromLine)+relButton(to,'原终点理解线 · '+e.toLine)+(e.note?'<small>'+E(e.note)+'</small>':'')
  }).join(''):'';
- const judgments=judges.length?judges.map(j=>'<div class="judge-row"><span>'+E(({understand:'理解',endorse:'认可'}[j.axis]||j.axis))+' '+(j.aspect?'· '+E(V.byId.get(j.aspect)?.title||j.aspect):'')+(imported(n)&&j.recordId?' · '+E(j.actor)+' #'+E(j.seq):'')+'</span><b>'+E(({yes:'是',no:'否',clear:'已撤回'}[j.value]||j.value))+'</b></div>').join('') :imported(n)&&n.importFormat==='DSH Atlas v1'?'<small>该导出未包含独立的本人判断事件；状态不能替代判断。</small>':'<small>未有获准明确判断；不等于否定。</small>';
+ const judgments=judges.length?judges.map(judgmentRow).join('') :imported(n)&&n.importFormat==='DSH Atlas v1'?'<small>该导出未包含独立的本人判断事件；状态不能替代判断。</small>':'<small>未有获准明确判断；不等于否定。</small>';
  const source=n.source?'<div class="source"><b>'+E(n.source.title)+'</b><br>'+E(n.source.edition)+' · '+E(n.source.loc)+'<br>'+E(n.source.excerpt)+'</div>':'';
  const localFacts=imported(n)?'<div class="local-provenance"><b>'+E(sourceNames[origins.get(n.id)])+'</b><br>原记录 ID：<span class="local-id">'+E(n.recordId)+'</span><br>'+E(roleName(n))+' · '+E(n.author)+'<br>'+(n.importFormat==='DSH Atlas v1'?'紧凑摘录；未导出全文、独立判断与版本时不得推断。':'Core 0.6 固定上界记录；登记引用不等于拥有原件全文。')+'</div>'+fold('源字段（原值）',(n.fields||[]).map(f=>'<div class="local-field"><small>'+E(f.label)+'</small><p>'+E(f.value)+'</p></div>').join('')):'';
- const dossier=n.kind==='question'&&d?.accounts.length?d.accounts.map(({a,questions,grounds,state,heads})=>'<div style="margin:13px 0">'+relButton(a,'解释 · '+a.author)+'<p style="font-size:13px">'+E(a.text)+'</p><small>回应：'+E(questions.filter(Boolean).map(q=>q.title).join('；'))+'</small>'+grounds.filter(Boolean).map(g=>relButton(g,'根据')).join('')+heads.map(j=>'<div class="judge-row"><span>'+E(({understand:'理解',endorse:'认可'}[j.axis]||j.axis))+'</span><b>'+E(({yes:'是',no:'否',clear:'已撤回'}[j.value]||j.value))+'</b></div>').join('')+'</div>').join(''):'';
+ const dossier=n.kind==='question'&&d?.accounts.length?d.accounts.map(compareAccount).join(''):'';
  $('details').innerHTML='<div class="eyebrow"><i style="--tone:'+color(n)+'"></i>'+E(n.topic)+' · '+(composing?E(sourceNames[origins.get(n.id)])+' · ':'')+E(n.entry)+(imported(n)&&n.seq===0?' · 无序号':' · #'+n.seq)+'</div><h1>'+E(n.title)+'</h1>'+ (status(n).length?'<div class="record-state '+(state(n).resolved?'resolved':'')+'">'+E(status(n).join(' · '))+'</div>':'')+'<p>'+E(n.text)+'</p>'+source+localFacts+
    section('解释',linklist(a))+section('根据与材料',linklist(grounds))+section('关联',linklist(others))+fold('理解线关系 · 回查原端点',projectedLinks)+
    fold('展开解释全文与比较',dossier)+fold('本人判断',judgments)+fold('来源与发生记录','<p>'+E(n.author)+' · '+E(n.role)+' · '+E(n.entry)+' · #'+n.seq+'</p>'+source+events.map(j=>'<div class="judge-row"><span>#'+j.seq+' · '+E(j.type==='amend'?'修订':j.axis)+'</span><b>'+E(j.type==='amend'?'修订记录':j.value)+'</b></div>').join(''))+
@@ -286,12 +301,13 @@ async function importLocal(file){
  if(!file||importing)return;importing=true;
  try{
    if(file.size>AtlasImport.LIMIT_BYTES)throw Error('文件超过 8 MiB，请缩小导出范围');
-   const key='local-'+(++localCounter),name=file.name.replace(/\.json$/i,'').slice(0,80),text=await file.text();
+   const epoch=presentationEpoch,key='local-'+(++localCounter),name=file.name.replace(/\.json$/i,'').slice(0,80),text=await file.text();
+   if(epoch!==presentationEpoch)return;
    const d=AtlasImport.parse(text,key,name);
    presentationEpoch++;pendingPresentation=null;pendingPresentationExport=null;
    // No mutation or persistent writes before validation succeeds.
    cancelPlacement();persist();
-   if(!privateSession){demoBefore={dataset:S.dataset,composing,layers:[...S.layers]};privateSession=true;privateLayouts={};privateHistory=null;privateCamera=null}
+   if(!privateSession){demoBefore={dataset:S.dataset,composing,layers:[...S.layers],depth:S.depth,expanded:S.expanded};privateSession=true;privateLayouts={};privateHistory=null;privateCamera=null}
    D[key]=d;sourceNames[key]=d.title;for(const n of d.nodes)origins.set(n.id,key);
    $('toast').hidden=true;setComposition(false);resetScope(key);S.layers=['recorded','derived'];data();restoreLayout();refresh();
    if(!$('dialog').open){modal('本地快照已导入','<p>'+E(d.description)+'</p><p>'+d.nodes.length+' 个对象 · '+d.edges.length+' 条显式记录/候选/编注关系（分层显示）</p><p><b>只在本页内存。</b> 私人文本、编号、文件名、布局和撤销历史均不保存到浏览器存储。刷新或清除后须重新选择文件。无联网、不上传、不写回。</p><div class="actions"><button data-act="dismiss-local">查看图谱</button></div>')}
@@ -304,8 +320,15 @@ function closeLocalSession(){
  // to the original persisted demo. No private content is ever serialized.
  for(const [key,d] of Object.entries(D))if(d.localImport){for(const n of d.nodes)origins.delete(n.id);delete D[key];delete sourceNames[key]}
  privateLayouts={};privateHistory=null;privateCamera=null;historyPast=[];historyFuture=[];historyHead=null;pendingHistory=null;blocks=[];cards.clear();blockedAuto.clear();multi.clear();pickerChosen.clear();privateSession=false;demoBefore=null;
- map.restore(null);$('dialog-body').replaceChildren();$('details').replaceChildren();$('matches').replaceChildren();$('quick-matches').replaceChildren();$('composition-nav').replaceChildren();$('selection-tools').replaceChildren();$('tip').textContent='';$('toast').hidden=true;
- setComposition(original.composing);resetScope(original.dataset);S.layers=original.layers;data();restoreLayout();refresh();toast('已清除本地会话，原文件未改动');
+ map.restore(null);
+ // Hidden navigation panes are not re-rendered when returning to a canvas.
+ for(const id of ['dialog-body','details','matches','quick-matches','composition-nav',
+   'selection-tools','tip','reading-tabs','groups','filters','revisit','semantic-legend',
+   'hidden-range-labels','drawer-label','directory','density-relation-summary']){
+   $(id).replaceChildren();
+ }
+ $('toast').hidden=true;S.depth=original.depth??2;
+ setComposition(original.composing);resetScope(original.dataset);S.layers=original.layers;S.expanded=!!original.expanded;data();restoreLayout();refresh();toast('已清除本地会话，原文件未改动');
 }
 // Explicit portable layout asset. All normal persist() calls while private
 // remain memory-only; these commands are the only file download/load path.

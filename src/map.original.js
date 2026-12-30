@@ -410,7 +410,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{}) {
   // All anchors are existing objects or the actual centroid of a declared facet.
   function drawSemantic(){
     if(semanticDrawing)return;semanticDrawing=true;const activeKey=document.activeElement?.closest?.('[data-landmark]')?.dataset.landmark;try{
-    semanticLayer.replaceChildren();landmarkTargets.clear();semanticHitZones=[];root.dataset.semanticFocus='';root.dataset.semanticLabels='0';root.dataset.semanticHidden='0';const semanticLegend=document.getElementById('semantic-legend');if(semanticLegend)semanticLegend.hidden=true;
+    semanticLayer.replaceChildren();landmarkTargets.clear();semanticHitZones=[];root.dataset.semanticFocus='';root.dataset.semanticLabels='0';root.dataset.semanticHidden='0';const semanticLegend=document.getElementById('semantic-legend');if(semanticLegend){semanticLegend.hidden=true;semanticLegend.textContent=''}
     for(const p of nodes){p.el?.classList.remove('semantic-muted','semantic-hub','reading-dim','reading-active')}
     for(const edge of edges)edge.el?.classList.remove('reading-dim-edge','reading-cross-edge');
     if(!stableCamera||!regions.length||!nodes.length)return;
@@ -482,7 +482,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{}) {
         p.el.classList.add('semantic-hub');p.el.classList.remove('semantic-muted');
       }}
       if(sem.representative&&(sem.localImport&&!zoneBoxes.length||!sem.materials.length&&(!zoneBoxes.length||r.members.length<8)||r.members.length<=5)){
-        const q=sem.representative,p=byId.get(q.id);if(p){const text=q.title.includes('Rayleigh')?'Rayleigh 商上界':q.title;
+        const q=sem.representative,p=byId.get(q.id);if(p){const text=q.label||q.title;
           specs.push({f,color,type:'question',label:text,full:(q.degree?'范围内关系较多的记录（'+q.degree+' 条非来源记录关系）：':'记录摘名：')+q.title,anchor:screenPoint(p),node:q.id,priority:1.5,key:q.id,focused:inFocus,dim});
           p.el.classList.add('semantic-hub');p.el.classList.remove('semantic-muted');
         }
@@ -902,7 +902,9 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{}) {
       for(const pos of best.proposed){const p=byId.get(pos.id);p.x=pos.x;p.y=pos.y;locations.set(p.id,{x:p.x,y:p.y});if(pins.has(p.id))pins.set(p.id,{x:p.x,y:p.y})}
       remember();routeEdges();placeCards();draw();highlight();changed();return true},
     snapshot(){remember();return {camera:stableCamera&&viewReady?camera():null,locations:[...locations],pins:[...pins],cardOffsets:[...cardOffsets],stamps:stamps.map(s=>({...s,members:[...s.members]}))}},
-    restore(data,{stable=false,storedCamera=null}={}){density.clear();densityMode=false;densityMatches.clear();clearSemanticFocus(false);semanticBand=0;exampleBand=false;cancelPlacement();drag=null;pinch=null;pointers.clear();stableCamera=stable;viewReady=false;lastViewport=size();scale=1;x=lastViewport[0]/2;y=lastViewport[1]/2;manual=stable;if(stable)applyCamera(storedCamera||data?.camera);regions=[];locations.clear();pins.clear();cardOffsets.clear();stamps=[];multi.clear();nodes=[];edges=[];byId.clear();anchors.clear();focus=null;hover=null;world.replaceChildren();regionLayer=null;stampLayer=null;regionTitles.replaceChildren();semanticLayer.replaceChildren();overview.replaceChildren();captions.replaceChildren();placementLayer.replaceChildren();landmarkTargets.clear();tip.textContent='';root.dataset.semanticFocus='';
+    restore(data,{stable=false,storedCamera=null}={}){
+      clearTimeout(lastPinTap?.timer);lastPinTap=null;route=null;semanticHitZones=[];presentationSig='';
+      density.clear();densityMode=false;densityMatches.clear();clearSemanticFocus(false);semanticBand=0;exampleBand=false;cancelPlacement();drag=null;pinch=null;pointers.clear();stableCamera=stable;viewReady=false;lastViewport=size();scale=1;x=lastViewport[0]/2;y=lastViewport[1]/2;manual=stable;if(stable)applyCamera(storedCamera||data?.camera);regions=[];locations.clear();pins.clear();cardOffsets.clear();stamps=[];multi.clear();nodes=[];edges=[];byId.clear();anchors.clear();focus=null;hover=null;world.replaceChildren();regionLayer=null;stampLayer=null;regionTitles.replaceChildren();semanticLayer.replaceChildren();overview.replaceChildren();captions.replaceChildren();placementLayer.replaceChildren();landmarkTargets.clear();tip.textContent='';root.dataset.semanticFocus='';
       if(data){for(const [id,p] of data.locations||[])if(Number.isFinite(p.x)&&Number.isFinite(p.y))locations.set(id,p);for(const [id,p] of data.pins||[])if(Number.isFinite(p.x)&&Number.isFinite(p.y))pins.set(id,p);for(const [id,p] of data.cardOffsets||[])if(Number.isFinite(p.x)&&Number.isFinite(p.y))cardOffsets.set(id,p);stamps=(data.stamps||[]).filter(s=>Array.isArray(s.members)&&s.members.length>1)}
     },
     select(id){focus=byId.get(id);clear();ensure(focus);move()},

@@ -234,3 +234,6 @@ body.dark .landmark-theme text{fill:color-mix(in srgb,var(--landmark-tone) 52%,v
 .presentation-stat b{display:block;color:var(--blue);font-size:19px}
 .presentation-stat small{display:block;color:var(--muted);font-size:11px}
 @media(max-width:800px){#save-presentation,#restore-presentation{font-size:10.5px;padding:3px 5px}.top-right .sample{display:none}}
+.account-comparison{margin:13px 0}
+.account-comparison .judge-row{align-items:flex-start;gap:8px}
+.account-comparison .judge-row b{white-space:nowrap}

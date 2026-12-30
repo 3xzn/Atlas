@@ -84,9 +84,9 @@ async function create(D,layouts,active,camera){
  }
  const payload={schema:SCHEMA,sources,workspaces,active:{source:aliases.get(active.dataset),composition:!!active.composing,expanded:!!active.expanded,layers:active.layers.filter(x=>cleanLayers.includes(x)),depth:active.depth}};
  const file={...payload,checksum:await hash(payload)};
- // Export exactly the schema that can be read back.
- await validate(file);
- ok(new TextEncoder().encode(JSON.stringify(file)).length<=MAX_BYTES,'方案超过 8 MiB，未下载');
+ // Apply the same source uniqueness and byte checks as the actual download/restore.
+ await plan(file,D);
+ ok(new TextEncoder().encode(JSON.stringify(file,null,2)).length<=MAX_BYTES,'方案超过 8 MiB，未下载');
  return file
 }
 async function validate(f){
