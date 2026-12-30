@@ -175,6 +175,33 @@ function path(view,start,end,{layers=['recorded','derived'],extra=[],directed=fa
  for(let i=0;i<q.length;i++){const x=q[i];for(const a of adj.get(x)||[]){if(prev.has(a.id))continue;prev.set(a.id,{from:x,e:a.e});if(a.id===end){const ns=[end],ee=[];let c=end;while(c!==start){let z=prev.get(c);ee.unshift(z.e);ns.unshift(z.from);c=z.from}return {nodes:ns,edges:ee}}q.push(a.id)}}
  return null;
 }
+// Follow explicit recorded references within the selected import only.
+// Each destination retains one shortest path. Never infer common sources by text.
+function sourcePaths(view,start) {
+ const first=view.byId.get(start);
+ if(!first?.localImport)return [];
+ const next=new Map(),roles=new Set(['basis','evidence','promptedBy','quoted_from','uses']);
+ for(const e of view.edges){
+   if(e.layer!=='recorded')continue;
+   let from=e.from,to=e.to;
+   if(e.role==='responds'&&view.byId.get(from)?.kind==='account'&&view.byId.get(to)?.kind==='question'){
+     [from,to]=[to,from];
+   }else if(!roles.has(e.role))continue;
+   if(!next.has(from))next.set(from,[]);
+   next.get(from).push({to,role:e.role});
+ }
+ const queue=[{id:start,path:[]}],seen=new Set([start]),found=[];
+ for(const {id,path} of queue){
+   const n=view.byId.get(id);
+   if(n.source)found.push({node:n,path});
+   for(const step of next.get(id)||[]){
+     if(seen.has(step.to)||!view.byId.get(step.to)?.localImport)continue;
+     seen.add(step.to);
+     queue.push({id:step.to,path:[...path,step]});
+   }
+ }
+ return found;
+}
 function dossier(view,id){
  const n=view.byId.get(id);if(!n)return null;
  const questionIds=n.kind==='account'?view.edges.filter(e=>e.from===id&&e.role==='responds').map(e=>e.to):[id];
@@ -218,6 +245,6 @@ function validateImport(json){
  for(const e of json.events)if(!ids.has(e.target)||(e.replacement&&!ids.has(e.replacement))||(e.aspect&&!ids.has(e.aspect))||!Number.isFinite(e.seq)||!['judge','amend'].includes(e.type))throw Error('无效历史记录');
  return {id:'imported',title:'导入快照 · 合成',description:'从明确选择的 JSON 导入。只读，保持原始对象 ID。',kind:json.source.kind==='catalog'?'catalog':'personal',synthetic:true,maxThrough:Number.isFinite(json.source.through)?json.source.through:MAX_SEQ,version:json.source.version,nodes:json.nodes,edges:json.edges,events:json.events,excluded:!!json.source.partial};
 }
-const api={semanticRegion,MAX_SEQ,KIND,ROLE,LAYERS,personal,catalog,read,search,related,derive,neighborhood,path,dossier,exportView,validateImport};
+const api={sourcePaths,semanticRegion,MAX_SEQ,KIND,ROLE,LAYERS,personal,catalog,read,search,related,derive,neighborhood,path,dossier,exportView,validateImport};
 root.AtlasModel=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

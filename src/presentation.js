@@ -121,6 +121,18 @@ async function validate(f){
  return f
 }
 async function parse(text){ok(typeof text==='string'&&new TextEncoder().encode(text).length<=MAX_BYTES,'方案文件超过 8 MiB');let f;try{f=JSON.parse(text.replace(/^\uFEFF/,''))}catch{throw Error('不是有效的方案 JSON')}return validate(f)}
+function compare(s,c){
+ const now=new Map(c.records.map(r=>[r[0],r])),same=new Set();
+ let conflicts=0;
+ for(const [id,kind,proof] of s.records){
+  const v=now.get(id);
+  if(v&&kind===v[1]&&proof===v[2])same.add(id);
+  else if(v)conflicts++;
+ }
+ const matched=same.size;
+ const plausible=!s.format.startsWith('demo:')&&matched>=2&&matched>=Math.ceil(Math.min(s.records.length,c.records.length)/2);
+ return {c,same,matched,conflicts,exact:c.fingerprint===s.fingerprint,plausible};
+}
 async function plan(file,D){
  await validate(file);
  const wanted=new Set(file.sources.map(s=>s.format+'|'+s.synthetic));
@@ -129,17 +141,16 @@ async function plan(file,D){
  const report={sources:[],matched:0,missing:0,added:0,conflicts:0,positions:0,droppedStamps:0,droppedRanges:0,partialStamps:0,partialRanges:0};
  for(const s of file.sources){
   const candidates=current.filter(c=>c.format===s.format&&c.synthetic===s.synthetic);
-   function compare(c){const now=new Map(c.records.map(r=>[r[0],r]));let matched=0,conflicts=0;for(const r of s.records){const v=now.get(r[0]);if(v&&r[1]===v[1]&&r[2]===v[2])matched++;else if(v)conflicts++}return {c,now,matched,conflicts,exact:c.fingerprint===s.fingerprint}}
-  const scored=candidates.map(compare);const exact=scored.filter(x=>x.exact);
+  const scored=candidates.map(c=>compare(s,c));const exact=scored.filter(x=>x.exact);
   // No stable store identity exists in DSH v1 or Core snapshot. Require a
   // unique exact structural match or strong, unique shared record continuity.
   // An ambiguity is a refusal, never solved by filename or title similarity.
-  const plausible=scored.filter(x=>!s.format.startsWith('demo:')&&x.matched>=2&&x.matched>=Math.ceil(Math.min(s.records.length,x.c.records.length)/2));
+  const plausible=scored.filter(x=>x.plausible);
   const choices=exact.length?exact:plausible;
   ok(choices.length===1,choices.length?'存在重复或歧义的资料源，请清除并仅重新导入对应快照':'找不到兼容资料源：请重新导入原快照或具有足够相同记录键的更新版');
   const x=choices[0];ok(!used.has(x.c.key),'同一当前资料源不能替代两个不同保存来源');used.add(x.c.key);mapped.set(s.key,x.c.key);
   const liveByRaw=new Map(x.c.d.nodes.map(n=>[rid(n),n.id]));
-  for(const r of s.records){const v=x.now.get(r[0]);if(v&&r[1]===v[1]&&r[2]===v[2])translate.set(s.key+'::'+r[0],liveByRaw.get(r[0]))}
+  for(const id of x.same)translate.set(s.key+'::'+id,liveByRaw.get(id));
   const row={key:s.key,current:x.c.key,format:s.format,exact:x.exact,matched:x.matched,missing:s.records.length-x.matched,added:x.c.records.length-x.matched,conflicts:x.conflicts};
   report.sources.push(row);for(const k of ['matched','missing','added','conflicts'])report[k]+=row[k]
  }
@@ -155,5 +166,5 @@ async function plan(file,D){
  }
  const a=file.active;return {layouts:result,active:{dataset:mapped.get(a.source),composing:a.composition,expanded:a.expanded,layers:[...a.layers],depth:a.depth},report,sourceKeys:[...mapped.values()]}
 }
-root.AtlasPresentation={SCHEMA,MAX_BYTES,create,parse,plan};
+root.AtlasPresentation={SCHEMA,MAX_BYTES,create,parse,plan,manifest,compare};
 })(globalThis);
