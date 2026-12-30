@@ -1,0 +1,2680 @@
+{
+  "version": 1,
+  "more": true,
+  "questions": [
+    {
+      "session": "S1",
+      "id": "evt-f84c0a9e-fb9a-4a20-a4df-718e4545739b",
+      "text": "当我们根据有限观察推断一种统计规律时，如何把测量误差、抽样误差与模型本身的假设区别开来？",
+      "tags": [
+        "数学",
+        "概率论"
+      ],
+      "source": "he_asked",
+      "quote": "当我们根据有限观察推断一种统计规律时，如何把测量误差、抽样误差与模型本身的假设区别开来？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-f2832a83-ac94-4f5e-adb5-3d457cf846ee",
+          "answer": "evt-15d29dcc-bf80-49fc-879d-a8be2c0fde29",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-04301503-c72d-4508-bec8-9f286422a488",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-a904fb28-175f-47aa-abd9-5babce41dab8",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "概率论"
+    },
+    {
+      "session": "S1",
+      "id": "evt-b78b83f4-a8cf-458c-8624-8943c34803d0",
+      "text": "用贝叶斯公式比较两种竞争解释时，先验概率、似然和归一化常数分别代表了哪些不同的信息？",
+      "tags": [
+        "数学",
+        "概率论"
+      ],
+      "source": "he_asked",
+      "quote": "用贝叶斯公式比较两种竞争解释时，先验概率、似然和归一化常数分别代表了哪些不同的信息？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-fa1ec561-84d7-468e-b6f4-c0cc20060910",
+          "answer": "evt-625c3d89-6fcf-4947-bf77-923b5c18265f",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-0797265c-a1af-4b44-a661-d946885fbd0b",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-1f74c7ba-ff1c-4a42-88c9-84a865c7a3ad",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "概率论"
+    },
+    {
+      "session": "S1",
+      "id": "evt-2e8bbbd4-4af5-4559-853b-8d27a1466ec5",
+      "text": "为什么样本的平均值看起来已经稳定，并不意味着我们已经掌握了总体分布的尾部行为和极端风险？",
+      "tags": [
+        "数学",
+        "概率论"
+      ],
+      "source": "he_asked",
+      "quote": "为什么样本的平均值看起来已经稳定，并不意味着我们已经掌握了总体分布的尾部行为和极端风险？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-fcaa5874-2f59-45fc-b796-426818378356",
+          "answer": "evt-efd3e6b9-854d-4b21-a21d-6c11d387b5f3",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-9f52d7dc-3d8e-46d7-a588-468523f63d97",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-face9474-7ecd-407d-a3e4-c69abb83cc40",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-defc8523-1b67-4e97-a233-820e1e7b35b7",
+          "answer": "evt-efd3e6b9-854d-4b21-a21d-6c11d387b5f3",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-b50874c9-5cbd-44ba-82f0-7642e5ef7d0c",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-ea3a3e28-f9a9-4542-a211-90e35496ab8e",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "概率论"
+    },
+    {
+      "session": "S1",
+      "id": "evt-47c5d8a1-ff3f-4fba-9f48-d951361b42d7",
+      "text": "大数定律与中心极限定理分别描述大量重复试验中的什么现象，为什么不能把它们理解成同一个结论？",
+      "tags": [
+        "数学",
+        "概率论"
+      ],
+      "source": "he_asked",
+      "quote": "大数定律与中心极限定理分别描述大量重复试验中的什么现象，为什么不能把它们理解成同一个结论？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-604293c6-3509-45de-b9c8-e217fc2d7688",
+          "answer": "evt-464dd932-c52d-406f-9743-f984c2fe24fe",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-214599e2-6d85-4b41-a0df-ee5dd22ded6a",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-dff89ca4-463b-4bf4-917a-f6288bec634f",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "概率论"
+    },
+    {
+      "session": "S1",
+      "id": "evt-d4c6113d-501a-473c-acea-9888edeb5867",
+      "text": "在一次随机试验中，不独立的两个事件仍有可能在统计上呈现接近独立的频率吗，又应该怎样检验？",
+      "tags": [
+        "数学",
+        "概率论"
+      ],
+      "source": "he_asked",
+      "quote": "在一次随机试验中，不独立的两个事件仍有可能在统计上呈现接近独立的频率吗，又应该怎样检验？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-f8d0c503-ce91-4189-a224-67f781b620b9",
+          "answer": "evt-699aa7be-3397-44aa-8b78-8b0b60d2c8b6",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-c4c24c8f-c2f3-4c3b-a3f2-a59f3245a524",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-d56397b7-200d-4894-815d-ccc51563f964",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "概率论"
+    },
+    {
+      "session": "S1",
+      "id": "evt-3992609b-d3ec-47ae-b218-4359177fbd1d",
+      "text": "条件概率中已知事件的变化为什么会改变我们对同一结果的判断，而不意味着过去的事件已经被改变？",
+      "tags": [
+        "数学",
+        "概率论"
+      ],
+      "source": "he_asked",
+      "quote": "条件概率中已知事件的变化为什么会改变我们对同一结果的判断，而不意味着过去的事件已经被改变？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-90dee4b1-3caf-4d6f-a29b-9b5c5f1ea6bb",
+          "answer": "evt-be27f55c-6207-44aa-bc7b-3822cfc24e43",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-2dec1bbd-4f9d-458e-9ed3-5be13daa85ba",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-4416cb5d-23e6-45b4-9730-a2dae4ce3533",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-a61e8e0b-7c62-452d-ac59-b2a82ae36de5",
+          "answer": "evt-be27f55c-6207-44aa-bc7b-3822cfc24e43",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-15803506-2f90-4a92-9780-5b84ae0e3283",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-fd7dead7-2dfd-43b1-b2bb-b8f95851108c",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "概率论"
+    },
+    {
+      "session": "S2",
+      "id": "evt-b9bc607f-ab4a-46a8-889d-fc93d9d96a4d",
+      "text": "为什么在一个形式系统内部证明某条语句不可判定，并不等于说这条语句在任何扩展系统中都无法判定？",
+      "tags": [
+        "逻辑学"
+      ],
+      "source": "he_asked",
+      "quote": "为什么在一个形式系统内部证明某条语句不可判定，并不等于说这条语句在任何扩展系统中都无法判定？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-1a2e361d-dac7-4a56-91e7-d5ca22b0c890",
+          "answer": "evt-eef77618-d557-4505-8a5c-04178412fe1e",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-93531ade-ce9b-4828-a865-bd696571798c",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-c5dc955c-500d-4289-b913-76e748037478",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "逻辑学"
+    },
+    {
+      "session": "S2",
+      "id": "evt-8879745a-9952-4747-a2c1-f906314fa482",
+      "text": "当两个概念在已有的有限案例中拥有完全相同的外延时，我们能否据此认定它们的内涵也完全相同？",
+      "tags": [
+        "逻辑学"
+      ],
+      "source": "he_asked",
+      "quote": "当两个概念在已有的有限案例中拥有完全相同的外延时，我们能否据此认定它们的内涵也完全相同？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-f9091df2-46ab-437c-94b0-6b8d9af64f65",
+          "answer": "evt-6b2dc4e2-dd35-457f-8796-b532f43c0ff1",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-74eb1e61-e276-4fc3-8d16-be27fe7723c8",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-cca22081-8fcf-4284-bad5-86e2c55f2a00",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "逻辑学"
+    },
+    {
+      "session": "S2",
+      "id": "evt-5bb7b4e7-5d8c-4886-bf17-48e65bd0e617",
+      "text": "如何依据必要条件与充分条件的区别检查一段自然语言推理，而不是依靠结论听起来是否合理？",
+      "tags": [
+        "逻辑学"
+      ],
+      "source": "he_asked",
+      "quote": "如何依据必要条件与充分条件的区别检查一段自然语言推理，而不是依靠结论听起来是否合理？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-0bc6ea90-52a2-4693-aab5-27652cf016d1",
+          "answer": "evt-ba63578c-6131-4ab0-b797-a9f80cd3e9cd",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-9bab7462-e0cf-4b1f-9d0f-186694c66f0d",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-bda1aa08-386f-4c9c-b7dd-ee7e36888d31",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-7cbbcf22-9acb-4a93-9f0e-7bc3877ffc0e",
+          "answer": "evt-ba63578c-6131-4ab0-b797-a9f80cd3e9cd",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-42992552-c16c-4945-aaf4-898826b577d1",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-db9b860e-e0de-44cf-8ac4-986e460fb8a7",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "逻辑学"
+    },
+    {
+      "session": "S2",
+      "id": "evt-feca9e63-5e9c-4c94-9558-0200bb1e7511",
+      "text": "如果某个命题的否定可以导出矛盾，那么这种证明与直接给出该命题成立的具体构造有什么差异？",
+      "tags": [
+        "逻辑学"
+      ],
+      "source": "he_asked",
+      "quote": "如果某个命题的否定可以导出矛盾，那么这种证明与直接给出该命题成立的具体构造有什么差异？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-35921ec9-5c9c-45e0-b945-cf3f5ac3dc19",
+          "answer": "evt-15762d49-84a0-4cfb-9a30-3d2b7d5ff572",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-03b758b1-fd34-44e0-bd15-7998c2f21c1f",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-9e607866-556a-4117-9b9e-b1d8bb75804b",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "逻辑学"
+    },
+    {
+      "session": "S2",
+      "id": "evt-f91f5dba-27bb-4c3d-95e5-cdb3375ec36d",
+      "text": "在一个包含全称量词和存在量词的命题中，交换两个量词的次序为何会改变命题所表达的内容？",
+      "tags": [
+        "逻辑学"
+      ],
+      "source": "he_asked",
+      "quote": "在一个包含全称量词和存在量词的命题中，交换两个量词的次序为何会改变命题所表达的内容？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-914918ec-82df-480e-92b5-74f266e34dc2",
+          "answer": "evt-179cc1ab-786b-4055-a893-95440ed7509e",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-61e8677b-7320-4d17-9c58-f30593d83ba9",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-81206d6c-4eda-419d-beec-c838d552882d",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "逻辑学"
+    },
+    {
+      "session": "S2",
+      "id": "evt-f19d8b5a-e0f2-4d4d-bd8c-fcf5a3d60cfa",
+      "text": "为什么从前提能够有效推出结论并不表示这些前提在现实中成立，形式有效性与真实性有什么区别？",
+      "tags": [
+        "逻辑学"
+      ],
+      "source": "he_asked",
+      "quote": "为什么从前提能够有效推出结论并不表示这些前提在现实中成立，形式有效性与真实性有什么区别？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-36f25017-d268-4577-9ca5-9d87305ca6f4",
+          "answer": "evt-82e6314d-d94e-41d8-a6e2-94db8d870320",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-056bc9fe-5b5f-4c2b-aaad-e5e1f9b9c8e7",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-4bada18e-10f6-47ac-9dea-5d74d5b3c21a",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-bb15821b-3832-4cf6-bea5-7b503492f645",
+          "answer": "evt-82e6314d-d94e-41d8-a6e2-94db8d870320",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-77b00a64-ecdd-4926-8fe5-12b102a9bd4e",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-8de89a4d-c2e1-4087-a799-d1df7b5f3dfa",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "逻辑学"
+    },
+    {
+      "session": "S3",
+      "id": "evt-adad2eed-7b9d-47ec-9273-6e979f8e4b49",
+      "text": "当同一个词在不同语境中唤起不同的经验时，研究者怎样避免把词语的同一性误认为意义的同一性？",
+      "tags": [
+        "哲学",
+        "现象学"
+      ],
+      "source": "he_asked",
+      "quote": "当同一个词在不同语境中唤起不同的经验时，研究者怎样避免把词语的同一性误认为意义的同一性？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-7db9883c-62bc-4332-bf98-67e5c0aeb8b2",
+          "answer": "evt-2419543c-a995-4ad8-a5dc-09c5e54fcf69",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-410467a7-f8f1-45f9-8eb9-57a0be88d7cd",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-babe4b83-43f7-4749-af1f-477293d899c4",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "现象学"
+    },
+    {
+      "session": "S3",
+      "id": "evt-3cd068fc-3f8e-4bff-bdd1-42b310f6da28",
+      "text": "在对时间经验进行描述时，刚刚过去的内容和对将要发生的事情的期待怎样共同构成当前经验？",
+      "tags": [
+        "哲学",
+        "现象学"
+      ],
+      "source": "he_asked",
+      "quote": "在对时间经验进行描述时，刚刚过去的内容和对将要发生的事情的期待怎样共同构成当前经验？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-05b7b0cb-00c8-40dc-8ef3-995c87946ad4",
+          "answer": "evt-2640fd6c-21e3-4b78-8398-61959d114a0a",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-d0c6528b-c44a-4ea2-8f16-b2ae03e52694",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-f50a70f9-856e-4597-a16b-4d2aaaa9ff83",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "现象学"
+    },
+    {
+      "session": "S3",
+      "id": "evt-1f556c98-dc44-489e-8f51-7f9acdf2b97d",
+      "text": "如何区分意识所指向的对象与使这个对象得以被理解的背景，而不把两者都简单归入主观印象？",
+      "tags": [
+        "哲学",
+        "现象学"
+      ],
+      "source": "he_asked",
+      "quote": "如何区分意识所指向的对象与使这个对象得以被理解的背景，而不把两者都简单归入主观印象？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-6fcb4c5a-d108-4f0e-9d4a-08eeb3f5cef4",
+          "answer": "evt-a3cfc893-6432-4f4e-a31d-af5e23dadc32",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-99a49ec4-a132-4c12-ab81-fa5613e9d171",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-bb6a0487-ef61-4173-a2f3-54a37f3ed22e",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-86c6e190-52dd-4ee9-871c-aa6f5aca8fd7",
+          "answer": "evt-a3cfc893-6432-4f4e-a31d-af5e23dadc32",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-52888c9a-91e2-48a7-a2a0-50ba429d1f03",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-8cb1237e-830c-4531-b090-3f9aa0805d39",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "现象学"
+    },
+    {
+      "session": "S3",
+      "id": "evt-f94a2a4f-cf41-4041-b476-f791e8144ee8",
+      "text": "如果暂时悬置关于外部世界的通常信念，我们仍然能够在什么意义上对正在经历的事物作出描述？",
+      "tags": [
+        "哲学",
+        "现象学"
+      ],
+      "source": "he_asked",
+      "quote": "如果暂时悬置关于外部世界的通常信念，我们仍然能够在什么意义上对正在经历的事物作出描述？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-d8902e15-fb1b-482f-932a-1d8d67e13b18",
+          "answer": "evt-68296c86-390b-4314-b9d7-63f754209e3e",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-9f13bcc9-09dc-4998-8fad-fb63fd458b66",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-eabd8a2b-89f1-4266-b5b1-b0a5592ec370",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "现象学"
+    },
+    {
+      "session": "S3",
+      "id": "evt-074bd194-d125-4245-b1fe-c6fc8e00e831",
+      "text": "对一个熟悉对象的重新观看为什么会改变它在经验中的显现，而不意味着对象本身已经发生变化？",
+      "tags": [
+        "哲学",
+        "现象学"
+      ],
+      "source": "he_asked",
+      "quote": "对一个熟悉对象的重新观看为什么会改变它在经验中的显现，而不意味着对象本身已经发生变化？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-10531b18-cf94-47bc-a3da-7904bf952c96",
+          "answer": "evt-7de379b6-f080-45da-aa3c-61f2394086c6",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-8288129e-ca1d-4026-9230-e9c3620552be",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-ea3d6cab-d5be-444e-b23b-4e6b151be023",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "现象学"
+    },
+    {
+      "session": "S3",
+      "id": "evt-70be6dbc-322f-469d-9f6b-05326df1409c",
+      "text": "当我们说一个事物呈现为某种意义时，哪些内容属于它的被给予方式而非对它的理论推断？",
+      "tags": [
+        "哲学",
+        "现象学"
+      ],
+      "source": "he_asked",
+      "quote": "当我们说一个事物呈现为某种意义时，哪些内容属于它的被给予方式而非对它的理论推断？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-a1120564-a5d1-4e65-919e-43771467e278",
+          "answer": "evt-f28cafcf-763c-4997-b3e2-913e3bc49187",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-be6cb3de-6bbf-47b9-ab06-e71fa57e1488",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-d15184a3-749b-4a5a-b31d-18f78fbd44f8",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-b3b6ae51-28e6-4bd7-9874-291de826197b",
+          "answer": "evt-f28cafcf-763c-4997-b3e2-913e3bc49187",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-2f9471db-f5b6-4884-8756-13c059bec272",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-aab4d63d-1e7e-479d-ab9e-7ee0ac4bc183",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "现象学"
+    },
+    {
+      "session": "S4",
+      "id": "evt-c0accfad-3735-40e8-bfc1-3811058eba53",
+      "text": "在知识的形成过程中，能否把实际经历、对经历的理解和事后表达出来的判断明确地区分？",
+      "tags": [
+        "哲学",
+        "认识论"
+      ],
+      "source": "he_asked",
+      "quote": "在知识的形成过程中，能否把实际经历、对经历的理解和事后表达出来的判断明确地区分？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-98d948c9-72bb-4b93-bfda-726f44453552",
+          "answer": "evt-b8d571f8-73fd-4a2f-856a-80641c78a0f4",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-479003fc-acfe-4e8e-9e8a-6b31cb96640a",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-6f49c869-9b34-427e-b657-3f17bee73dde",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "认识论"
+    },
+    {
+      "session": "S4",
+      "id": "evt-07f6eca4-07ed-4106-89ae-d26d7647e028",
+      "text": "通过反例否定一条普遍命题之后，我们能否直接认为原先支持这条命题的所有理由都失效了？",
+      "tags": [
+        "哲学",
+        "认识论"
+      ],
+      "source": "he_asked",
+      "quote": "通过反例否定一条普遍命题之后，我们能否直接认为原先支持这条命题的所有理由都失效了？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-2ec450c7-13b7-4459-bfff-6894ce6b933f",
+          "answer": "evt-f3a8632c-2ece-49e6-ba84-442204efbafa",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-681daded-3761-4ac4-a46d-aba3472ffbd6",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-bca35b42-94a5-4ca0-8928-2c4980d03f62",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "认识论"
+    },
+    {
+      "session": "S4",
+      "id": "evt-8b687d25-1b2d-418c-9899-63cd862e08d5",
+      "text": "当一个问题的措辞已经预设某种结论时，我们怎样把问题本身与提问者实际寻求的对象区分开？",
+      "tags": [
+        "哲学",
+        "认识论"
+      ],
+      "source": "he_asked",
+      "quote": "当一个问题的措辞已经预设某种结论时，我们怎样把问题本身与提问者实际寻求的对象区分开？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-7905f74b-415b-48e3-9a8f-a743cd5d2d90",
+          "answer": "evt-6e5993cd-3a0d-43d2-a5c5-574bdbbf7950",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-c3b7db77-a4c5-4cb1-a6db-e54bc701bd34",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-e39259c3-8338-4d81-adbe-f1f45c2f0f03",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-8e64c49c-8344-4b2b-9e44-bc909c846ff1",
+          "answer": "evt-6e5993cd-3a0d-43d2-a5c5-574bdbbf7950",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-2b6821ed-5559-4d23-b241-2ee7b9b5744e",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-8ee9b04d-defb-4362-9107-4f8af969beb5",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "认识论"
+    },
+    {
+      "session": "S4",
+      "id": "evt-3b9c9af0-6fe6-423d-82ba-301b6f03df33",
+      "text": "为什么一个论证所使用的根据可以是真实的，却仍然不足以支持论证者最终提出的判断？",
+      "tags": [
+        "哲学",
+        "认识论"
+      ],
+      "source": "he_asked",
+      "quote": "为什么一个论证所使用的根据可以是真实的，却仍然不足以支持论证者最终提出的判断？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-a0263eba-7e65-4f7a-ac0a-af59ae3030f3",
+          "answer": "evt-fb65363a-d4a5-4c71-a7b8-3bf7f274c373",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-709cf551-4951-4f57-87ef-8973b5478af2",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-ba6250cf-34a5-4408-b662-594ba749ab29",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "认识论"
+    },
+    {
+      "session": "S4",
+      "id": "evt-c88e92c2-4d96-4484-8a7f-991516c2cd48",
+      "text": "对于同一个现象，两种解释都能预测相同结果时，我们还能根据什么来判断解释是否充分？",
+      "tags": [
+        "哲学",
+        "认识论"
+      ],
+      "source": "he_asked",
+      "quote": "对于同一个现象，两种解释都能预测相同结果时，我们还能根据什么来判断解释是否充分？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-ba176a32-02fe-43fc-87f5-810882fc8a74",
+          "answer": "evt-f5c097de-bd0c-4503-949c-8357ab1995f5",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-02b66ef8-c2d7-4a92-a351-174f09cef002",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-609a4798-8b65-4755-a6d8-945ed9091515",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "认识论"
+    },
+    {
+      "session": "S4",
+      "id": "evt-61652d91-659b-45d2-a674-cf5980cd7b16",
+      "text": "当我能够重复说出一个概念的定义却不能辨认它的适用条件时，是否真的已经理解了这个概念？",
+      "tags": [
+        "哲学",
+        "认识论"
+      ],
+      "source": "he_asked",
+      "quote": "当我能够重复说出一个概念的定义却不能辨认它的适用条件时，是否真的已经理解了这个概念？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-fa8d2f22-55aa-4b21-9bb7-2bcb81ed3c24",
+          "answer": "evt-0dd5ab5d-108b-4e31-9281-f50d2969431f",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-15c11669-8fc4-4a8a-b6f8-44f6a9ffea8e",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-f33bc7bd-5408-4135-a31d-11b3d6f0672d",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-ed7ae349-0ba9-455c-b437-e4fe087aa676",
+          "answer": "evt-0dd5ab5d-108b-4e31-9281-f50d2969431f",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-a1b0bd16-f10e-4c22-9fa5-0482b91ae4ab",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-b30920df-f192-4355-9f1c-ffe45a491019",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "认识论"
+    },
+    {
+      "session": "S5",
+      "id": "evt-ecfd329b-f0e9-4e16-a35f-64a25f792bee",
+      "text": "二次型取得极值时为什么会自然出现瑞利商，这个推导和普通的约束优化有什么联系？",
+      "tags": [
+        "数学",
+        "线性代数"
+      ],
+      "source": "he_asked",
+      "quote": "二次型取得极值时为什么会自然出现瑞利商，这个推导和普通的约束优化有什么联系？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-59b8a1b6-e1ac-4b0e-953c-fb936c27e22d",
+          "answer": "evt-4a27cd4b-ffda-4456-834f-91b007d0ffea",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-79b446a8-62f0-48d2-98ac-f525d1ad22af",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-d17c2eca-b968-4010-a1eb-ff87185e004a",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "线性代数"
+    },
+    {
+      "session": "S5",
+      "id": "evt-3c33bac6-e9d1-40ac-bf73-3d0352da61fa",
+      "text": "如何理解一个线性变换在不同基底下具有不同的矩阵表示，但其秩与特征值却保持不变？",
+      "tags": [
+        "数学",
+        "线性代数"
+      ],
+      "source": "he_asked",
+      "quote": "如何理解一个线性变换在不同基底下具有不同的矩阵表示，但其秩与特征值却保持不变？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-6a902cd4-6a57-47b0-8978-c99f79260301",
+          "answer": "evt-2abbbb2f-134b-4399-8ca1-f820b7969427",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-0593b7a0-cc42-4555-846a-9d8c19eac9f9",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-84df61a4-5a48-40d3-9b33-5bc9472fc466",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "线性代数"
+    },
+    {
+      "session": "S5",
+      "id": "evt-b2c9e11b-eb4f-45cb-b60e-7885a7a2007c",
+      "text": "当线性映射不是满射时，最小二乘解为什么还能通过把目标向量投影到像空间得到？",
+      "tags": [
+        "数学",
+        "线性代数"
+      ],
+      "source": "he_asked",
+      "quote": "当线性映射不是满射时，最小二乘解为什么还能通过把目标向量投影到像空间得到？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-9df8ef69-e4ce-4bf1-9c09-d96947f7afcd",
+          "answer": "evt-87e8fbba-6298-42e2-b86f-5e7ca800da86",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-40ce6313-1c4a-44a7-bad3-680353bd0e29",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-694af5c4-dd0a-448e-bde5-22dd57b0d9e1",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-f40aa6f7-071d-49bc-bb8f-18ea4a42ec61",
+          "answer": "evt-87e8fbba-6298-42e2-b86f-5e7ca800da86",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-175287e0-65b4-4123-9884-420711e17ac2",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-4bcd1ab4-244b-40aa-b5c1-06e8deff1079",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "线性代数"
+    },
+    {
+      "session": "S5",
+      "id": "evt-2e563c3f-2b7a-454b-8dd8-fbd836616573",
+      "text": "在对称矩阵的谱分解中，实特征值与正交特征向量分别依赖了矩阵的哪些具体性质？",
+      "tags": [
+        "数学",
+        "线性代数"
+      ],
+      "source": "he_asked",
+      "quote": "在对称矩阵的谱分解中，实特征值与正交特征向量分别依赖了矩阵的哪些具体性质？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-7f14882e-73fe-4184-a020-0cea57b9bd68",
+          "answer": "evt-23e16067-e92f-446b-8872-0c8b69d1030c",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-7a65f5df-4f32-47e7-b639-dc51610ca113",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-a16febeb-4682-4c8d-bfef-fd2922d9aae2",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "线性代数"
+    },
+    {
+      "session": "S5",
+      "id": "evt-dd093c94-e19d-4c35-8784-7bab97241611",
+      "text": "线性无关与正交性之间究竟有怎样的区别，为什么两个概念在投影问题中不能互相替代？",
+      "tags": [
+        "数学",
+        "线性代数"
+      ],
+      "source": "he_asked",
+      "quote": "线性无关与正交性之间究竟有怎样的区别，为什么两个概念在投影问题中不能互相替代？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-925f3dd2-8af3-4e47-bf2d-8e49e4ccc829",
+          "answer": "evt-8e5f14a8-badc-4e75-93f1-9c075011b1fc",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-15b6efcb-005d-499d-8c9e-faf767774ac5",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-3f6f1a4d-4ae8-4b91-a116-a18d508826f0",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "线性代数"
+    },
+    {
+      "session": "S5",
+      "id": "evt-af701087-efb3-4886-94d7-68301632626c",
+      "text": "为什么矩阵的特征向量能够描述线性变换保持方向不变的部分，而不是描述全部几何行为？",
+      "tags": [
+        "数学",
+        "线性代数"
+      ],
+      "source": "he_asked",
+      "quote": "为什么矩阵的特征向量能够描述线性变换保持方向不变的部分，而不是描述全部几何行为？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-3e01c25a-8344-4ba3-b308-83a7f40f7bc3",
+          "answer": "evt-dcb0c063-69a7-4f03-b4ac-0894b2bbde44",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-1d3338af-0cdd-4560-abf2-8e12f993cedb",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-846033b4-65d8-498f-aeb6-9e19087af6dc",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-07210470-6867-4f66-b5f2-01a9beb38eac",
+          "answer": "evt-dcb0c063-69a7-4f03-b4ac-0894b2bbde44",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-0bd5afac-406d-4904-ad7e-d7e02a6cbdb7",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-6df1e4c8-8c1e-4127-9073-ae77eeb98bff",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "线性代数"
+    },
+    {
+      "session": "S6",
+      "id": "evt-8aa61d78-211d-4d76-b7d2-398bc8d58286",
+      "text": "从紧致性出发证明连续函数的一致连续性时，有限子覆盖究竟在哪个步骤发挥了作用？",
+      "tags": [
+        "数学",
+        "数学分析"
+      ],
+      "source": "he_asked",
+      "quote": "从紧致性出发证明连续函数的一致连续性时，有限子覆盖究竟在哪个步骤发挥了作用？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-8e1100a6-9629-44ce-887b-f46f84552114",
+          "answer": "evt-06e8ce08-89d4-475a-9703-d0a03609bc8b",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-4d1ae3fb-ee2f-4478-94bd-d4924d356c1a",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-f2ad4fca-e6b0-47bc-b51c-5a6ef2f156de",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "数学分析"
+    },
+    {
+      "session": "S6",
+      "id": "evt-6651a73a-b839-483b-8644-adaf8a106646",
+      "text": "无穷级数的交换求和次序需要怎样的条件，绝对收敛与条件收敛在这里扮演什么角色？",
+      "tags": [
+        "数学",
+        "数学分析"
+      ],
+      "source": "he_asked",
+      "quote": "无穷级数的交换求和次序需要怎样的条件，绝对收敛与条件收敛在这里扮演什么角色？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-b3bd6773-ad1f-4d92-a80f-5475323f9382",
+          "answer": "evt-14b109d6-eee8-4105-9183-b3a19e9b1cad",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-9830d654-9397-4af3-b7c9-5a5287822538",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-a138d067-26ad-4b4a-a660-e542482f9fee",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "数学分析"
+    },
+    {
+      "session": "S6",
+      "id": "evt-03afe1f7-a2fc-484e-84e2-22c5162a2cd6",
+      "text": "当函数在一点可导但导数不连续时，我们应当怎样区分局部线性近似和邻域中的变化规律？",
+      "tags": [
+        "数学",
+        "数学分析"
+      ],
+      "source": "he_asked",
+      "quote": "当函数在一点可导但导数不连续时，我们应当怎样区分局部线性近似和邻域中的变化规律？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-9a363208-9e34-4fbb-b741-4f379d57af64",
+          "answer": "evt-521517df-f019-4302-85fb-80bba7b0639f",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-5675e472-4d99-4662-b3e0-1141335b3b0e",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-84656b00-dd10-4b51-b888-e9571f5142e5",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-466a167a-7e4e-47ad-b87e-98ec60986867",
+          "answer": "evt-521517df-f019-4302-85fb-80bba7b0639f",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-35de2bea-cbc0-469d-bdc9-6e83082c1745",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-efa9bc9f-768c-4b38-b0ea-addddea6b49b",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "数学分析"
+    },
+    {
+      "session": "S6",
+      "id": "evt-b24968cc-7a22-4cf4-ae41-e55aa82b6ac1",
+      "text": "为什么极限的定义需要对任意正数都能找到邻域，而不是只检查某个固定的误差范围？",
+      "tags": [
+        "数学",
+        "数学分析"
+      ],
+      "source": "he_asked",
+      "quote": "为什么极限的定义需要对任意正数都能找到邻域，而不是只检查某个固定的误差范围？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-c7ab7cf6-73b0-4b0b-a86f-d4a311ad963a",
+          "answer": "evt-9fe589ab-ad38-4939-895e-4f721174926c",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-17fe3905-284b-411f-88c4-4025fd4ecd07",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-7e8aec05-a68f-4fe0-a561-a7be1b2cc439",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "数学分析"
+    },
+    {
+      "session": "S6",
+      "id": "evt-c5d3a999-1a3c-4efa-a9fc-4ff6b58667f8",
+      "text": "在定义黎曼积分时，上下和趋于同一个数与函数的间断点集合之间到底有什么联系？",
+      "tags": [
+        "数学",
+        "数学分析"
+      ],
+      "source": "he_asked",
+      "quote": "在定义黎曼积分时，上下和趋于同一个数与函数的间断点集合之间到底有什么联系？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-da23ec20-db31-4666-a0e9-94c7b1a3b8f7",
+          "answer": "evt-54008625-ef8d-403b-9664-54d960bfe83e",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-1882ee16-d10a-45b0-9eeb-638dca190791",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-41d4dc4d-c9ce-4628-b3a5-bbdd9efbcae3",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-bc56d7be-87a8-42d5-82f1-109d48a46bf4",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "数学分析"
+    },
+    {
+      "session": "S6",
+      "id": "evt-e13c06e8-3376-41f2-aff9-9dd6133b10b6",
+      "text": "一致收敛为什么可以保证连续函数列的极限仍然连续，而逐点收敛却不能保证这一性质？",
+      "tags": [
+        "数学",
+        "数学分析"
+      ],
+      "source": "he_asked",
+      "quote": "一致收敛为什么可以保证连续函数列的极限仍然连续，而逐点收敛却不能保证这一性质？",
+      "intent": "",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-f2679214-36a5-4e9d-81be-8ecd1951cf94",
+          "answer": "evt-6b48fd8c-f076-4932-af3b-31b9d8b0c62a",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "另一理解线：保留尚待验证的解释及适用范围。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-44925a6b-c810-4be2-9b25-ac5777bbde0c",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-76ee6668-11ad-4d74-89ba-7ee8064ff1fc",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-b7eda3d3-73f9-48f9-8383-833cb23be951",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        },
+        {
+          "id": "und-d1cfcc49-5be3-451a-b64a-bc0d5d3c42ac",
+          "answer": "evt-6b48fd8c-f076-4932-af3b-31b9d8b0c62a",
+          "status": "proposed",
+          "reason": "在公开测试问题中区分必要条件、论证依据和所求结论。",
+          "result": "第一理解线：检验定义与具体论证之间的连接。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-04924e6f-aec6-441d-b337-d84d30f06cc7",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-fc0b2d60-bafe-492c-829b-bcb0a9d42ce3",
+              "note": "测试用据",
+              "role": "basis"
+            },
+            {
+              "id": "gnd-fe2ae707-1a4d-4a4e-9801-bdd2b0251dbd",
+              "note": "测试用据",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "group": "数学分析"
+    }
+  ],
+  "grounds": [
+    {
+      "id": "gnd-04301503-c72d-4508-bec8-9f286422a488",
+      "text": "临时测试根据 98：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-a904fb28-175f-47aa-abd9-5babce41dab8",
+      "text": "临时测试根据 99：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-0797265c-a1af-4b44-a661-d946885fbd0b",
+      "text": "临时测试根据 96：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-1f74c7ba-ff1c-4a42-88c9-84a865c7a3ad",
+      "text": "临时测试根据 97：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-b50874c9-5cbd-44ba-82f0-7642e5ef7d0c",
+      "text": "临时测试根据 92：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-ea3a3e28-f9a9-4542-a211-90e35496ab8e",
+      "text": "临时测试根据 93：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-9f52d7dc-3d8e-46d7-a588-468523f63d97",
+      "text": "临时测试根据 94：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-face9474-7ecd-407d-a3e4-c69abb83cc40",
+      "text": "临时测试根据 95：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-214599e2-6d85-4b41-a0df-ee5dd22ded6a",
+      "text": "临时测试根据 90：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-dff89ca4-463b-4bf4-917a-f6288bec634f",
+      "text": "临时测试根据 91：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-c4c24c8f-c2f3-4c3b-a3f2-a59f3245a524",
+      "text": "临时测试根据 88：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-d56397b7-200d-4894-815d-ccc51563f964",
+      "text": "临时测试根据 89：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-2dec1bbd-4f9d-458e-9ed3-5be13daa85ba",
+      "text": "临时测试根据 87：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-4416cb5d-23e6-45b4-9730-a2dae4ce3533",
+      "text": "临时测试根据 86：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-15803506-2f90-4a92-9780-5b84ae0e3283",
+      "text": "临时测试根据 84：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-fd7dead7-2dfd-43b1-b2bb-b8f95851108c",
+      "text": "临时测试根据 85：区分定义、条件与证据",
+      "source": "测试资料 概率论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-93531ade-ce9b-4828-a865-bd696571798c",
+      "text": "临时测试根据 82：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-c5dc955c-500d-4289-b913-76e748037478",
+      "text": "临时测试根据 83：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-74eb1e61-e276-4fc3-8d16-be27fe7723c8",
+      "text": "临时测试根据 81：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-cca22081-8fcf-4284-bad5-86e2c55f2a00",
+      "text": "临时测试根据 80：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-9bab7462-e0cf-4b1f-9d0f-186694c66f0d",
+      "text": "临时测试根据 78：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-bda1aa08-386f-4c9c-b7dd-ee7e36888d31",
+      "text": "临时测试根据 79：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-42992552-c16c-4945-aaf4-898826b577d1",
+      "text": "临时测试根据 76：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-db9b860e-e0de-44cf-8ac4-986e460fb8a7",
+      "text": "临时测试根据 77：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-03b758b1-fd34-44e0-bd15-7998c2f21c1f",
+      "text": "临时测试根据 74：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-9e607866-556a-4117-9b9e-b1d8bb75804b",
+      "text": "临时测试根据 75：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-61e8677b-7320-4d17-9c58-f30593d83ba9",
+      "text": "临时测试根据 72：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-81206d6c-4eda-419d-beec-c838d552882d",
+      "text": "临时测试根据 73：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-056bc9fe-5b5f-4c2b-aaad-e5e1f9b9c8e7",
+      "text": "临时测试根据 71：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-4bada18e-10f6-47ac-9dea-5d74d5b3c21a",
+      "text": "临时测试根据 70：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-77b00a64-ecdd-4926-8fe5-12b102a9bd4e",
+      "text": "临时测试根据 69：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-8de89a4d-c2e1-4087-a799-d1df7b5f3dfa",
+      "text": "临时测试根据 68：区分定义、条件与证据",
+      "source": "测试资料 逻辑学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-410467a7-f8f1-45f9-8eb9-57a0be88d7cd",
+      "text": "临时测试根据 66：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-babe4b83-43f7-4749-af1f-477293d899c4",
+      "text": "临时测试根据 67：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-d0c6528b-c44a-4ea2-8f16-b2ae03e52694",
+      "text": "临时测试根据 65：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-f50a70f9-856e-4597-a16b-4d2aaaa9ff83",
+      "text": "临时测试根据 64：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-99a49ec4-a132-4c12-ab81-fa5613e9d171",
+      "text": "临时测试根据 62：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-bb6a0487-ef61-4173-a2f3-54a37f3ed22e",
+      "text": "临时测试根据 63：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-52888c9a-91e2-48a7-a2a0-50ba429d1f03",
+      "text": "临时测试根据 61：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-8cb1237e-830c-4531-b090-3f9aa0805d39",
+      "text": "临时测试根据 60：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-9f13bcc9-09dc-4998-8fad-fb63fd458b66",
+      "text": "临时测试根据 58：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-eabd8a2b-89f1-4266-b5b1-b0a5592ec370",
+      "text": "临时测试根据 59：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-8288129e-ca1d-4026-9230-e9c3620552be",
+      "text": "临时测试根据 56：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-ea3d6cab-d5be-444e-b23b-4e6b151be023",
+      "text": "临时测试根据 57：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-be6cb3de-6bbf-47b9-ab06-e71fa57e1488",
+      "text": "临时测试根据 54：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-d15184a3-749b-4a5a-b31d-18f78fbd44f8",
+      "text": "临时测试根据 55：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-2f9471db-f5b6-4884-8756-13c059bec272",
+      "text": "临时测试根据 52：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-aab4d63d-1e7e-479d-ab9e-7ee0ac4bc183",
+      "text": "临时测试根据 53：区分定义、条件与证据",
+      "source": "测试资料 现象学",
+      "status": "active"
+    },
+    {
+      "id": "gnd-479003fc-acfe-4e8e-9e8a-6b31cb96640a",
+      "text": "临时测试根据 51：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-6f49c869-9b34-427e-b657-3f17bee73dde",
+      "text": "临时测试根据 50：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-681daded-3761-4ac4-a46d-aba3472ffbd6",
+      "text": "临时测试根据 49：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-bca35b42-94a5-4ca0-8928-2c4980d03f62",
+      "text": "临时测试根据 48：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-c3b7db77-a4c5-4cb1-a6db-e54bc701bd34",
+      "text": "临时测试根据 47：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-e39259c3-8338-4d81-adbe-f1f45c2f0f03",
+      "text": "临时测试根据 46：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-2b6821ed-5559-4d23-b241-2ee7b9b5744e",
+      "text": "临时测试根据 45：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-8ee9b04d-defb-4362-9107-4f8af969beb5",
+      "text": "临时测试根据 44：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-709cf551-4951-4f57-87ef-8973b5478af2",
+      "text": "临时测试根据 42：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-ba6250cf-34a5-4408-b662-594ba749ab29",
+      "text": "临时测试根据 43：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-02b66ef8-c2d7-4a92-a351-174f09cef002",
+      "text": "临时测试根据 41：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-609a4798-8b65-4755-a6d8-945ed9091515",
+      "text": "临时测试根据 40：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-a1b0bd16-f10e-4c22-9fa5-0482b91ae4ab",
+      "text": "临时测试根据 36：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-b30920df-f192-4355-9f1c-ffe45a491019",
+      "text": "临时测试根据 37：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-15c11669-8fc4-4a8a-b6f8-44f6a9ffea8e",
+      "text": "临时测试根据 39：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-f33bc7bd-5408-4135-a31d-11b3d6f0672d",
+      "text": "临时测试根据 38：区分定义、条件与证据",
+      "source": "测试资料 认识论",
+      "status": "active"
+    },
+    {
+      "id": "gnd-79b446a8-62f0-48d2-98ac-f525d1ad22af",
+      "text": "临时测试根据 35：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-d17c2eca-b968-4010-a1eb-ff87185e004a",
+      "text": "临时测试根据 34：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-0593b7a0-cc42-4555-846a-9d8c19eac9f9",
+      "text": "临时测试根据 33：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-84df61a4-5a48-40d3-9b33-5bc9472fc466",
+      "text": "临时测试根据 32：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-40ce6313-1c4a-44a7-bad3-680353bd0e29",
+      "text": "临时测试根据 30：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-694af5c4-dd0a-448e-bde5-22dd57b0d9e1",
+      "text": "临时测试根据 31：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-175287e0-65b4-4123-9884-420711e17ac2",
+      "text": "临时测试根据 28：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-4bcd1ab4-244b-40aa-b5c1-06e8deff1079",
+      "text": "临时测试根据 29：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-7a65f5df-4f32-47e7-b639-dc51610ca113",
+      "text": "临时测试根据 27：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-a16febeb-4682-4c8d-bfef-fd2922d9aae2",
+      "text": "临时测试根据 26：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-15b6efcb-005d-499d-8c9e-faf767774ac5",
+      "text": "临时测试根据 25：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-3f6f1a4d-4ae8-4b91-a116-a18d508826f0",
+      "text": "临时测试根据 24：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-0bd5afac-406d-4904-ad7e-d7e02a6cbdb7",
+      "text": "临时测试根据 20：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-6df1e4c8-8c1e-4127-9073-ae77eeb98bff",
+      "text": "临时测试根据 21：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-1d3338af-0cdd-4560-abf2-8e12f993cedb",
+      "text": "临时测试根据 23：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-846033b4-65d8-498f-aeb6-9e19087af6dc",
+      "text": "临时测试根据 22：区分定义、条件与证据",
+      "source": "测试资料 线性代数",
+      "status": "active"
+    },
+    {
+      "id": "gnd-4d1ae3fb-ee2f-4478-94bd-d4924d356c1a",
+      "text": "临时测试根据 18：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-f2ad4fca-e6b0-47bc-b51c-5a6ef2f156de",
+      "text": "临时测试根据 19：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-9830d654-9397-4af3-b7c9-5a5287822538",
+      "text": "临时测试根据 16：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-a138d067-26ad-4b4a-a660-e542482f9fee",
+      "text": "临时测试根据 17：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-35de2bea-cbc0-469d-bdc9-6e83082c1745",
+      "text": "临时测试根据 12：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-efa9bc9f-768c-4b38-b0ea-addddea6b49b",
+      "text": "临时测试根据 13：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-5675e472-4d99-4662-b3e0-1141335b3b0e",
+      "text": "临时测试根据 15：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-84656b00-dd10-4b51-b888-e9571f5142e5",
+      "text": "临时测试根据 14：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-17fe3905-284b-411f-88c4-4025fd4ecd07",
+      "text": "临时测试根据 11：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-7e8aec05-a68f-4fe0-a561-a7be1b2cc439",
+      "text": "临时测试根据 10：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-1882ee16-d10a-45b0-9eeb-638dca190791",
+      "text": "临时测试根据 9：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-41d4dc4d-c9ce-4628-b3a5-bbdd9efbcae3",
+      "text": "临时测试根据 7：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-bc56d7be-87a8-42d5-82f1-109d48a46bf4",
+      "text": "临时测试根据 8：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-04924e6f-aec6-441d-b337-d84d30f06cc7",
+      "text": "临时测试根据 3：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-fc0b2d60-bafe-492c-829b-bcb0a9d42ce3",
+      "text": "临时测试根据 2：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-fe2ae707-1a4d-4a4e-9801-bdd2b0251dbd",
+      "text": "临时测试根据 1：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-44925a6b-c810-4be2-9b25-ac5777bbde0c",
+      "text": "临时测试根据 5：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-76ee6668-11ad-4d74-89ba-7ee8064ff1fc",
+      "text": "临时测试根据 6：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    },
+    {
+      "id": "gnd-b7eda3d3-73f9-48f9-8383-833cb23be951",
+      "text": "临时测试根据 4：区分定义、条件与证据",
+      "source": "测试资料 数学分析",
+      "status": "active"
+    }
+  ],
+  "relations": [
+    {
+      "from": "evt-03afe1f7-a2fc-484e-84e2-22c5162a2cd6",
+      "to": "evt-b24968cc-7a22-4cf4-ae41-e55aa82b6ac1",
+      "kind": "via_answer",
+      "note": "evt-9fe589ab-ad38-4939-895e-4f721174926c"
+    },
+    {
+      "from": "evt-2e563c3f-2b7a-454b-8dd8-fbd836616573",
+      "to": "evt-dd093c94-e19d-4c35-8784-7bab97241611",
+      "kind": "via_answer",
+      "note": "evt-8e5f14a8-badc-4e75-93f1-9c075011b1fc"
+    },
+    {
+      "from": "evt-3c33bac6-e9d1-40ac-bf73-3d0352da61fa",
+      "to": "evt-b2c9e11b-eb4f-45cb-b60e-7885a7a2007c",
+      "kind": "via_answer",
+      "note": "evt-87e8fbba-6298-42e2-b86f-5e7ca800da86"
+    },
+    {
+      "from": "evt-6651a73a-b839-483b-8644-adaf8a106646",
+      "to": "evt-03afe1f7-a2fc-484e-84e2-22c5162a2cd6",
+      "kind": "via_answer",
+      "note": "evt-521517df-f019-4302-85fb-80bba7b0639f"
+    },
+    {
+      "from": "evt-8aa61d78-211d-4d76-b7d2-398bc8d58286",
+      "to": "evt-6651a73a-b839-483b-8644-adaf8a106646",
+      "kind": "via_answer",
+      "note": "evt-14b109d6-eee8-4105-9183-b3a19e9b1cad"
+    },
+    {
+      "from": "evt-af701087-efb3-4886-94d7-68301632626c",
+      "to": "evt-8aa61d78-211d-4d76-b7d2-398bc8d58286",
+      "kind": "via_answer",
+      "note": "evt-06e8ce08-89d4-475a-9703-d0a03609bc8b"
+    },
+    {
+      "from": "evt-b24968cc-7a22-4cf4-ae41-e55aa82b6ac1",
+      "to": "evt-c5d3a999-1a3c-4efa-a9fc-4ff6b58667f8",
+      "kind": "via_answer",
+      "note": "evt-54008625-ef8d-403b-9664-54d960bfe83e"
+    },
+    {
+      "from": "evt-b2c9e11b-eb4f-45cb-b60e-7885a7a2007c",
+      "to": "evt-2e563c3f-2b7a-454b-8dd8-fbd836616573",
+      "kind": "via_answer",
+      "note": "evt-23e16067-e92f-446b-8872-0c8b69d1030c"
+    },
+    {
+      "from": "evt-c5d3a999-1a3c-4efa-a9fc-4ff6b58667f8",
+      "to": "evt-e13c06e8-3376-41f2-aff9-9dd6133b10b6",
+      "kind": "via_answer",
+      "note": "evt-6b48fd8c-f076-4932-af3b-31b9d8b0c62a"
+    },
+    {
+      "from": "evt-dd093c94-e19d-4c35-8784-7bab97241611",
+      "to": "evt-af701087-efb3-4886-94d7-68301632626c",
+      "kind": "via_answer",
+      "note": "evt-dcb0c063-69a7-4f03-b4ac-0894b2bbde44"
+    },
+    {
+      "from": "evt-ecfd329b-f0e9-4e16-a35f-64a25f792bee",
+      "to": "evt-3c33bac6-e9d1-40ac-bf73-3d0352da61fa",
+      "kind": "via_answer",
+      "note": "evt-2abbbb2f-134b-4399-8ca1-f820b7969427"
+    },
+    {
+      "from": "evt-f84c0a9e-fb9a-4a20-a4df-718e4545739b",
+      "to": "evt-d4c6113d-501a-473c-acea-9888edeb5867",
+      "fromLine": "und-f2832a83-ac94-4f5e-adb5-3d457cf846ee",
+      "toLine": "und-f8d0c503-ce91-4189-a224-67f781b620b9",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-f84c0a9e-fb9a-4a20-a4df-718e4545739b",
+      "to": "evt-b78b83f4-a8cf-458c-8624-8943c34803d0",
+      "fromLine": "und-f2832a83-ac94-4f5e-adb5-3d457cf846ee",
+      "toLine": "und-fa1ec561-84d7-468e-b6f4-c0cc20060910",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 36"
+    },
+    {
+      "from": "evt-b78b83f4-a8cf-458c-8624-8943c34803d0",
+      "to": "evt-2e8bbbd4-4af5-4559-853b-8d27a1466ec5",
+      "fromLine": "und-fa1ec561-84d7-468e-b6f4-c0cc20060910",
+      "toLine": "und-defc8523-1b67-4e97-a233-820e1e7b35b7",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 35"
+    },
+    {
+      "from": "evt-2e8bbbd4-4af5-4559-853b-8d27a1466ec5",
+      "to": "evt-47c5d8a1-ff3f-4fba-9f48-d951361b42d7",
+      "fromLine": "und-defc8523-1b67-4e97-a233-820e1e7b35b7",
+      "toLine": "und-604293c6-3509-45de-b9c8-e217fc2d7688",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 34"
+    },
+    {
+      "from": "evt-2e8bbbd4-4af5-4559-853b-8d27a1466ec5",
+      "to": "evt-2e8bbbd4-4af5-4559-853b-8d27a1466ec5",
+      "fromLine": "und-fcaa5874-2f59-45fc-b796-426818378356",
+      "toLine": "und-defc8523-1b67-4e97-a233-820e1e7b35b7",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-47c5d8a1-ff3f-4fba-9f48-d951361b42d7",
+      "to": "evt-d4c6113d-501a-473c-acea-9888edeb5867",
+      "fromLine": "und-604293c6-3509-45de-b9c8-e217fc2d7688",
+      "toLine": "und-f8d0c503-ce91-4189-a224-67f781b620b9",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 33"
+    },
+    {
+      "from": "evt-47c5d8a1-ff3f-4fba-9f48-d951361b42d7",
+      "to": "evt-8879745a-9952-4747-a2c1-f906314fa482",
+      "fromLine": "und-604293c6-3509-45de-b9c8-e217fc2d7688",
+      "toLine": "und-f9091df2-46ab-437c-94b0-6b8d9af64f65",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-d4c6113d-501a-473c-acea-9888edeb5867",
+      "to": "evt-3992609b-d3ec-47ae-b218-4359177fbd1d",
+      "fromLine": "und-f8d0c503-ce91-4189-a224-67f781b620b9",
+      "toLine": "und-a61e8e0b-7c62-452d-ac59-b2a82ae36de5",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 32"
+    },
+    {
+      "from": "evt-3992609b-d3ec-47ae-b218-4359177fbd1d",
+      "to": "evt-3992609b-d3ec-47ae-b218-4359177fbd1d",
+      "fromLine": "und-90dee4b1-3caf-4d6f-a29b-9b5c5f1ea6bb",
+      "toLine": "und-a61e8e0b-7c62-452d-ac59-b2a82ae36de5",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-3992609b-d3ec-47ae-b218-4359177fbd1d",
+      "to": "evt-b9bc607f-ab4a-46a8-889d-fc93d9d96a4d",
+      "fromLine": "und-a61e8e0b-7c62-452d-ac59-b2a82ae36de5",
+      "toLine": "und-1a2e361d-dac7-4a56-91e7-d5ca22b0c890",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 31"
+    },
+    {
+      "from": "evt-b9bc607f-ab4a-46a8-889d-fc93d9d96a4d",
+      "to": "evt-f91f5dba-27bb-4c3d-95e5-cdb3375ec36d",
+      "fromLine": "und-1a2e361d-dac7-4a56-91e7-d5ca22b0c890",
+      "toLine": "und-914918ec-82df-480e-92b5-74f266e34dc2",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-b9bc607f-ab4a-46a8-889d-fc93d9d96a4d",
+      "to": "evt-8879745a-9952-4747-a2c1-f906314fa482",
+      "fromLine": "und-1a2e361d-dac7-4a56-91e7-d5ca22b0c890",
+      "toLine": "und-f9091df2-46ab-437c-94b0-6b8d9af64f65",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 30"
+    },
+    {
+      "from": "evt-8879745a-9952-4747-a2c1-f906314fa482",
+      "to": "evt-5bb7b4e7-5d8c-4886-bf17-48e65bd0e617",
+      "fromLine": "und-f9091df2-46ab-437c-94b0-6b8d9af64f65",
+      "toLine": "und-7cbbcf22-9acb-4a93-9f0e-7bc3877ffc0e",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 29"
+    },
+    {
+      "from": "evt-5bb7b4e7-5d8c-4886-bf17-48e65bd0e617",
+      "to": "evt-5bb7b4e7-5d8c-4886-bf17-48e65bd0e617",
+      "fromLine": "und-0bc6ea90-52a2-4693-aab5-27652cf016d1",
+      "toLine": "und-7cbbcf22-9acb-4a93-9f0e-7bc3877ffc0e",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-5bb7b4e7-5d8c-4886-bf17-48e65bd0e617",
+      "to": "evt-feca9e63-5e9c-4c94-9558-0200bb1e7511",
+      "fromLine": "und-7cbbcf22-9acb-4a93-9f0e-7bc3877ffc0e",
+      "toLine": "und-35921ec9-5c9c-45e0-b945-cf3f5ac3dc19",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 28"
+    },
+    {
+      "from": "evt-feca9e63-5e9c-4c94-9558-0200bb1e7511",
+      "to": "evt-3cd068fc-3f8e-4bff-bdd1-42b310f6da28",
+      "fromLine": "und-35921ec9-5c9c-45e0-b945-cf3f5ac3dc19",
+      "toLine": "und-05b7b0cb-00c8-40dc-8ef3-995c87946ad4",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-feca9e63-5e9c-4c94-9558-0200bb1e7511",
+      "to": "evt-f91f5dba-27bb-4c3d-95e5-cdb3375ec36d",
+      "fromLine": "und-35921ec9-5c9c-45e0-b945-cf3f5ac3dc19",
+      "toLine": "und-914918ec-82df-480e-92b5-74f266e34dc2",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 27"
+    },
+    {
+      "from": "evt-f91f5dba-27bb-4c3d-95e5-cdb3375ec36d",
+      "to": "evt-f19d8b5a-e0f2-4d4d-bd8c-fcf5a3d60cfa",
+      "fromLine": "und-914918ec-82df-480e-92b5-74f266e34dc2",
+      "toLine": "und-bb15821b-3832-4cf6-bea5-7b503492f645",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 26"
+    },
+    {
+      "from": "evt-f19d8b5a-e0f2-4d4d-bd8c-fcf5a3d60cfa",
+      "to": "evt-f19d8b5a-e0f2-4d4d-bd8c-fcf5a3d60cfa",
+      "fromLine": "und-36f25017-d268-4577-9ca5-9d87305ca6f4",
+      "toLine": "und-bb15821b-3832-4cf6-bea5-7b503492f645",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-f19d8b5a-e0f2-4d4d-bd8c-fcf5a3d60cfa",
+      "to": "evt-adad2eed-7b9d-47ec-9273-6e979f8e4b49",
+      "fromLine": "und-bb15821b-3832-4cf6-bea5-7b503492f645",
+      "toLine": "und-7db9883c-62bc-4332-bf98-67e5c0aeb8b2",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 25"
+    },
+    {
+      "from": "evt-adad2eed-7b9d-47ec-9273-6e979f8e4b49",
+      "to": "evt-3cd068fc-3f8e-4bff-bdd1-42b310f6da28",
+      "fromLine": "und-7db9883c-62bc-4332-bf98-67e5c0aeb8b2",
+      "toLine": "und-05b7b0cb-00c8-40dc-8ef3-995c87946ad4",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 24"
+    },
+    {
+      "from": "evt-adad2eed-7b9d-47ec-9273-6e979f8e4b49",
+      "to": "evt-074bd194-d125-4245-b1fe-c6fc8e00e831",
+      "fromLine": "und-7db9883c-62bc-4332-bf98-67e5c0aeb8b2",
+      "toLine": "und-10531b18-cf94-47bc-a3da-7904bf952c96",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-3cd068fc-3f8e-4bff-bdd1-42b310f6da28",
+      "to": "evt-1f556c98-dc44-489e-8f51-7f9acdf2b97d",
+      "fromLine": "und-05b7b0cb-00c8-40dc-8ef3-995c87946ad4",
+      "toLine": "und-86c6e190-52dd-4ee9-871c-aa6f5aca8fd7",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 23"
+    },
+    {
+      "from": "evt-1f556c98-dc44-489e-8f51-7f9acdf2b97d",
+      "to": "evt-1f556c98-dc44-489e-8f51-7f9acdf2b97d",
+      "fromLine": "und-6fcb4c5a-d108-4f0e-9d4a-08eeb3f5cef4",
+      "toLine": "und-86c6e190-52dd-4ee9-871c-aa6f5aca8fd7",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-1f556c98-dc44-489e-8f51-7f9acdf2b97d",
+      "to": "evt-f94a2a4f-cf41-4041-b476-f791e8144ee8",
+      "fromLine": "und-86c6e190-52dd-4ee9-871c-aa6f5aca8fd7",
+      "toLine": "und-d8902e15-fb1b-482f-932a-1d8d67e13b18",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 22"
+    },
+    {
+      "from": "evt-f94a2a4f-cf41-4041-b476-f791e8144ee8",
+      "to": "evt-074bd194-d125-4245-b1fe-c6fc8e00e831",
+      "fromLine": "und-d8902e15-fb1b-482f-932a-1d8d67e13b18",
+      "toLine": "und-10531b18-cf94-47bc-a3da-7904bf952c96",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 21"
+    },
+    {
+      "from": "evt-f94a2a4f-cf41-4041-b476-f791e8144ee8",
+      "to": "evt-07f6eca4-07ed-4106-89ae-d26d7647e028",
+      "fromLine": "und-d8902e15-fb1b-482f-932a-1d8d67e13b18",
+      "toLine": "und-2ec450c7-13b7-4459-bfff-6894ce6b933f",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-074bd194-d125-4245-b1fe-c6fc8e00e831",
+      "to": "evt-70be6dbc-322f-469d-9f6b-05326df1409c",
+      "fromLine": "und-10531b18-cf94-47bc-a3da-7904bf952c96",
+      "toLine": "und-b3b6ae51-28e6-4bd7-9874-291de826197b",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 20"
+    },
+    {
+      "from": "evt-70be6dbc-322f-469d-9f6b-05326df1409c",
+      "to": "evt-70be6dbc-322f-469d-9f6b-05326df1409c",
+      "fromLine": "und-a1120564-a5d1-4e65-919e-43771467e278",
+      "toLine": "und-b3b6ae51-28e6-4bd7-9874-291de826197b",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-70be6dbc-322f-469d-9f6b-05326df1409c",
+      "to": "evt-c0accfad-3735-40e8-bfc1-3811058eba53",
+      "fromLine": "und-b3b6ae51-28e6-4bd7-9874-291de826197b",
+      "toLine": "und-98d948c9-72bb-4b93-bfda-726f44453552",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 19"
+    },
+    {
+      "from": "evt-c0accfad-3735-40e8-bfc1-3811058eba53",
+      "to": "evt-07f6eca4-07ed-4106-89ae-d26d7647e028",
+      "fromLine": "und-98d948c9-72bb-4b93-bfda-726f44453552",
+      "toLine": "und-2ec450c7-13b7-4459-bfff-6894ce6b933f",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 18"
+    },
+    {
+      "from": "evt-c0accfad-3735-40e8-bfc1-3811058eba53",
+      "to": "evt-c88e92c2-4d96-4484-8a7f-991516c2cd48",
+      "fromLine": "und-98d948c9-72bb-4b93-bfda-726f44453552",
+      "toLine": "und-ba176a32-02fe-43fc-87f5-810882fc8a74",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-07f6eca4-07ed-4106-89ae-d26d7647e028",
+      "to": "evt-8b687d25-1b2d-418c-9899-63cd862e08d5",
+      "fromLine": "und-2ec450c7-13b7-4459-bfff-6894ce6b933f",
+      "toLine": "und-8e64c49c-8344-4b2b-9e44-bc909c846ff1",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 17"
+    },
+    {
+      "from": "evt-8b687d25-1b2d-418c-9899-63cd862e08d5",
+      "to": "evt-8b687d25-1b2d-418c-9899-63cd862e08d5",
+      "fromLine": "und-7905f74b-415b-48e3-9a8f-a743cd5d2d90",
+      "toLine": "und-8e64c49c-8344-4b2b-9e44-bc909c846ff1",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-8b687d25-1b2d-418c-9899-63cd862e08d5",
+      "to": "evt-3b9c9af0-6fe6-423d-82ba-301b6f03df33",
+      "fromLine": "und-8e64c49c-8344-4b2b-9e44-bc909c846ff1",
+      "toLine": "und-a0263eba-7e65-4f7a-ac0a-af59ae3030f3",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 16"
+    },
+    {
+      "from": "evt-3b9c9af0-6fe6-423d-82ba-301b6f03df33",
+      "to": "evt-3c33bac6-e9d1-40ac-bf73-3d0352da61fa",
+      "fromLine": "und-a0263eba-7e65-4f7a-ac0a-af59ae3030f3",
+      "toLine": "und-6a902cd4-6a57-47b0-8978-c99f79260301",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-3b9c9af0-6fe6-423d-82ba-301b6f03df33",
+      "to": "evt-c88e92c2-4d96-4484-8a7f-991516c2cd48",
+      "fromLine": "und-a0263eba-7e65-4f7a-ac0a-af59ae3030f3",
+      "toLine": "und-ba176a32-02fe-43fc-87f5-810882fc8a74",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 15"
+    },
+    {
+      "from": "evt-c88e92c2-4d96-4484-8a7f-991516c2cd48",
+      "to": "evt-61652d91-659b-45d2-a674-cf5980cd7b16",
+      "fromLine": "und-ba176a32-02fe-43fc-87f5-810882fc8a74",
+      "toLine": "und-ed7ae349-0ba9-455c-b437-e4fe087aa676",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 14"
+    },
+    {
+      "from": "evt-61652d91-659b-45d2-a674-cf5980cd7b16",
+      "to": "evt-ecfd329b-f0e9-4e16-a35f-64a25f792bee",
+      "fromLine": "und-ed7ae349-0ba9-455c-b437-e4fe087aa676",
+      "toLine": "und-59b8a1b6-e1ac-4b0e-953c-fb936c27e22d",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 13"
+    },
+    {
+      "from": "evt-61652d91-659b-45d2-a674-cf5980cd7b16",
+      "to": "evt-61652d91-659b-45d2-a674-cf5980cd7b16",
+      "fromLine": "und-fa8d2f22-55aa-4b21-9bb7-2bcb81ed3c24",
+      "toLine": "und-ed7ae349-0ba9-455c-b437-e4fe087aa676",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-ecfd329b-f0e9-4e16-a35f-64a25f792bee",
+      "to": "evt-3c33bac6-e9d1-40ac-bf73-3d0352da61fa",
+      "fromLine": "und-59b8a1b6-e1ac-4b0e-953c-fb936c27e22d",
+      "toLine": "und-6a902cd4-6a57-47b0-8978-c99f79260301",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 12"
+    },
+    {
+      "from": "evt-ecfd329b-f0e9-4e16-a35f-64a25f792bee",
+      "to": "evt-dd093c94-e19d-4c35-8784-7bab97241611",
+      "fromLine": "und-59b8a1b6-e1ac-4b0e-953c-fb936c27e22d",
+      "toLine": "und-925f3dd2-8af3-4e47-bf2d-8e49e4ccc829",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-3c33bac6-e9d1-40ac-bf73-3d0352da61fa",
+      "to": "evt-b2c9e11b-eb4f-45cb-b60e-7885a7a2007c",
+      "fromLine": "und-6a902cd4-6a57-47b0-8978-c99f79260301",
+      "toLine": "und-f40aa6f7-071d-49bc-bb8f-18ea4a42ec61",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 11"
+    },
+    {
+      "from": "evt-b2c9e11b-eb4f-45cb-b60e-7885a7a2007c",
+      "to": "evt-b2c9e11b-eb4f-45cb-b60e-7885a7a2007c",
+      "fromLine": "und-9df8ef69-e4ce-4bf1-9c09-d96947f7afcd",
+      "toLine": "und-f40aa6f7-071d-49bc-bb8f-18ea4a42ec61",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-b2c9e11b-eb4f-45cb-b60e-7885a7a2007c",
+      "to": "evt-2e563c3f-2b7a-454b-8dd8-fbd836616573",
+      "fromLine": "und-f40aa6f7-071d-49bc-bb8f-18ea4a42ec61",
+      "toLine": "und-7f14882e-73fe-4184-a020-0cea57b9bd68",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 10"
+    },
+    {
+      "from": "evt-2e563c3f-2b7a-454b-8dd8-fbd836616573",
+      "to": "evt-dd093c94-e19d-4c35-8784-7bab97241611",
+      "fromLine": "und-7f14882e-73fe-4184-a020-0cea57b9bd68",
+      "toLine": "und-925f3dd2-8af3-4e47-bf2d-8e49e4ccc829",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 09"
+    },
+    {
+      "from": "evt-2e563c3f-2b7a-454b-8dd8-fbd836616573",
+      "to": "evt-6651a73a-b839-483b-8644-adaf8a106646",
+      "fromLine": "und-7f14882e-73fe-4184-a020-0cea57b9bd68",
+      "toLine": "und-b3bd6773-ad1f-4d92-a80f-5475323f9382",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-dd093c94-e19d-4c35-8784-7bab97241611",
+      "to": "evt-af701087-efb3-4886-94d7-68301632626c",
+      "fromLine": "und-925f3dd2-8af3-4e47-bf2d-8e49e4ccc829",
+      "toLine": "und-07210470-6867-4f66-b5f2-01a9beb38eac",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 08"
+    },
+    {
+      "from": "evt-af701087-efb3-4886-94d7-68301632626c",
+      "to": "evt-8aa61d78-211d-4d76-b7d2-398bc8d58286",
+      "fromLine": "und-07210470-6867-4f66-b5f2-01a9beb38eac",
+      "toLine": "und-8e1100a6-9629-44ce-887b-f46f84552114",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 07"
+    },
+    {
+      "from": "evt-af701087-efb3-4886-94d7-68301632626c",
+      "to": "evt-af701087-efb3-4886-94d7-68301632626c",
+      "fromLine": "und-3e01c25a-8344-4ba3-b308-83a7f40f7bc3",
+      "toLine": "und-07210470-6867-4f66-b5f2-01a9beb38eac",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-8aa61d78-211d-4d76-b7d2-398bc8d58286",
+      "to": "evt-6651a73a-b839-483b-8644-adaf8a106646",
+      "fromLine": "und-8e1100a6-9629-44ce-887b-f46f84552114",
+      "toLine": "und-b3bd6773-ad1f-4d92-a80f-5475323f9382",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 06"
+    },
+    {
+      "from": "evt-8aa61d78-211d-4d76-b7d2-398bc8d58286",
+      "to": "evt-c5d3a999-1a3c-4efa-a9fc-4ff6b58667f8",
+      "fromLine": "und-8e1100a6-9629-44ce-887b-f46f84552114",
+      "toLine": "und-da23ec20-db31-4666-a0e9-94c7b1a3b8f7",
+      "kind": "contrasts",
+      "note": "实际登记的测试跨问题线关系"
+    },
+    {
+      "from": "evt-6651a73a-b839-483b-8644-adaf8a106646",
+      "to": "evt-03afe1f7-a2fc-484e-84e2-22c5162a2cd6",
+      "fromLine": "und-b3bd6773-ad1f-4d92-a80f-5475323f9382",
+      "toLine": "und-466a167a-7e4e-47ad-b87e-98ec60986867",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 05"
+    },
+    {
+      "from": "evt-03afe1f7-a2fc-484e-84e2-22c5162a2cd6",
+      "to": "evt-b24968cc-7a22-4cf4-ae41-e55aa82b6ac1",
+      "fromLine": "und-466a167a-7e4e-47ad-b87e-98ec60986867",
+      "toLine": "und-c7ab7cf6-73b0-4b0b-a86f-d4a311ad963a",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 04"
+    },
+    {
+      "from": "evt-03afe1f7-a2fc-484e-84e2-22c5162a2cd6",
+      "to": "evt-03afe1f7-a2fc-484e-84e2-22c5162a2cd6",
+      "fromLine": "und-9a363208-9e34-4fbb-b741-4f379d57af64",
+      "toLine": "und-466a167a-7e4e-47ad-b87e-98ec60986867",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    },
+    {
+      "from": "evt-b24968cc-7a22-4cf4-ae41-e55aa82b6ac1",
+      "to": "evt-c5d3a999-1a3c-4efa-a9fc-4ff6b58667f8",
+      "fromLine": "und-c7ab7cf6-73b0-4b0b-a86f-d4a311ad963a",
+      "toLine": "und-da23ec20-db31-4666-a0e9-94c7b1a3b8f7",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 03"
+    },
+    {
+      "from": "evt-c5d3a999-1a3c-4efa-a9fc-4ff6b58667f8",
+      "to": "evt-e13c06e8-3376-41f2-aff9-9dd6133b10b6",
+      "fromLine": "und-da23ec20-db31-4666-a0e9-94c7b1a3b8f7",
+      "toLine": "und-d1cfcc49-5be3-451a-b64a-bc0d5d3c42ac",
+      "kind": "contrasts",
+      "note": "实际登记的测试线级关系 02"
+    },
+    {
+      "from": "evt-e13c06e8-3376-41f2-aff9-9dd6133b10b6",
+      "to": "evt-e13c06e8-3376-41f2-aff9-9dd6133b10b6",
+      "fromLine": "und-f2679214-36a5-4e9d-81be-8ecd1951cf94",
+      "toLine": "und-d1cfcc49-5be3-451a-b64a-bc0d5d3c42ac",
+      "kind": "contrasts",
+      "note": "同一疑问的实际测试线关系"
+    }
+  ],
+  "hints": []
+}

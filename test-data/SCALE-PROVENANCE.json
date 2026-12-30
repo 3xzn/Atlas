@@ -1,0 +1,18 @@
+{
+  "notice": "Disposable test-only content, official upstream v7 --db exporter; no Atlas fixture or user records.",
+  "dshCommit": "05f611525a33da61e9ca2115c7d9279a4a74b28b",
+  "coreCommit": "5e02bebdf979cc51fd9fc3db0cb42d320b0c3af5",
+  "dshDbSchema": 7,
+  "dbUnchanged": true,
+  "counts": {
+    "questions": 30,
+    "grounds": 93,
+    "accounts": 45,
+    "relations": 40,
+    "lineRelations": 29,
+    "candidates": 11,
+    "hints": 0,
+    "more": true
+  },
+  "sha256": "dece32fb75f35967dd9f62528a76a58929c9fba55fb373d7e27054f689e8807b"
+}

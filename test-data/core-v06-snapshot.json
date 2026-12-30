@@ -1,0 +1,574 @@
+{
+  "through": 18,
+  "items": [
+    {
+      "v": "0.6",
+      "id": "349eb3e2-68be-4589-b636-5febc6ae4a6a",
+      "seq": 1,
+      "at": 1798641096765,
+      "actor": "test-provider",
+      "role": "provider",
+      "via": "materials",
+      "writer": "materials",
+      "op": "pin",
+      "args": {
+        "label": "验收原件：极限的定义（v2）",
+        "part": "chapter.1 §2",
+        "resource": "test://book/analysis",
+        "revision": "rev.2"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "bc6a4fbe-785d-4140-9728-ef47dcd7e8cf",
+      "seq": 2,
+      "at": 1798641096768,
+      "actor": "test-owner",
+      "role": "owner",
+      "via": "reader",
+      "writer": "reader",
+      "op": "say",
+      "args": {
+        "kind": "experience",
+        "links": [],
+        "origin": {
+          "authority": "test.transcript",
+          "part": "message.5",
+          "revision": "r.3",
+          "source": "test.chat"
+        },
+        "text": "验收本人原话：极限和函数值什么时候不同？ <img src=\"https://invalid.example/NEVER-PASS\">"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "d0da0d7c-c274-4188-a63c-15de10eea36d",
+      "seq": 3,
+      "at": 1798641096770,
+      "actor": "test-owner",
+      "role": "owner",
+      "via": "reader",
+      "writer": "reader",
+      "op": "say",
+      "args": {
+        "kind": "question",
+        "links": [
+          {
+            "as": "promptedBy",
+            "id": "bc6a4fbe-785d-4140-9728-ef47dcd7e8cf"
+          }
+        ],
+        "text": "验收 Core：极限与函数值的区别"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "e145728c-b585-4690-be5c-967519163274",
+      "seq": 4,
+      "at": 1798641096770,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "say",
+      "args": {
+        "kind": "question",
+        "links": [],
+        "text": "验收 Core：证据和解释的区别"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "0ead3c3c-c311-47a4-94bf-b16d74bcd9f5",
+      "seq": 5,
+      "at": 1798641096770,
+      "actor": "test-owner",
+      "role": "owner",
+      "via": "reader",
+      "writer": "reader",
+      "op": "say",
+      "args": {
+        "kind": "attempt",
+        "links": [
+          {
+            "as": "about",
+            "id": "d0da0d7c-c274-4188-a63c-15de10eea36d"
+          }
+        ],
+        "text": "验收本人尝试：先把定义写下来，再检验反例。"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "627b5b50-878a-4077-ae00-0643fd562ece",
+      "seq": 6,
+      "at": 1798641096770,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "say",
+      "args": {
+        "kind": "use",
+        "links": [
+          {
+            "as": "evidence",
+            "id": "349eb3e2-68be-4589-b636-5febc6ae4a6a"
+          }
+        ],
+        "text": "验收选据：采用这个原件的定义"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "a59e2d20-8b06-4d59-ba4e-dbafe9f1ddac",
+      "seq": 7,
+      "at": 1798641096770,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "say",
+      "args": {
+        "kind": "reason",
+        "links": [
+          {
+            "as": "basis",
+            "id": "0ead3c3c-c311-47a4-94bf-b16d74bcd9f5"
+          }
+        ],
+        "text": "验收推导：在去心邻域内检查条件"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "628f2f8b-16f1-46e4-be27-c1f462657749",
+      "seq": 8,
+      "at": 1798641096772,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "say",
+      "args": {
+        "kind": "other",
+        "links": [],
+        "text": "验收结论：两项定义约束不同"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "8d2cc45a-3281-4369-8455-d41023622bdb",
+      "seq": 9,
+      "at": 1798641096773,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "say",
+      "args": {
+        "kind": "account",
+        "links": [
+          {
+            "as": "responds",
+            "id": "d0da0d7c-c274-4188-a63c-15de10eea36d"
+          },
+          {
+            "as": "responds",
+            "id": "e145728c-b585-4690-be5c-967519163274"
+          },
+          {
+            "as": "basis",
+            "id": "627b5b50-878a-4077-ae00-0643fd562ece"
+          },
+          {
+            "as": "connection",
+            "id": "a59e2d20-8b06-4d59-ba4e-dbafe9f1ddac"
+          },
+          {
+            "as": "result",
+            "id": "628f2f8b-16f1-46e4-be27-c1f462657749"
+          }
+        ],
+        "text": "验收解释：同时比较两个问题的条件。"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "d34649fe-fc3f-4901-a5fd-56d0b41d2067",
+      "seq": 10,
+      "at": 1798641096776,
+      "actor": "test-owner",
+      "role": "owner",
+      "via": "reader",
+      "writer": "reader",
+      "op": "say",
+      "args": {
+        "kind": "resolution",
+        "links": [
+          {
+            "as": "settles",
+            "id": "d0da0d7c-c274-4188-a63c-15de10eea36d"
+          },
+          {
+            "as": "uses",
+            "id": "a59e2d20-8b06-4d59-ba4e-dbafe9f1ddac"
+          }
+        ],
+        "text": "验收本人报告：第一个问题我已想通。"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "07ed9f91-8f78-4db0-9879-31c87c3d1cf2",
+      "seq": 11,
+      "at": 1798641096792,
+      "actor": "test-owner",
+      "role": "owner",
+      "via": "reader",
+      "writer": "reader",
+      "op": "judge",
+      "args": {
+        "aspect": null,
+        "axis": "understand",
+        "prev": null,
+        "target": "8d2cc45a-3281-4369-8455-d41023622bdb",
+        "value": "yes"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "4dc1948f-23cc-4022-a324-3d380b967fbd",
+      "seq": 12,
+      "at": 1798641096793,
+      "actor": "test-owner",
+      "role": "owner",
+      "via": "reader",
+      "writer": "reader",
+      "op": "judge",
+      "args": {
+        "aspect": null,
+        "axis": "endorse",
+        "prev": null,
+        "target": "627b5b50-878a-4077-ae00-0643fd562ece",
+        "value": "no"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "a2109011-7b1f-486d-b916-470f0376ead5",
+      "seq": 13,
+      "at": 1798641096794,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "say",
+      "args": {
+        "kind": "guidance",
+        "links": [
+          {
+            "as": "scope",
+            "id": "e145728c-b585-4690-be5c-967519163274"
+          },
+          {
+            "as": "action",
+            "id": "a59e2d20-8b06-4d59-ba4e-dbafe9f1ddac"
+          },
+          {
+            "as": "evidence",
+            "id": "4dc1948f-23cc-4022-a324-3d380b967fbd"
+          },
+          {
+            "as": "requiresJudgment",
+            "id": "4dc1948f-23cc-4022-a324-3d380b967fbd"
+          }
+        ],
+        "text": "验收建议：若继续反对选据则重读条件。"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "8fbe5e51-aed1-4981-8fb6-ae0f62e19b3f",
+      "seq": 14,
+      "at": 1798641096795,
+      "actor": "test-owner",
+      "role": "owner",
+      "via": "reader",
+      "writer": "reader",
+      "op": "judge",
+      "args": {
+        "aspect": null,
+        "axis": "endorse",
+        "prev": "4dc1948f-23cc-4022-a324-3d380b967fbd",
+        "target": "627b5b50-878a-4077-ae00-0643fd562ece",
+        "value": "clear"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "4659fe04-6be1-4a98-a598-03c0a3556831",
+      "seq": 15,
+      "at": 1798641096795,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "say",
+      "args": {
+        "kind": "reason",
+        "links": [],
+        "text": "验收旧条件：先前记录"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "82dc4fb1-d51a-4343-a0c6-73777f1f1756",
+      "seq": 16,
+      "at": 1798641096795,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "say",
+      "args": {
+        "kind": "reason",
+        "links": [],
+        "text": "验收新条件：新增明确限制"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "805fb0fe-8660-41b7-bed4-f983c40eb21c",
+      "seq": 17,
+      "at": 1798641096795,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "amend",
+      "args": {
+        "change": "replace",
+        "original": "4659fe04-6be1-4a98-a598-03c0a3556831",
+        "prev": null,
+        "replacement": "82dc4fb1-d51a-4343-a0c6-73777f1f1756"
+      }
+    },
+    {
+      "v": "0.6",
+      "id": "ded8e93f-499c-4f07-b94c-6069f783f3aa",
+      "seq": 18,
+      "at": 1798641096795,
+      "actor": "test-agent",
+      "role": "agent",
+      "via": "tutor",
+      "writer": "tutor",
+      "op": "say",
+      "args": {
+        "kind": "x.testExtension",
+        "links": [
+          {
+            "as": "x.testRelation",
+            "id": "bc6a4fbe-785d-4140-9728-ef47dcd7e8cf"
+          }
+        ],
+        "text": "验收未知扩展，不猜语义"
+      }
+    }
+  ],
+  "heads": [
+    "07ed9f91-8f78-4db0-9879-31c87c3d1cf2",
+    "8fbe5e51-aed1-4981-8fb6-ae0f62e19b3f"
+  ],
+  "statements": [
+    {
+      "id": "bc6a4fbe-785d-4140-9728-ef47dcd7e8cf",
+      "role": "owner",
+      "kind": "experience",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "d0da0d7c-c274-4188-a63c-15de10eea36d",
+      "role": "owner",
+      "kind": "question",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "e145728c-b585-4690-be5c-967519163274",
+      "role": "agent",
+      "kind": "question",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "0ead3c3c-c311-47a4-94bf-b16d74bcd9f5",
+      "role": "owner",
+      "kind": "attempt",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "627b5b50-878a-4077-ae00-0643fd562ece",
+      "role": "agent",
+      "kind": "use",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "a59e2d20-8b06-4d59-ba4e-dbafe9f1ddac",
+      "role": "agent",
+      "kind": "reason",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "628f2f8b-16f1-46e4-be27-c1f462657749",
+      "role": "agent",
+      "kind": "other",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "8d2cc45a-3281-4369-8455-d41023622bdb",
+      "role": "agent",
+      "kind": "account",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "d34649fe-fc3f-4901-a5fd-56d0b41d2067",
+      "role": "owner",
+      "kind": "resolution",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "a2109011-7b1f-486d-b916-470f0376ead5",
+      "role": "agent",
+      "kind": "guidance",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [
+        "4dc1948f-23cc-4022-a324-3d380b967fbd"
+      ],
+      "review": [
+        "4dc1948f-23cc-4022-a324-3d380b967fbd"
+      ]
+    },
+    {
+      "id": "4659fe04-6be1-4a98-a598-03c0a3556831",
+      "role": "agent",
+      "kind": "reason",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": true,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "82dc4fb1-d51a-4343-a0c6-73777f1f1756",
+      "role": "agent",
+      "kind": "reason",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    },
+    {
+      "id": "ded8e93f-499c-4f07-b94c-6069f783f3aa",
+      "role": "agent",
+      "kind": "x.testExtension",
+      "missing": [],
+      "issues": [],
+      "matchedBy": [],
+      "unmatchedBy": [],
+      "unknown": [
+        "x.testExtension",
+        "x.testRelation"
+      ],
+      "opposite": [],
+      "historical": false,
+      "changed": [],
+      "review": []
+    }
+  ]
+}

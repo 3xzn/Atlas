@@ -1,0 +1,15 @@
+{
+  "name": "atlas-free-canvas-demo",
+  "private": true,
+  "version": "0.7.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node test.cjs && node composition-test.cjs && node stress.cjs && node memory-test.cjs && node semantic-test.cjs && node history-test.cjs && node hierarchy-test.cjs && node import-test.cjs && node scale-test.cjs && node density-test.cjs && node density-overlap-test.cjs && node presentation-test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

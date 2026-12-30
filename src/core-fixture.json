@@ -1,0 +1,217 @@
+{
+  "id": "corefixture",
+  "kind": "personal",
+  "title": "Core 实机合成快照",
+  "description": "运行真实 Inquiry Core 生成的合成记录。前端使用展示投影，非实时授权端口。",
+  "version": "core-0.6",
+  "nodes": [
+    {
+      "id": "a7bab172-123d-4886-a5fc-f97ebdb354a7",
+      "kind": "material",
+      "title": "合成原件｜雨停了，他仍坐在窗前。",
+      "text": "合成原件｜雨停了，他仍坐在窗前。",
+      "topic": "真实 Core · 合成语义",
+      "role": "provider",
+      "author": "books",
+      "entry": "reading",
+      "seq": 1,
+      "status": "",
+      "source": {
+        "title": "合成原件｜雨停了，他仍坐在窗前。",
+        "edition": "r1",
+        "loc": "end",
+        "excerpt": "合成原件｜雨停了，他仍坐在窗前。",
+        "origin": "真实 Core 中的合成原件引用"
+      }
+    },
+    {
+      "id": "b3783a9a-d057-4693-b7a5-54e6e29aea26",
+      "kind": "question",
+      "title": "离开的时间？",
+      "text": "哪句话交代了他离开的时间？",
+      "topic": "真实 Core · 合成语义",
+      "role": "owner",
+      "author": "reader",
+      "entry": "reader",
+      "seq": 2,
+      "status": ""
+    },
+    {
+      "id": "0aa0796a-3803-40a3-95a8-f3692a7aa2ff",
+      "kind": "question",
+      "title": "离开的动机？",
+      "text": "为什么他离开？",
+      "topic": "真实 Core · 合成语义",
+      "role": "owner",
+      "author": "reader",
+      "entry": "reader",
+      "seq": 3,
+      "status": ""
+    },
+    {
+      "id": "02e76cd2-20e3-4a6e-8282-87b90287fd0a",
+      "kind": "use",
+      "title": "选取末句的用法",
+      "text": "选取最后一句作为时间与动机的依据。",
+      "topic": "真实 Core · 合成语义",
+      "role": "agent",
+      "author": "teacher",
+      "entry": "teacher",
+      "seq": 4,
+      "status": ""
+    },
+    {
+      "id": "bb093f2c-a585-4556-ba60-e12ae7aecb90",
+      "kind": "account",
+      "title": "时间与动机的共同解释",
+      "text": "时间可从末句解释，动机则只是一个候选推测。",
+      "topic": "真实 Core · 合成语义",
+      "role": "agent",
+      "author": "teacher",
+      "entry": "teacher",
+      "seq": 5,
+      "status": ""
+    },
+    {
+      "id": "13dbb2fc-b15d-4f47-a8ac-b64e688229e9",
+      "kind": "resolution",
+      "title": "本人报告解开时间问题",
+      "text": "时间这一问我想通了。",
+      "topic": "真实 Core · 合成语义",
+      "role": "owner",
+      "author": "reader",
+      "entry": "reader",
+      "seq": 6,
+      "status": ""
+    },
+    {
+      "id": "ce347773-45fe-4d98-8e8d-3981114433d4",
+      "kind": "intervention",
+      "title": "回读上文",
+      "text": "先回看上文；再分析其他证据。",
+      "topic": "真实 Core · 合成语义",
+      "role": "agent",
+      "author": "teacher",
+      "entry": "teacher",
+      "seq": 9,
+      "status": ""
+    },
+    {
+      "id": "867a6680-4f97-4239-a38d-35d03fa1204f",
+      "kind": "guidance",
+      "title": "依赖旧选据判断的建议",
+      "text": "若仍反对该选据，先回看上文。",
+      "topic": "真实 Core · 合成语义",
+      "role": "agent",
+      "author": "teacher",
+      "entry": "teacher",
+      "seq": 10,
+      "status": "",
+      "dependsJudgment": "a658edca-c3d3-4e46-8171-705d66deabcd"
+    }
+  ],
+  "edges": [
+    {
+      "id": "02e76cd2-20e3-4a6e-8282-87b90287fd0a:evidence:a7bab172-123d-4886-a5fc-f97ebdb354a7",
+      "from": "02e76cd2-20e3-4a6e-8282-87b90287fd0a",
+      "to": "a7bab172-123d-4886-a5fc-f97ebdb354a7",
+      "role": "evidence",
+      "layer": "recorded",
+      "seq": 4,
+      "note": "来自真实 Core 的原记录链接"
+    },
+    {
+      "id": "bb093f2c-a585-4556-ba60-e12ae7aecb90:responds:b3783a9a-d057-4693-b7a5-54e6e29aea26",
+      "from": "bb093f2c-a585-4556-ba60-e12ae7aecb90",
+      "to": "b3783a9a-d057-4693-b7a5-54e6e29aea26",
+      "role": "responds",
+      "layer": "recorded",
+      "seq": 5,
+      "note": "来自真实 Core 的原记录链接"
+    },
+    {
+      "id": "bb093f2c-a585-4556-ba60-e12ae7aecb90:responds:0aa0796a-3803-40a3-95a8-f3692a7aa2ff",
+      "from": "bb093f2c-a585-4556-ba60-e12ae7aecb90",
+      "to": "0aa0796a-3803-40a3-95a8-f3692a7aa2ff",
+      "role": "responds",
+      "layer": "recorded",
+      "seq": 5,
+      "note": "来自真实 Core 的原记录链接"
+    },
+    {
+      "id": "bb093f2c-a585-4556-ba60-e12ae7aecb90:basis:02e76cd2-20e3-4a6e-8282-87b90287fd0a",
+      "from": "bb093f2c-a585-4556-ba60-e12ae7aecb90",
+      "to": "02e76cd2-20e3-4a6e-8282-87b90287fd0a",
+      "role": "basis",
+      "layer": "recorded",
+      "seq": 5,
+      "note": "来自真实 Core 的原记录链接"
+    },
+    {
+      "id": "13dbb2fc-b15d-4f47-a8ac-b64e688229e9:settles:b3783a9a-d057-4693-b7a5-54e6e29aea26",
+      "from": "13dbb2fc-b15d-4f47-a8ac-b64e688229e9",
+      "to": "b3783a9a-d057-4693-b7a5-54e6e29aea26",
+      "role": "settles",
+      "layer": "recorded",
+      "seq": 6,
+      "note": "来自真实 Core 的原记录链接"
+    },
+    {
+      "id": "867a6680-4f97-4239-a38d-35d03fa1204f:action:ce347773-45fe-4d98-8e8d-3981114433d4",
+      "from": "867a6680-4f97-4239-a38d-35d03fa1204f",
+      "to": "ce347773-45fe-4d98-8e8d-3981114433d4",
+      "role": "action",
+      "layer": "recorded",
+      "seq": 10,
+      "note": "来自真实 Core 的原记录链接"
+    },
+    {
+      "id": "867a6680-4f97-4239-a38d-35d03fa1204f:scope:0aa0796a-3803-40a3-95a8-f3692a7aa2ff",
+      "from": "867a6680-4f97-4239-a38d-35d03fa1204f",
+      "to": "0aa0796a-3803-40a3-95a8-f3692a7aa2ff",
+      "role": "scope",
+      "layer": "recorded",
+      "seq": 10,
+      "note": "来自真实 Core 的原记录链接"
+    }
+  ],
+  "events": [
+    {
+      "id": "b7c0d46b-fafa-4950-bacc-f7a330b741ad",
+      "seq": 7,
+      "type": "judge",
+      "target": "bb093f2c-a585-4556-ba60-e12ae7aecb90",
+      "axis": "understand",
+      "aspect": null,
+      "value": "yes",
+      "prev": null,
+      "author": "reader"
+    },
+    {
+      "id": "a658edca-c3d3-4e46-8171-705d66deabcd",
+      "seq": 8,
+      "type": "judge",
+      "target": "02e76cd2-20e3-4a6e-8282-87b90287fd0a",
+      "axis": "endorse",
+      "aspect": null,
+      "value": "no",
+      "prev": null,
+      "author": "reader"
+    },
+    {
+      "id": "9f0d7f0d-5c0e-45fe-ac1e-090740e1fa89",
+      "seq": 11,
+      "type": "judge",
+      "target": "02e76cd2-20e3-4a6e-8282-87b90287fd0a",
+      "axis": "endorse",
+      "aspect": null,
+      "value": "clear",
+      "prev": "a658edca-c3d3-4e46-8171-705d66deabcd",
+      "author": "reader"
+    }
+  ],
+  "synthetic": true,
+  "excluded": false,
+  "maxThrough": 11,
+  "beforeThrough": 10
+}

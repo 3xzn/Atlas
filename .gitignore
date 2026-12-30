@@ -1,0 +1,14 @@
+/dist/
+/node_modules/
+/playwright-report/
+/test-results/
+/private/
+/local/
+.dsh*/
+.env*
+*.log
+*.db*
+*.sqlite*
+*.zip
+graph-data.json
+Atlas-呈现方案*.json

@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "more": false,
+  "questions": [
+    {
+      "session": "S1",
+      "id": "evt-3ab003dc-0eff-4a8b-9cda-4ae374ffd688",
+      "text": "验收：沿着回答继续追问",
+      "tags": [
+        "数学",
+        "数学分析"
+      ],
+      "source": "he_asked",
+      "quote": "",
+      "intent": "",
+      "open": "",
+      "lines": [],
+      "group": "数学分析"
+    },
+    {
+      "session": "S1",
+      "id": "evt-58c24e86-12f2-4661-ad83-ca38651e574c",
+      "text": "验收：候选的比较问题",
+      "tags": [
+        "数学",
+        "数学分析"
+      ],
+      "source": "reconstructed",
+      "quote": "<img src=\"https://invalid.example/NEVER-PASS\"> 验收转义",
+      "intent": "",
+      "open": "",
+      "lines": [],
+      "object": "候选比较",
+      "title": "候选比较",
+      "group": "数学分析"
+    },
+    {
+      "session": "S1",
+      "id": "evt-f714a981-40ce-4d89-ac97-a88a37911cc0",
+      "text": "验收：未记录解释的问题",
+      "tags": [
+        "哲学"
+      ],
+      "source": "he_asked",
+      "quote": "",
+      "intent": "",
+      "open": "",
+      "lines": [],
+      "group": "哲学"
+    },
+    {
+      "session": "S1",
+      "id": "evt-f18d516b-a5c2-4b01-b910-f5de08595a28",
+      "text": "验收：怎样区分证据与解释？",
+      "tags": [
+        "哲学",
+        "认识论"
+      ],
+      "source": "he_asked",
+      "quote": "验收原话：证据足够就意味着解释成立吗？",
+      "intent": "辨认根据",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-40c44cd1-c949-4f5e-89d4-e89c2a81e4b5",
+          "answer": "evt-b4c71719-5283-4011-8aad-3f754aa89848",
+          "status": "open",
+          "reason": "验收另一连接：区分支持与推论。",
+          "result": "验收结果：证据与解释不是同一项。",
+          "open": "仍需另一依据",
+          "grounds": [
+            {
+              "id": "gnd-af8e4587-0b2f-4f6e-959f-2dea466ff2b4",
+              "note": "",
+              "role": ""
+            }
+          ]
+        }
+      ],
+      "object": "解释与根据",
+      "title": "解释与根据",
+      "group": "认识论"
+    },
+    {
+      "session": "S1",
+      "id": "evt-c3e23dd5-973b-4b91-9006-718a8b67de19",
+      "text": "验收：怎样区分极限与函数值？",
+      "tags": [
+        "数学",
+        "数学分析"
+      ],
+      "source": "he_asked",
+      "quote": "验收原话：极限与函数值为什么可以不同？",
+      "intent": "区别定义与具体取值",
+      "open": "",
+      "lines": [
+        {
+          "id": "und-489e95f6-fe83-4126-81c0-0c3668e89394",
+          "answer": "evt-b4c71719-5283-4011-8aad-3f754aa89848",
+          "status": "proposed",
+          "reason": "验收连接：分别限定定义。",
+          "result": "验收结果：二者不必相同。",
+          "open": "",
+          "grounds": [
+            {
+              "id": "gnd-af8e4587-0b2f-4f6e-959f-2dea466ff2b4",
+              "note": "验收用据说明",
+              "role": "basis"
+            }
+          ]
+        }
+      ],
+      "object": "函数极限",
+      "title": "函数极限",
+      "group": "数学分析"
+    }
+  ],
+  "grounds": [
+    {
+      "id": "gnd-af8e4587-0b2f-4f6e-959f-2dea466ff2b4",
+      "text": "验收根据：逐项区分假设与结论。",
+      "source": "验收材料引用（无版本字段）",
+      "status": "active"
+    }
+  ],
+  "relations": [
+    {
+      "from": "evt-3ab003dc-0eff-4a8b-9cda-4ae374ffd688",
+      "to": "evt-c3e23dd5-973b-4b91-9006-718a8b67de19",
+      "kind": "via_answer",
+      "note": "evt-b4c71719-5283-4011-8aad-3f754aa89848"
+    },
+    {
+      "from": "evt-f18d516b-a5c2-4b01-b910-f5de08595a28",
+      "to": "evt-c3e23dd5-973b-4b91-9006-718a8b67de19",
+      "kind": "follows",
+      "note": ""
+    },
+    {
+      "from": "evt-f18d516b-a5c2-4b01-b910-f5de08595a28",
+      "to": "evt-c3e23dd5-973b-4b91-9006-718a8b67de19",
+      "fromLine": "und-40c44cd1-c949-4f5e-89d4-e89c2a81e4b5",
+      "toLine": "und-489e95f6-fe83-4126-81c0-0c3668e89394",
+      "kind": "contrasts",
+      "note": "验收记录的线间对照"
+    }
+  ],
+  "hints": []
+}
