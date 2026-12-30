@@ -86,6 +86,7 @@ function atlasDensity(root,svg,captions){
    for(const el of document.querySelectorAll(sel))if(!el.hidden&&getComputedStyle(el).display!=='none')reserve(rectOf(el),4)
   }
   for(const p of nodes){
+   p.el.classList.remove('canvas-labeled');
    p.densityLabel.setAttribute('display','none');
    p.el.classList.toggle('density-neighbor',near(p)&&p!==hot);
    const glyph=p.card?p.cardEl:p.glyphEl,b=rectOf(glyph);
@@ -105,10 +106,10 @@ function atlasDensity(root,svg,captions){
     if(inView(box))segments.add(box,s)}
   }
   const inside=b=>b.x>=viewport.x&&b.y>=viewport.y&&b.x+b.w<=viewport.x+viewport.w&&b.y+b.h<=viewport.y+viewport.h;
-  function free(b,ownEdge=null){
+  function free(b,ownEdge=null,allowBackground=false){
    if(!inside(b))return false;const q=pad(b,2);
    for(const box of occupied.get(q))if(intersect(q,box))return false;
-   for(const s of segments.get(q))if(s.e!==ownEdge&&segmentHits(s,q))return false;
+   if(!allowBackground)for(const s of segments.get(q))if(s.e!==ownEdge&&segmentHits(s,q))return false;
    return true
   }
   function guideClear(a,b){
@@ -148,8 +149,11 @@ function atlasDensity(root,svg,captions){
   // Compressed regions and distant views have semantic landmarks of their own.
   const canvas=document.body.classList.contains('composing');
   const overview=tier==='far'&&canvas;
+  // Distant imported regions have no authored taxonomy. Supplement their
+  // landmark with nearby titles only where there is space to read them.
+  const anchors=overview?new Set([...root.querySelectorAll('[data-anchor-id]')].map(e=>e.dataset.anchorId)):null;
   const frames=canvas?[...root.querySelectorAll('.region-frame')].map(rectOf):[];
-  const order=nodes.filter(p=>!p.card&&!p.compact&&(!overview||focused||matches.has(p.id))&&(!focused||emphasized(p))&&(focused||nodes.length<=24||p.objKind==='question'||matches.has(p.id))&&inView(glyphBoxes.get(p))).sort((a,b)=>rank(a)-rank(b)||(a.objKind==='question'?-1:0)-(b.objKind==='question'?-1:0)||b.near.size-a.near.size||a.id.localeCompare(b.id));
+  const order=nodes.filter(p=>!p.card&&!p.compact&&(!overview||focused||matches.has(p.id)||(scale>=.32&&!anchors.has(p.id)&&p.objKind==='question'))&&(!focused||emphasized(p))&&(focused||nodes.length<=24||p.objKind==='question'||matches.has(p.id))&&inView(glyphBoxes.get(p))).sort((a,b)=>rank(a)-rank(b)||(a.objKind==='question'?-1:0)-(b.objKind==='question'?-1:0)||b.near.size-a.near.size||a.id.localeCompare(b.id));
   // At a distant or highly populated global view, do not plaster every point
   // with a name. The nodes and their relations stay available for exploration.
   const cap=focused?Math.max(10,Math.floor(vw*vh/15000)):Math.max(8,Math.floor(vw*vh/(tier==='far'?17500:9500)));
@@ -162,7 +166,7 @@ function atlasDensity(root,svg,captions){
    const primary=p.objKind==='question',strong=r===0,neighbor=r<=2,search=r===3;
    const font=strong?14:neighbor?12.5:primary?12:11,weight=strong?650:neighbor||search?600:primary?550:450;
    const text=p.preview?.title||p.title;
-   const max=strong?Math.min(300,vw*.45):neighbor?Math.min(200,vw*.30):primary?Math.min(canvas?138:165,vw*.23):Math.min(115,vw*.18);
+   const max=strong?Math.min(300,vw*.45):neighbor?Math.min(200,vw*.30):primary?Math.min(overview?106:canvas?138:165,vw*.23):Math.min(115,vw*.18);
    const attempts=strong?[[max,4],[max*.8,4],[Math.min(max,175),4],[Math.min(max,145),5],[max,2],[max*.7,2],[max*.65,1],[Math.min(max,120),2]]:neighbor?[[max,3],[max,2],[max*.77,2],[max*.75,1]]:primary?[[max,2],[max*.8,2],[max,1],[max*.67,1],[max*.48,1]]:[[max,1],[max*.78,1]];
    let picked=null,typ=null;
    // The existing visible title remains under the pointer when hover enters
@@ -206,7 +210,7 @@ function atlasDensity(root,svg,captions){
      if(!free(b))continue;
      const target={x:clamp(anchor.x,b.x,b.x+b.w),y:clamp(anchor.y,b.y,b.y+b.h)},dx=target.x-anchor.x,dy=target.y-anchor.y,d=Math.hypot(dx,dy);
      const start={x:anchor.x+dx*Math.min(1,(Math.max(g.w,g.h)/2+5)/Math.max(1,d)),y:anchor.y+dy*Math.min(1,(Math.max(g.w,g.h)/2+5)/Math.max(1,d))};
-     if(d>(strong?360:neighbor?280:canvas?65:215))continue;
+     if(d>(strong?360:neighbor?280:overview?24:canvas?65:215))continue;
      let points=[start,target];
      if(d>Math.max(g.w,g.h)/2+16&&!guideClear(start,target)){
       // Keep the guide outside glyphs and labels even where a straight
@@ -219,7 +223,19 @@ function atlasDensity(root,svg,captions){
     }
     if(picked)break;
    }
+   // If the overview is crossed by many dim edges, a short adjacent label
+   // can cover a background stroke. Never cover a glyph or a focused edge.
+   if(!picked&&canvas&&!focused&&primary){
+    for(const side of [1,-1]){
+     const t=typeset(text,font,weight,overview?78:96,1);
+     if(!t)break;
+     const b={x:side>0?g.x+g.w+5:g.x-5-t.w,y:anchor.y-t.h/2,w:t.w,h:t.h};
+     if(frame&&(b.x<frame.x||b.y<frame.y||b.x+t.w>frame.x+frame.w||b.y+t.h>frame.y+frame.h))continue;
+     if(free(b,null,true)){picked={...b,d:0};typ=t;break}
+    }
+   }
    if(!picked)continue;
+   if(canvas)p.el.classList.add('canvas-labeled');
    const b=picked,t=typ,lab=p.densityLabel;
    reserve(b,2);p.densityPlacement={x:b.x,y:b.y};p.densityType=t;p.densityFull=t.full;
    lab.replaceChildren();lab.removeAttribute('display');lab.setAttribute('transform','translate('+((b.x-anchor.x)/scale)+' '+((b.y-anchor.y)/scale)+') scale('+1/scale+')');
