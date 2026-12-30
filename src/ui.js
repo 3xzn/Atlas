@@ -134,6 +134,16 @@ function dshProjection(e){
  return {...e,from:e.questionFrom,to:e.questionTo,projection:true,
   note:'理解线关系投影（非新增疑问关系）\n原线：'+e.fromLine+' → '+e.toLine+(e.note?'\n'+e.note:'')};
 }
+// The true endpoints always win. A projection only draws a link whose
+// owning questions are both visible and whose original lines are not both visible.
+function visibleEdges(ids){
+ const result=[];
+ for(const e of allEdges){
+  const shown=ids.has(e.from)&&ids.has(e.to)?e:dshProjection(e);
+  if(shown.from!==shown.to&&ids.has(shown.from)&&ids.has(shown.to))result.push(shown);
+ }
+ return result;
+}
 function localGlobal(ns){
  const dsh=current().version==='DSH Atlas v1',focus=selected();
  const rank=n=>n.kind==='question'?0:['account','claim','synthesis','resolution'].includes(n.kind)?1:['experience','attempt','reason','guidance'].includes(n.kind)?2:3;
@@ -159,20 +169,14 @@ function localGlobal(ns){
        allEdges.filter(e=>e.from===focus.id||e.to===focus.id);
    for(const e of relevant.slice(0,60)){add(e.from);add(e.to)}
  }
- const edges=[];
- for(const e of allEdges){
-   // Use the actual line endpoints if both are visible; otherwise use only the
-   // explicitly exported question endpoints, never a guessed semantic edge.
-   const shown=(!ids.has(e.from)||!ids.has(e.to))&&dsh?dshProjection(e):e;
-   if(shown.from!==shown.to&&ids.has(shown.from)&&ids.has(shown.to))edges.push(shown)
- }
+ const edges=visibleEdges(ids);
  return {nodes:[...ids].map(id=>V.byId.get(id)),edges,total:pool.length,omitted:pool.filter(n=>!ids.has(n.id)).length,hidden:onlyQuestions?ns.filter(n=>!ids.has(n.id)).length:0,onlyQuestions,partial:!!V.partial};
 }
 function renderMap(){
  if(directory()){renderDirectory();return}
  $('directory').hidden=true;document.querySelector('.zoom-group').hidden=false;$('hint').textContent='点击展开 · 拖动节点 · Shift 多选 · 滚轮缩放';$('net').style.visibility='visible';$('scope').hidden=$('expand').hidden=$('select-mode').hidden=false;$('catalog-back').hidden=S.dataset!=='catalog';$('minus').disabled=$('plus').disabled=$('fit').disabled=false;
  let nodes,edges,total,scopeLabel,localInfo;let ns=composing?[]:M.search(V,{topic:S.group,status:S.status});let subset=S.expanded?ns:ns.filter(contentObjects);
- if(composing){const ids=included();nodes=V.nodes.filter(n=>ids.has(n.id));edges=allEdges.filter(e=>ids.has(e.from)&&ids.has(e.to));scopeLabel='自由画布';map.setRegions(regionProjection().map(r=>({...r,semantic:M.semanticRegion(V,r.members)})));}
+ if(composing){const ids=included();nodes=V.nodes.filter(n=>ids.has(n.id));edges=visibleEdges(ids);scopeLabel='自由画布';map.setRegions(regionProjection().map(r=>({...r,semantic:M.semanticRegion(V,r.members)})));}
  else if(S.local&&S.localRoot){const g=M.neighborhood(V,S.localRoot,{layers:S.layers,depth:S.depth,limit:60,extra:M.derive(V).concat(S.extras)});nodes=g.nodes;edges=g.edges.filter(e=>S.layers.includes(e.layer));scopeLabel='附近 · '+V.byId.get(S.localRoot)?.title+(g.truncated?' · 部分':'');}
  else if(S.dataset==='catalog'&&S.sourceId){const g=sourceGraph(S.sourceId);nodes=g.nodes;edges=g.edges;total=g.total;scopeLabel=(S.group?S.group+' / ':'')+(V.byId.get(S.sourceId)?.title||'材料图谱');}
  else if(current().localImport){localInfo=localGlobal(ns);({nodes,edges,total}=localInfo);scopeLabel=S.group||'本地快照 · '+current().version;}
@@ -181,12 +185,14 @@ function renderMap(){
  $('scope').textContent=S.local?'局部':S.dataset==='catalog'?'来源':'全局';$('scope').setAttribute('aria-pressed',S.local);
  $('expand').hidden=S.dataset==='catalog'||(composing&&!!current().localImport);$('expand').textContent=S.expanded?'－ 内容对象':'＋ 内容对象';$('expand').setAttribute('aria-pressed',S.expanded);
  $('count').textContent=nodes.length+' 节点 · '+edges.length+' 关系'+((localInfo?localInfo.omitted>0:total>nodes.length)?' · 部分范围':'')+(localInfo?.partial?' · 快照部分导出':'')+(localInfo?.hidden?' · '+localInfo.hidden+' 内容可展开':'');
+ const projectedCount=edges.filter(e=>e.projection).length;
+ if(composing&&projectedCount)$('count').textContent+=' · 其中 '+projectedCount+' 条理解线投影';
  if(localInfo?.onlyQuestions)$('hint').textContent='疑问主图 · 理解线关系按所属疑问投影 · 灰色标题引线非关系';
  $('view-label').textContent=S.dataset==='catalog'?'学术问题库 / '+scopeLabel:scopeLabel;$('space-name').textContent=current().localImport?current().version:S.dataset==='catalog'?'学术问题库':S.dataset==='corefixture'?'Core 合成快照':'个人求索';$('time-label').textContent=S.through<max()?'· 记录 #'+S.through:'';if(composing){$('view-label').textContent='自由画布 · '+blocks.length+' 个范围';$('space-name').textContent='自由画布';$('time-label').textContent='';$('hint').textContent='拖动标题移动 · Ctrl+Z 撤销 · 滚轮缩放';}
  const compactIds=new Set(composing?regionProjection().filter(r=>r.compact).flatMap(r=>r.members):[]);map.show(nodes.map(n=>{const st=state(n),statusParts=status(n);const statusMark=st.review?'!':st.historical?'↶':st.resolved?'✓':n.status==='open'&&n.kind!=='question'?'?':'';
  const preview={kind:kind(n),role:(privateSession?(imported(n)?(n.synthetic?'本地合成 · ':'本地 · '):'演示 · '):'')+roleName(n),title:n.title,text:n.text,status:statusParts[0]||n.entry,statusMark,statusClass:st.review?'review-mark':st.historical?'historical-mark':st.resolved?'resolved-mark':''};
  return {id:n.id,compact:compactIds.has(n.id),title:label(n),group:n.topic,objKind:n.kind,ground:['ground','use','material'].includes(n.kind),color:color(n),pending:n.kind==='question'&&!st.resolved&&['open','candidate'].includes(n.status),description:kind(n)+'：'+n.title,preview,noAuto:blockedAuto.has(n.id),card:cards.has(n.id)?preview:null}
- }),edges.map(e=>({from:e.from,to:e.to,kind:e.layer==='candidate'?'candidate_hint':e.role,name:e.projection?'线关系 · '+relName(e):relName(e),recordId:e.id,projection:!!e.projection,layer:e.layer,style:e.layer==='candidate'?'clue':e.layer==='derived'?'via':e.layer==='editorial'?'lineLink':e.role==='revision'?'lineLink':e.role==='evidence'?'source':e.role==='uses'?'use':'',description:M.LAYERS[e.layer]+' · '+(e.projection?'理解线投影 · ':'')+relName(e)+'\n'+e.note})),S.focus,{dense:!composing&&!!current().localImport});map.setMulti(multi);renderSearch();renderSelection();persist();
+ }),edges.map(e=>({from:e.from,to:e.to,kind:e.layer==='candidate'?'candidate_hint':e.role,name:e.projection?'线关系 · '+relName(e):relName(e),recordId:e.id,projection:!!e.projection,layer:e.layer,style:e.layer==='candidate'?'clue':e.layer==='derived'?'via':e.layer==='editorial'?'lineLink':e.role==='revision'?'lineLink':e.role==='evidence'?'source':e.role==='uses'?'use':'',description:M.LAYERS[e.layer]+' · '+(e.projection?'理解线投影 · ':'')+relName(e)+'\n'+e.note})),S.focus,{dense:composing?nodes.some(imported):!!current().localImport});map.setMulti(multi);renderSearch();renderSelection();persist();
 }
 function choose(id,opt={}){
  if(!V.byId.has(id))return;
@@ -223,7 +229,7 @@ function addBlock(ids,name,manual=false){
  const wanted=[...new Set(ids)].filter(id=>V.byId.has(id));if(!wanted.length){toast('至少选择一个内容对象');return false}
  const existing=included(),fresh=wanted.filter(id=>!existing.has(id));
  if(!fresh.length){toast('这些对象已经在画布中，没有重复放置');return false}
- const plan=map.planBlock(fresh,allEdges);
+ const plan=map.planBlock(fresh,visibleEdges(new Set(fresh)));
  const commit=at=>{
    $('placement-banner').hidden=true;map.placeBlock(plan,at);
    blocks.push({id:'range-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:name.trim().slice(0,42)||'自定义范围',ids:wanted});
@@ -277,7 +283,9 @@ function renderDetail(){const n=selected();if(!readingD){$('drawer').hidden=true
  const linklist=es=>es.map(e=>{const x=relation(e,n.id);return x?relButton(x,relName(e)+' · '+M.LAYERS[e.layer]+(imported(n)&&e.rawRole?' · 原关系 '+e.rawRole:''))+(imported(n)&&e.note?'<small class="local-link-note">'+E(e.note)+'</small>':''):''}).join('');
  const projectedLinks=n.kind==='question'&&n.importFormat==='DSH Atlas v1'?allEdges.filter(e=>e.questionFrom===n.id||e.questionTo===n.id).map(e=>{
  const other=V.byId.get(e.questionFrom===n.id?e.questionTo:e.questionFrom),from=V.byId.get(e.from),to=V.byId.get(e.to);
- return '<div class="local-link-note">'+E(relName(e)+' · '+M.LAYERS[e.layer]+' · 理解线原关系（疑问端点投影）')+'</div>'+relButton(other,'所属疑问')+relButton(from,'原起点理解线 · '+e.fromLine)+relButton(to,'原终点理解线 · '+e.toLine)+(e.note?'<small>'+E(e.note)+'</small>':'')
+ const showLines=composing&&(!visible.includes(e.from)||!visible.includes(e.to));
+ const reveal=showLines?'<button class="inline-action" data-reveal-lines="'+E(e.id)+'">＋ 加入两条原理解线</button>':'';
+ return '<div class="local-link-note">'+E(relName(e)+' · '+M.LAYERS[e.layer]+' · 理解线原关系（疑问端点投影）')+'</div>'+relButton(other,'所属疑问')+relButton(from,'原起点理解线 · '+e.fromLine)+relButton(to,'原终点理解线 · '+e.toLine)+reveal+(e.note?'<small>'+E(e.note)+'</small>':'')
  }).join(''):'';
  const judgments=judges.length?judges.map(judgmentRow).join('') :imported(n)&&n.importFormat==='DSH Atlas v1'?'<small>该导出未包含独立的本人判断事件；状态不能替代判断。</small>':'<small>未有获准明确判断；不等于否定。</small>';
  const source=n.source?'<div class="source"><b>'+E(n.source.title)+'</b><br>'+E(n.source.edition)+' · '+E(n.source.loc)+'<br>'+E(n.source.excerpt)+'</div>':'';
@@ -421,7 +429,10 @@ document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('File
 $('help').onclick=()=>modal('Atlas · 空间编排','<h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；再次收起不移动任何节点。阅读全文按需浮出。拖节点固定，拖空白平移。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片不因为视窗大小而自动换位；若碰撞可主动局部整理或拖动。卡片就是节点展开的形态，拖动它即移动节点或所属图章；不独立漂移。</p><h3>空间图章</h3><p>Shift+点击多个节点，或打开多选；可先局部排布，再组成图章。拖动任一成员，所有成员同步平移。选中图章后可解除，解除不重新布局。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。导入本地快照后可显式下载、校验及恢复只含布局的呈现方案；不自动持久写入。候选线索默认关闭；未接入实际宿主。可在图谱设置重置当前布局。</p>');
 function query(input){S.query=input.value;const other=input===$('search')?$('quick-search'):$('search');other.value=S.query;renderSearch()}
 $('search').oninput=e=>query(e.target);$('quick-search').oninput=e=>query(e.target);
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.blockSize){toggleBlockSize(b.dataset.blockSize)}else if(b.dataset.blockFocus){const block=blocks.find(r=>r.id===b.dataset.blockFocus);if(block){map.fit(block.ids);persistCamera()}}else if(b.dataset.blockRemove){removeBlock(b.dataset.blockRemove)}else if(b.dataset.directoryTopic!==undefined){openTopic(b.dataset.directoryTopic)}else if(b.dataset.source){openSource(b.dataset.source)}else if(b.dataset.group!==undefined){openTopic(b.dataset.group);if(innerWidth<=800)setNav(false)}else if(b.dataset.open)open(b.dataset.open);else if(b.dataset.tabClose){tabs=tabs.filter(x=>x!==b.dataset.tabClose);if(S.focus===b.dataset.tabClose){S.focus=tabs.at(-1)||null;renderMap();renderDetail()}renderTabs()}else if(b.dataset.act)act(b.dataset.act)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.revealLines&&composing){
+ const edge=allEdges.find(e=>e.id===b.dataset.revealLines&&e.fromLine&&e.toLine);
+ if(edge)addBlock([edge.from,edge.to],'原理解线 · '+relName(edge));
+}else if(b.dataset.blockSize){toggleBlockSize(b.dataset.blockSize)}else if(b.dataset.blockFocus){const block=blocks.find(r=>r.id===b.dataset.blockFocus);if(block){map.fit(block.ids);persistCamera()}}else if(b.dataset.blockRemove){removeBlock(b.dataset.blockRemove)}else if(b.dataset.directoryTopic!==undefined){openTopic(b.dataset.directoryTopic)}else if(b.dataset.source){openSource(b.dataset.source)}else if(b.dataset.group!==undefined){openTopic(b.dataset.group);if(innerWidth<=800)setNav(false)}else if(b.dataset.open)open(b.dataset.open);else if(b.dataset.tabClose){tabs=tabs.filter(x=>x!==b.dataset.tabClose);if(S.focus===b.dataset.tabClose){S.focus=tabs.at(-1)||null;renderMap();renderDetail()}renderTabs()}else if(b.dataset.act)act(b.dataset.act)});
 document.addEventListener('change',e=>{if(e.target.id==='picker-source'){pickDomains();pickRender();return}if(e.target.id==='picker-domain'){pickRender();return}if(e.target.matches('[data-pick-id]')){if(e.target.checked)pickerChosen.add(e.target.dataset.pickId);else pickerChosen.delete(e.target.dataset.pickId);pickCounts();return}if(e.target.id==='nav-dataset')switchDataset(e.target.value);if(e.target.id==='status-filter'){S.status=e.target.value;S.page=0;S.local=false;S.localRoot=null;refresh()}});
 document.addEventListener('input',e=>{if(e.target.id==='picker-query')pickRender();if(e.target.id==='through')$('range-out').value=e.target.value});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open){if(!$('placement-banner').hidden){cancelPlacement();return}if(!$('float-search').hidden){$('float-search').hidden=true;return}if(!$('drawer').hidden){closeDetail();return}if(composing&&map.clearSemanticFocus())return;if(multi.size||multiMode){setMultiMode(false);return}if(S.focus){clearSelection();return}if(nav)setNav(false)}if(e.target.matches('input,textarea,select,[contenteditable=true]')||$('dialog').open)return;if(composing&&(e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();historyStep(e.key.toLowerCase()==='y'||e.shiftKey);return}if(e.key==='/'){e.preventDefault();if(S.layout==='a'){setNav(true);$('search').focus()}else{$('float-search').hidden=false;$('quick-search').focus()}}if(e.key==='0'){map.fit();persistCamera()}});

@@ -1,4 +1,4 @@
-// Screen-space typesetting for classic imported graphs.  This layer never
+// Screen-space typesetting for imported graphs and compositions. This layer never
 // mutates a node, edge, pin, world coordinate, camera, or source record.
 function atlasDensity(root,svg,captions){
  const probe=svg(root,'text',{visibility:'hidden','pointer-events':'none',x:0,y:0,'aria-hidden':'true'});
@@ -82,7 +82,7 @@ function atlasDensity(root,svg,captions){
   const inView=b=>intersect(b,viewport);
   function reserve(b,k=1,guide=true){if(b.w>0&&b.h>0&&inView(b)){const r=pad(b,k);occupied.add(r);if(guide)guideOccupied.add(r)}}
   // Overlays occupy real rectangles, not guessed panel widths.
-  for(const sel of ['#drawer','#selection-tools','#float-search','#view-pill','.overview-label']){
+  for(const sel of ['#drawer','#selection-tools','#float-search','#view-pill','.overview-label','.region-tag','.landmark-bg','.stamp-name']){
    for(const el of document.querySelectorAll(sel))if(!el.hidden&&getComputedStyle(el).display!=='none')reserve(rectOf(el),4)
   }
   for(const p of nodes){
@@ -145,7 +145,11 @@ function atlasDensity(root,svg,captions){
    for(const e of [...active].sort((a,b)=>priority(a)-priority(b)))if(placeCaption(e,true))break
   }
   const rank=p=>p===hot?0:pathMember(p)?1:near(p)?2:matches.has(p.id)?3:p.objKind==='question'?4:5;
-  const order=nodes.filter(p=>!p.card&&(!focused||emphasized(p))&&(focused||nodes.length<=24||p.objKind==='question'||matches.has(p.id))&&inView(glyphBoxes.get(p))).sort((a,b)=>rank(a)-rank(b)||(a.objKind==='question'?-1:0)-(b.objKind==='question'?-1:0)||b.near.size-a.near.size||a.id.localeCompare(b.id));
+  // Compressed regions and distant views have semantic landmarks of their own.
+  const canvas=document.body.classList.contains('composing');
+  const overview=tier==='far'&&canvas;
+  const frames=canvas?[...root.querySelectorAll('.region-frame')].map(rectOf):[];
+  const order=nodes.filter(p=>!p.card&&!p.compact&&(!overview||focused||matches.has(p.id))&&(!focused||emphasized(p))&&(focused||nodes.length<=24||p.objKind==='question'||matches.has(p.id))&&inView(glyphBoxes.get(p))).sort((a,b)=>rank(a)-rank(b)||(a.objKind==='question'?-1:0)-(b.objKind==='question'?-1:0)||b.near.size-a.near.size||a.id.localeCompare(b.id));
   // At a distant or highly populated global view, do not plaster every point
   // with a name. The nodes and their relations stay available for exploration.
   const cap=focused?Math.max(10,Math.floor(vw*vh/15000)):Math.max(8,Math.floor(vw*vh/(tier==='far'?17500:9500)));
@@ -154,10 +158,11 @@ function atlasDensity(root,svg,captions){
    if(p!==hot)reserveOneCaption();
    if(placed>=cap)break;
    const r=rank(p),anchor={x:p.x*scale+x,y:p.y*scale+y},g=glyphBoxes.get(p);
+   const frame=frames.find(f=>anchor.x>=f.x&&anchor.x<=f.x+f.w&&anchor.y>=f.y&&anchor.y<=f.y+f.h);
    const primary=p.objKind==='question',strong=r===0,neighbor=r<=2,search=r===3;
    const font=strong?14:neighbor?12.5:primary?12:11,weight=strong?650:neighbor||search?600:primary?550:450;
    const text=p.preview?.title||p.title;
-   const max=strong?Math.min(300,vw*.45):neighbor?Math.min(200,vw*.30):primary?Math.min(165,vw*.23):Math.min(115,vw*.18);
+   const max=strong?Math.min(300,vw*.45):neighbor?Math.min(200,vw*.30):primary?Math.min(canvas?138:165,vw*.23):Math.min(115,vw*.18);
    const attempts=strong?[[max,4],[max*.8,4],[Math.min(max,175),4],[Math.min(max,145),5],[max,2],[max*.7,2],[max*.65,1],[Math.min(max,120),2]]:neighbor?[[max,3],[max,2],[max*.77,2],[max*.75,1]]:primary?[[max,2],[max*.8,2],[max,1],[max*.67,1],[max*.48,1]]:[[max,1],[max*.78,1]];
    let picked=null,typ=null;
    // The existing visible title remains under the pointer when hover enters
@@ -182,6 +187,10 @@ function atlasDensity(root,svg,captions){
       if(Math.abs(v)<=70)options.push({x:anchor.x-w/2+v,y:bottom+d,w,h},{x:anchor.x-w/2+v,y:top-d-h,w,h})
      }
     }
+    if(canvas&&!focused){
+     // Keep each title next to its glyph even where a path changes direction.
+     options.unshift(...[0,-30,30].map(dy=>({x:right+5,y:anchor.y-h/2+dy,w,h})));
+    }
     // When the pointer enters an existing label, keep its old departure point
     // if the larger label fits there, making direct click/drag stable.
     if(strong){
@@ -193,10 +202,11 @@ function atlasDensity(root,svg,captions){
     }
     if(p===hot&&p.densityPlacement){const old=p.densityPlacement;options.unshift({...old,w,h})}
     for(const b of options){
+     if(frame&&!focused&&(b.x<frame.x||b.y<frame.y||b.x+w>frame.x+frame.w||b.y+h>frame.y+frame.h))continue;
      if(!free(b))continue;
      const target={x:clamp(anchor.x,b.x,b.x+b.w),y:clamp(anchor.y,b.y,b.y+b.h)},dx=target.x-anchor.x,dy=target.y-anchor.y,d=Math.hypot(dx,dy);
      const start={x:anchor.x+dx*Math.min(1,(Math.max(g.w,g.h)/2+5)/Math.max(1,d)),y:anchor.y+dy*Math.min(1,(Math.max(g.w,g.h)/2+5)/Math.max(1,d))};
-     if(d>(strong?360:neighbor?280:215))continue;
+     if(d>(strong?360:neighbor?280:canvas?65:215))continue;
      let points=[start,target];
      if(d>Math.max(g.w,g.h)/2+16&&!guideClear(start,target)){
       // Keep the guide outside glyphs and labels even where a straight

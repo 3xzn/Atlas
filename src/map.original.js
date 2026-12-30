@@ -807,7 +807,11 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{}) {
     pruneStamps(keep){for(const st of stamps){st.members=st.members.filter(id=>keep.has(id));if(st.members.length<2)for(const id of st.members)pins.delete(id)}stamps=stamps.filter(s=>s.members.length>=2)},
     planBlock(ids,links){
       if(!ids.length)return null;const set=new Set(ids),adj=new Map(ids.map(id=>[id,[]]));
-      for(const e of links)if(set.has(e.from)&&set.has(e.to)){adj.get(e.from).push(e.to);adj.get(e.to).push(e.from)}
+      const projected=new Set();
+      for(const e of links)if(set.has(e.from)&&set.has(e.to)){
+        adj.get(e.from).push(e.to);adj.get(e.to).push(e.from);
+        if(e.projection)projected.add(e.from);
+      }
       const seen=new Set(),parts=[];for(const id of ids){if(seen.has(id))continue;const q=[id];seen.add(id);for(let i=0;i<q.length;i++)for(const n of adj.get(q[i]))if(!seen.has(n)){seen.add(n);q.push(n)}parts.push(q)}
       parts.sort((a,b)=>b.length-a.length);const positions=[];
       const put=(id,x,y)=>positions.push({id,x,y});
@@ -820,7 +824,19 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{}) {
         const columns=Math.max(1,Math.ceil(Math.sqrt(blocks.length*.75)));let xx=0,yy=0,rowHeight=0;
         blocks.forEach((part,i)=>{if(i&&i%columns===0){xx=0;yy+=rowHeight+125;rowHeight=0}const cols=Math.max(1,Math.ceil(Math.sqrt(part.length*.8))),rows=Math.ceil(part.length/cols);
           const hub=part.find(id=>adj.get(id).length===part.length-1&&part.length>=6);
-          if(hub){const others=part.filter(id=>id!==hub),cx=xx+(cols-1)*90,cy=yy+(rows-1)*41.5;put(hub,cx,cy);others.forEach((id,j)=>{const a=2*Math.PI*j/others.length;put(id,cx+Math.cos(a)*(cols-1)*90,cy+Math.sin(a)*(rows-1)*41.5)})}
+          // Lay simple projected paths down alternating columns. Vertical runs
+          // leave room for adjacent titles and never cut across another row.
+          const first=part.find(id=>adj.get(id).length===1);
+          const chain=first&&part.every(id=>adj.get(id).length<=2)&&part.some(id=>projected.has(id));
+          if(chain){
+            let prev=null,id=first;
+            for(let j=0;j<part.length;j++){
+              const col=Math.floor(j/rows),row=j%rows;
+              put(id,xx+col*180,yy+(col%2?rows-1-row:row)*83);
+              const next=adj.get(id).find(n=>n!==prev);
+              prev=id;id=next;
+            }
+          }else if(hub){const others=part.filter(id=>id!==hub),cx=xx+(cols-1)*90,cy=yy+(rows-1)*41.5;put(hub,cx,cy);others.forEach((id,j)=>{const a=2*Math.PI*j/others.length;put(id,cx+Math.cos(a)*(cols-1)*90,cy+Math.sin(a)*(rows-1)*41.5)})}
           else part.forEach((id,j)=>put(id,xx+(j%cols)*180,yy+Math.floor(j/cols)*83));
           xx+=cols*180+80;rowHeight=Math.max(rowHeight,rows*83);
         });
