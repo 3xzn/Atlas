@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Atlas knowledge map",
+    "description": "Open Atlas in the sidebar to compare explanations and arrange a canvas. The map UI is in Chinese. Imported snapshots stay in this window across panel switches. Save a presentation before clearing, reloading or disabling. No content is sent to a model."
+  }
+}

@@ -15,8 +15,13 @@ const actual=await p.locator('.edge').evaluateAll(es=>es.map(e=>[e.dataset.from.
 await shot(p,'45-修复后-30疑问29记录关系');console.log('PASS 原版复现 80根据/0边；新版 30疑问/0根据/29条原线显式投影，候选默认关闭；每条边对应官方导出的疑问端点');
 const r=raw.relations.find(e=>e.fromLine&&e.toLine),id='local-1::'+r.from;
 await p.locator('#search').fill(r.from);await p.locator('#matches [data-open="'+id+'"]').click();assert.match(await p.locator('#details').innerText(),/原记录 ID/);metrics.selected=await measure(p);assert.equal(await p.locator('.node[data-id="'+id+'"].active').count(),1);assert.ok(metrics.selected.lit>0);assert.ok(metrics.selected.nonfaded>1);
-assert.ok(await p.locator('.edge.lit:not(.fade)').count()>0);await p.locator('#details summary').filter({hasText:'理解线关系 · 回查原端点'}).click();assert.ok(await p.locator('#details [data-open="local-1::'+r.fromLine+'"]').count());assert.ok(await p.locator('#details [data-open="local-1::'+r.toLine+'"]').count());await shot(p,'46-选中疑问-邻域与原关系');
-await p.locator('#details [data-open="local-1::'+r.fromLine+'"]').first().click();metrics.lineLocal=await measure(p);assert.equal(await p.locator('.node[data-id="local-1::'+r.fromLine+'"].active').count(),1);assert.ok(metrics.lineLocal.lit>0);assert.ok(metrics.lineLocal.grounds>0);
+assert.ok(await p.locator('.edge.lit:not(.fade)').count()>0);const endpoints=p.locator('#details details').filter({has:p.locator('summary').filter({hasText:'理解线关系 · 回查原端点'})});
+await endpoints.locator('summary').click();
+const endpoint=id=>endpoints.locator('[data-open="local-1::'+id+'"]').first();
+await endpoint(r.fromLine).waitFor({state:'visible'});
+await endpoint(r.toLine).waitFor({state:'visible'});
+await shot(p,'46-选中疑问-邻域与原关系');
+await endpoint(r.fromLine).click();metrics.lineLocal=await measure(p);assert.equal(await p.locator('.node[data-id="local-1::'+r.fromLine+'"].active').count(),1);assert.ok(metrics.lineLocal.lit>0);assert.ok(metrics.lineLocal.grounds>0);
 console.log('PASS 搜索真实编号后选中疑问，邻居与高亮边真实存在；详情可回查两条原始理解线，点击进入实际局部关系及根据');
 await p.locator('#close').click();await p.locator('#scope').click();await p.locator('#search').fill('');await p.locator('#expand').click();metrics.expanded=await measure(p);assert.equal(metrics.expanded.nodes,168);assert.equal(metrics.expanded.questions,30);assert.equal(metrics.expanded.grounds,93);assert.equal(metrics.expanded.accounts,45);assert.equal(metrics.expanded.edges,167);assert.equal(metrics.expanded.projections,0);assert.equal(await p.locator('.edge[data-from="local-1::'+r.fromLine+'"][data-to="local-1::'+r.toLine+'"]').count(),1);await shot(p,'47-展开内容-168对象原线与根据');
 await p.locator('#expand').click();assert.equal((await measure(p)).nodes,30);

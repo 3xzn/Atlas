@@ -789,7 +789,9 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{}) {
     }
   }
   new ResizeObserver(()=>{const [w,h]=size();if(stableCamera&&viewReady){if(lastViewport){x+=(w-lastViewport[0])/2;y+=(h-lastViewport[1])/2}move();changed({camera:true})}else if(nodes.length){if(manual)move();else fit()}}).observe(root)
-  return {show,fit,zoom,trace,camera,relabel(){if(densityMode)annotate()},
+  return {show,fit,zoom,trace,camera,
+    resumeCamera(c){if(applyCamera(c))move()},
+    relabel(){if(densityMode)annotate()},
     beginPlacement(plan,commit){cancelPlacement();placement={plan,commit,point:null};root.classList.add('placing');drawRegions();drawSemantic();drawPlacement()},
     cancelPlacement(){cancelPlacement();drawRegions();drawSemantic()},
 

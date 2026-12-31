@@ -4,7 +4,7 @@ Atlas 让你在同一张图上追溯问题、比较不同解释和根据，把�
 
 ![合成示例中的问题与解释](docs/review/home.png)
 
-当前为 0.9.0 单文件离线开发版。内置内容为合成示例。导入问学快照后，原始记录保持只读。原生侧栏、跨会话协作和可编辑批注的进度见[工程记录](docs/STATUS.md)。
+当前有 0.9.0 单文件离线开发版及 [DSH 左栏开发预览](docs/DSH.md)。内置内容为合成示例。导入问学快照后，原始记录保持只读。原生侧栏、跨会话协作和可编辑批注的进度见[工程记录](docs/STATUS.md)。
 
 ## 运行
 
@@ -29,7 +29,7 @@ Atlas 让你在同一张图上追溯问题、比较不同解释和根据，把�
 ## 数据与验证
 
 - [快照导入说明](IMPORT.md) 介绍 DSH Atlas v1 及 Inquiry Core 0.6。用自己的数据前先读[基线评审](docs/review/BASELINE.md)和[当前状态](docs/STATUS.md)。
-- 浏览器只在当前页面处理导入记录。重载前需显式另存呈现方案。方案不含原文，仍含记录键、结构信息及位置，应妥善保管。不要提交个人快照、方案或截图。
+- 独立 HTML 只在当前页面处理导入记录。DSH 开发预览在同一窗口内跨聊天保留临时状态。重载前需显式另存呈现方案。方案不含原文，仍含记录键、结构信息及位置，应妥善保管。不要提交个人快照、方案或截图。
 - 测试使用 Playwright。执行 `npm ci`，然后 `npx playwright install chromium`、`npm test`。Windows 已安装 Edge 时可跳过浏览器下载，在 PowerShell 设置 `$env:ATLAS_BROWSER_CHANNEL='msedge'`。也可以通过 `ATLAS_CHROME` 指定可执行文件，两者只设一项。
 - `src/` 为网页源码，`before/` 为需要逐版对照的历史页面，`test-data/` 仅含一次性测试记录。生成文件写入 `dist/`。更多目标见[开发规划](docs/ROADMAP.md)。
 
