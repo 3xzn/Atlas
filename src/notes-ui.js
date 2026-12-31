@@ -135,10 +135,13 @@ function showNotes(){
  for(const n of notes){
    const el=document.createElement('button');
    el.className='atlas-note'+(n.kind==='text'?' plain-text':'');el.dataset.note=n.id;
-   const text=n.revisions.at(-1).text;
-   el.title=text;el.setAttribute('aria-label',(n.kind==='text'?'编辑文本 ':'编辑便签 ')+text.slice(0,80));
+   const latest=n.revisions.at(-1),text=latest.text;
+   el.title=(latest.by==='agent'?'Agent · '+latest.preset+' · ':'')+text;el.setAttribute('aria-label',(n.kind==='text'?'编辑文本 ':'编辑便签 ')+text.slice(0,80));
    const meta=document.createElement('small'),body=document.createElement('span');
    meta.textContent=n.lost?'失去锚点':n.anchor?'关联 · '+V.byId.get(n.anchor)?.title:'本地便签';
+   if(latest.by==='agent'){
+     el.classList.add('agent-note');meta.textContent='Agent · '+latest.preset+(n.lost?' · 失去锚点':n.anchor?' · 已关联':'');
+   }
    body.textContent=text;el.append(meta,body);layer.append(el);
    el.onpointerdown=e=>{
      if(e.button!==0||noteDrag)return;
@@ -189,7 +192,8 @@ function editNote(n,anchor=n?.anchor??null,point=null,type=n?.kind||'note'){
    (n?'<button id="find-note">定位</button><button id="delete-note">移除</button>':'')+'</div>'+
    '<p>Ctrl + Enter 保存到当前画布。关闭前另存私人工作区以保留文字。</p><p id="note-error"  role="alert"></p>'+
    (n?'<details><summary>文字修订 · '+n.revisions.length+'</summary>'+
-   [...n.revisions].reverse().map(r=>'<p>本地填写 · '+E(new Date(r.at).toLocaleString())+'</p><p class="note-revision">'+E(r.text)+'</p>').join('')+'</details>':''));
+   (n.revisions.some(r=>r.by==='agent')?'<small>Agent 署名记录提交会话。随档导入的署名未经独立认证。</small>':'')+
+   [...n.revisions].reverse().map(r=>'<p>'+(r.by==='agent'?'Agent · '+E(r.preset)+' · '+E(r.session):'本地填写')+' · '+E(new Date(r.at).toLocaleString())+'</p><p class="note-revision">'+E(r.text)+'</p>').join('')+'</details>':''));
  $('note-text').onkeydown=e=>{
    if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('save-note').click()}
  };

@@ -59,10 +59,10 @@ for(let i=0;i<2;i++){
    assert.deepEqual(names,['webServer']);
  }});
  const tool=registry.get('atlas_read_selection');
- assert.ok(tool);
+ assert.ok(tool);assert.ok(registry.get('atlas_propose_annotation'));
  assert.equal(tool.parameters.additionalProperties,false);
  assert.deepEqual(tool.output.render({}, {text:'ok'}),[{type:'text',text:'ok'}]);
  clean.forEach(dispose=>dispose());
- assert.equal(registry.get('atlas_read_selection'),undefined);
+ assert.equal(registry.get('atlas_read_selection'),undefined);assert.equal(registry.get('atlas_propose_annotation'),undefined);
 }
 console.log('PASS installed NativeToolRegistry: register and dispose twice');

@@ -17,14 +17,14 @@ const exec=id=>{
 async function test(){
  const {apply}=await import('../dist/dsh-atlas/index.js');
  const cleanups=[];
- let route,tool,owner=true;
+ let route,tool,writer,owner=true;
  const registrations=[];
  const boards=new Map();
  const storage={open:async()=>({table:()=>({
    entries:()=>boards.entries(),get:k=>boards.get(k),put:(k,v)=>boards.set(k,v),delete:k=>boards.delete(k)
  }),close(){}})};
  const effect=fn=>cleanups.unshift(fn());
- apply({get:key=>key==='storageDomain'?storage:null,effect,tools:{register:t=>{tool=t;return ()=>tool=null}},
+ apply({get:key=>key==='storageDomain'?storage:null,effect,tools:{register:t=>{if(t.name==='atlas_propose_annotation'){writer=t;return ()=>writer=null}tool=t;return ()=>tool=null}},
    inject(names,run){assert.deepEqual(names,['webServer']);run({effect,webServer:{
      register:r=>{route=r;return ()=>route=null}
    }})}});
@@ -145,6 +145,65 @@ async function test(){
    assert.match(await el('#vault').textContent(),/^存档v[0-9]+$/);
    assert.deepEqual(errors,[]);
    console.log('PASS 显式启用后自动保存，拒绝旧版本及非所有者，清除画布后可恢复并默认手动');
+   const submit=(text,type='note')=>{
+     const ctx=exec('writer-session');ctx.agent.session.header.agentPreset='research';
+     return writer.execute({type,text},ctx);
+   };
+   await deny(writer.execute({text:'forge',type:'note',by:'user'},exec('F')));
+   const incoming=submit('署名测试 <svg onload="throw 1">');
+   const request=(await list()).requests[0];
+   assert.equal((await call({action:'approve',id:request.id,items:[yes]})).ok,false);
+   await review();
+   assert.equal(await el('#proposal-text svg').count(),0);
+   assert.equal(await el('.agent-note').count(),0);
+   await click('#proposal-add');
+   await el('#dialog').waitFor({state:'hidden'});
+   const receipt=await incoming;
+   assert.match(receipt.text,/已由用户确认/);
+   assert.ok(!receipt.text.includes('仅选中'));
+   const recordNote=()=>frame.evaluate(()=>notes.at(-1));
+   const signed=await recordNote();
+   assert.equal(signed.revisions[0].session,'writer-session');
+   assert.equal(signed.revisions[0].preset,'research');
+   assert.equal(signed.revisions[0].by,'agent');
+   assert.equal(signed.revisions[0].ticket,request.id);
+   assert.equal((await call({action:'claim',id:request.id})).ok,false);
+   await click('#undo-layout');assert.equal(await el('.agent-note').count(),0);
+   await click('#redo-layout');assert.equal(await el('.agent-note').count(),1);
+   console.log('PASS Agent 不能冒名或取得原文，提案经确认才写入，拒绝重放，可撤销重做');
+   const revise=submit('第二版');
+   await review();await el('#proposal-target').selectOption('3');
+   assert.match(await el('#proposal-before').textContent(),/署名测试/);
+   await click('#proposal-add');await el('#dialog').waitFor({state:'hidden'});await revise;
+   assert.equal((await recordNote()).revisions.length,2);
+   await click('#notes');await click('[data-note-index="3"]');
+   await el('#note-text').fill('第三版本机改写');await click('#save-note');
+   assert.deepEqual((await recordNote()).revisions.map(r=>r.by),['agent','agent','local']);
+   await click('#vault');await click('#vault-save');await el('#vault-consent').check();
+   await click('#vault-confirm');
+   await el('#vault').filter({hasText:'v3'}).waitFor();
+   const archive=JSON.parse([...boards.values()][0].text);
+   assert.equal(archive.schema,'atlas-workspace/4');
+   await click('#close-local');await click('[data-act=confirm-close-local]');
+   await click('#vault');await click('[data-load="0"]');await click('[data-act=apply-workspace]');
+   assert.deepEqual((await recordNote()).revisions.map(r=>r.by),['agent','agent','local']);
+   const refusal=submit('不应留下的内容','text');
+   await review();await click('#proposal-deny');await deny(refusal);
+   await el('#agent-result').waitFor();await click('[data-act=dismiss-local]');
+   const aborted=exec('interrupted');
+   const pendingWrite=writer.execute({type:'text',text:'取消后不能写入'},aborted);
+   await review();aborted.abort.abort();await deny(pendingWrite);
+   await click('#proposal-add');await el('#dialog').waitFor({state:'hidden'});
+   assert.equal(await el('.atlas-note').count(),4);
+   const changedBoard=submit('不应覆盖新修改');
+   await review();await frame.evaluate(()=>historyStep(false));
+   // Explicitly vary the view selection while the proposal is open.
+   await frame.evaluate(()=>{historyHead='test-changed'});
+   await click('#proposal-add');
+   assert.match(await el('#proposal-error').textContent(),/变化/);
+   await click('#proposal-deny');await deny(changedBoard);
+   assert.deepEqual(errors,[]);
+   console.log('PASS 署名修订与用户改写并存，恢复后保留来路，拒绝、失效或旧版请求均不写入');
    const e=tool.execute({},exec('E'));
    const now=Date.now;
    try{
@@ -154,7 +213,7 @@ async function test(){
    }finally{Date.now=now}
    while(cleanups.length)cleanups.shift()();
    await deny(e);
-   assert.equal(route,null);assert.equal(tool,null);
+   assert.equal(route,null);assert.equal(tool,null);assert.equal(writer,null);
    console.log('PASS 模拟到期时间后拒绝交付，卸载清理等待项、路由和工具');
  }finally{
    while(cleanups.length)cleanups.shift()();

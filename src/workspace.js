@@ -2,7 +2,7 @@
 // The only accepted data sources are JSON snapshots re-parsed by the normal importers.
 (function(root){
 'use strict';
-const WRITING='atlas-workspace/3',SCHEMA='atlas-workspace/2',LEGACY='atlas-workspace/1',MAX_BYTES=24*1024*1024;
+const AUTHORED='atlas-workspace/4',WRITING='atlas-workspace/3',SCHEMA='atlas-workspace/2',LEGACY='atlas-workspace/1',MAX_BYTES=24*1024*1024;
 const bytes=s=>new TextEncoder().encode(s);
 function check(value,message='私人工作区结构无效'){if(!value)throw Error(message)}
 const fields=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&
@@ -34,7 +34,7 @@ async function create(D,layouts,active,camera,view){
    stamps:names(layouts[key].map.stamps||[],w.map.stamps,'members')
  }));
  const notes=layouts.composition?.notes||[];
- const payload={schema:!sources.length||notes.some(n=>n.kind==='text')?WRITING:notes.length?SCHEMA:LEGACY,sources,presentation,labels,view,...(!sources.length||notes.length?{notes}:{})};
+ const payload={schema:notes.some(n=>n.revisions.some(r=>r.by==='agent'))?AUTHORED:!sources.length||notes.some(n=>n.kind==='text')?WRITING:notes.length?SCHEMA:LEGACY,sources,presentation,labels,view,...(!sources.length||notes.length?{notes}:{})};
  const text=JSON.stringify({...payload,checksum:await checksum(payload)});
  await parse(text,D);
  return text;
@@ -46,7 +46,7 @@ async function parse(text,D){
  const {checksum:sum,...payload}=file;
  check(await checksum(payload)===sum,'工作区校验失败，内容可能已损坏或改动');
  const {sources,presentation,labels,view}=payload;
- check(Array.isArray(sources)&&(sources.length>0||file.schema===WRITING)&&sources.length<=32);
+ check(Array.isArray(sources)&&(sources.length>0||file.schema===WRITING||file.schema===AUTHORED)&&sources.length<=32);
  const all=demo(D),imports=[];
  let count=0;
  for(const item of sources){
@@ -77,12 +77,12 @@ async function parse(text,D){
  const {active,layouts}=plan;
  if(file.schema!==LEGACY){
    check(layouts.composition,'便签缺少所属画布');
-   layouts.composition.notes=AtlasNotes.validate(file.notes,new Set(layouts.composition.blocks.flatMap(b=>b.ids)));
+   layouts.composition.notes=AtlasNotes.validate(file.notes,new Set(layouts.composition.blocks.flatMap(b=>b.ids)),file.schema===AUTHORED);
  }
  const members=active.composing?layouts.composition.blocks.flatMap(b=>b.ids):all[active.dataset].nodes.map(n=>n.id);
  check(focus===null||members.includes(focus),'选中项不在当前工作区');
  return {imports,layouts,active,view,count};
 }
-const accepts=s=>s===WRITING||s===SCHEMA||s===LEGACY;
+const accepts=s=>s===AUTHORED||s===WRITING||s===SCHEMA||s===LEGACY;
 root.AtlasWorkspace={SCHEMA,accepts,MAX_BYTES,source,create,parse};
 })(globalThis);
