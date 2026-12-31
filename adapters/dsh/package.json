@@ -1,6 +1,6 @@
 {
   "name": "dsh-atlas",
-  "version": "0.10.0-dev.9",
+  "version": "0.10.0-dev.10",
   "description": "Atlas knowledge map for DeepSeek Harness",
   "private": true,
   "license": "Apache-2.0",

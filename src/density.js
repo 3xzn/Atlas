@@ -4,7 +4,7 @@ function atlasDensity(root,svg,captions){
  const probe=svg(root,'text',{visibility:'hidden','pointer-events':'none',x:0,y:0,'aria-hidden':'true'});
  const cache=new Map(),CELL=48;let fontSignature='',family='';
  // A detached canvas measures the same font without relaying out the SVG.
- const meter=document.createElement('canvas').getContext('2d');
+ let meter;
  let currentFont='',useProbe=false;
  const drawer=document.getElementById('drawer'),summary=document.getElementById('density-relation-summary');
  function clearSummary(){summary.hidden=true;summary.replaceChildren()}
@@ -47,13 +47,15 @@ function atlasDensity(root,svg,captions){
    return false
   }
  }
- function segmentHits(s,b){
+ const segmentHits=(s,b)=>clip(s,b)!==null;
+ function clip(s,b,range=false){
   let lo=0,hi=1;const dx=s.b.x-s.a.x,dy=s.b.y-s.a.y;
   for(const [p,q] of [[-dx,s.a.x-b.x],[dx,b.x+b.w-s.a.x],[-dy,s.a.y-b.y],[dy,b.y+b.h-s.a.y]]){
-   if(!p){if(q<0)return false;continue}const t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return false
-  }return true
+   if(!p){if(q<0)return null;continue}const t=q/p;if(p<0)lo=Math.max(lo,t);else hi=Math.min(hi,t);if(lo>hi)return null
+  }return range?[lo,hi]:true
  }
  function width(t,font,weight){
+  if(meter===undefined)meter=document.createElement('canvas').getContext('2d');
   const k=font+'|'+weight+'|'+t;let v=cache.get(k);if(v!==undefined)return v;
   const css=weight+' '+font+'px '+family;
   if(meter&&css!==currentFont){meter.font=css;currentFont=css}
@@ -129,6 +131,25 @@ function atlasDensity(root,svg,captions){
   const skipEdges=overview&&!focused&&!matches.size&&(scale<.32||nodes.every(p=>p.compact));
   if(!skipEdges)for(const e of edges){
    if(focused&&!lit(e))continue;
+   // Background straight strokes have no caption. Their exact clipped
+   // segment suffices for collision tests without sampling an SVG path.
+   if(!focused&&e.line){
+    const {start,finish}=e.line;
+    const a={x:start.x*scale+x,y:start.y*scale+y},b={x:finish.x*scale+x,y:finish.y*scale+y};
+    // A zoomed or hand-placed endpoint may be far outside the viewport.
+    // Bound the grid walk to the visible part, even for long diagonals.
+    const dx=b.x-a.x,dy=b.y-a.y;
+    const segment={a,b,e},range=clip(segment,{x:0,y:0,w:vw,h:vh},true);
+    if(!range)continue;
+    const [lo,hi]=range;
+    const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))*(hi-lo)/CELL));
+    const w=dx*(hi-lo)/steps,h=dy*(hi-lo)/steps;
+    for(let i=0;i<steps;i++)segments.add({
+     x:a.x+lo*dx+i*w+Math.min(0,w)-2,y:a.y+lo*dy+i*h+Math.min(0,h)-2,
+     w:Math.abs(w)+4,h:Math.abs(h)+4
+    },segment);
+    continue;
+   }
    const b=rectOf(e.el);if(!intersect(pad(b,4),viewport))continue;
    const len=e.el.getTotalLength();if(!len)continue;
    const steps=clamp(Math.ceil(len*scale/9),4,120),pts=[];

@@ -6,9 +6,15 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {launch}=require('../test-browser.cjs');
 const root=path.resolve(__dirname,'..');
-const client=fs.readFileSync(path.join(root,'dist/dsh-atlas/client.js'),'utf8');
-const html=JSON.parse(client.match(/const html = (".*");\r?\n/)[1]);
-const sandbox=client.match(/setAttribute\('sandbox', '([^']+)'/)[1];
+// Optional argument: another trusted, already-built Atlas checkout.
+const previous=process.argv[2]&&path.resolve(process.argv[2]);
+function payload(dir){
+ const client=fs.readFileSync(path.join(dir,'dist/dsh-atlas/client.js'),'utf8');
+ const html=JSON.parse(client.match(/const html = (".*");\r?\n/)[1]);
+ const sandbox=client.match(/setAttribute\('sandbox', '([^']+)'/)[1];
+ assert.equal(sandbox,'allow-scripts allow-downloads');
+ return {html,sandbox};
+}
 const yes={type:'text',title:'',body:'仅选中'};
 const exec=id=>{
  const abort=new AbortController();
@@ -70,14 +76,19 @@ async function test(){
    const page=await browser.newPage({viewport:{width:1230,height:800}});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    page.setDefaultTimeout(5000);
-   await page.goto(url);
-   await page.addScriptTag({path:path.join(root,'adapters/dsh/transport.js')});
-   await page.evaluate(({html,sandbox})=>{
-     const frame=document.createElement('iframe'),bridge=atlasTransport();
-     frame.style='width:100vw;height:100vh;border:0';frame.setAttribute('sandbox',sandbox);
-     frame.onload=bridge.connect;frame.srcdoc=html;document.body.append(frame);
-   },{html,sandbox});
-   const frame=await page.locator('iframe').elementHandle().then(el=>el.contentFrame());
+   async function mount(dir){
+     await page.goto(url);
+     await page.addScriptTag({path:path.join(dir,'adapters/dsh/transport.js')});
+     await page.evaluate(({html,sandbox})=>{
+       const frame=document.createElement('iframe'),bridge=atlasTransport();
+       frame.style='width:100vw;height:100vh;border:0';frame.setAttribute('sandbox',sandbox);
+       frame.onload=bridge.connect;frame.srcdoc=html;document.body.append(frame);
+     },payload(dir));
+     const frame=await page.locator('iframe').elementHandle().then(el=>el.contentFrame());
+     await frame.waitForFunction(()=>document.getElementById('vault')?.onclick);
+     return frame;
+   }
+   let frame=await mount(root);
    const el=s=>frame.locator(s),click=s=>el(s).click();
    const review=async()=>{await click('#agent-selection');await click('[data-review="0"]')};
    await el('#agent-selection').waitFor();
@@ -187,6 +198,27 @@ async function test(){
    await click('#close-local');await click('[data-act=confirm-close-local]');
    await click('#vault');await click('[data-load="0"]');await click('[data-act=apply-workspace]');
    assert.deepEqual((await recordNote()).revisions.map(r=>r.by),['agent','agent','local']);
+   const followup=exec('followup-session');
+   const read=tool.execute({},followup);
+   await review();
+   assert.match(await el('#dialog-body').textContent(),/followup-session/);
+   assert.ok(await el('#agent-send').isDisabled());
+   await el('#share-note').selectOption('3');
+   await click('#agent-send');await el('#agent-result').waitFor();
+   assert.deepEqual(JSON.parse((await read).text.split('\n')[1]),[{type:'note',title:'',body:'第三版本机改写'}]);
+   await click('[data-act=dismiss-local]');
+   const edit=writer.execute({type:'note',text:'新会话补充'},followup);
+   await review();await el('#proposal-target').selectOption('3');
+   assert.equal((await recordNote()).revisions.length,3);
+   await click('#proposal-add');await el('#dialog').waitFor({state:'hidden'});
+   assert.match((await edit).text,/已由用户确认/);
+   const revisions=(await recordNote()).revisions;
+   assert.deepEqual(revisions.slice(0,3),archive.notes.at(-1).revisions);
+   assert.equal(revisions[3].session,'followup-session');
+   assert.equal(revisions[3].text,'新会话补充');
+   await click('#undo-layout');
+   assert.deepEqual((await recordNote()).revisions,archive.notes.at(-1).revisions);
+   console.log('PASS 新会话恢复后只获准读取当前文字，再次确认才追加独立署名修订，可撤销');
    const refusal=submit('不应留下的内容','text');
    await review();await click('#proposal-deny');await deny(refusal);
    await el('#agent-result').waitFor();await click('[data-act=dismiss-local]');
@@ -204,6 +236,31 @@ async function test(){
    await click('#proposal-deny');await deny(changedBoard);
    assert.deepEqual(errors,[]);
    console.log('PASS 署名修订与用户改写并存，恢复后保留来路，拒绝、失效或旧版请求均不写入');
+   if(previous){
+     const version=dir=>JSON.parse(fs.readFileSync(path.join(dir,'dist/dsh-atlas/package.json'),'utf8')).version;
+     assert.notEqual(version(previous),version(root));
+     // Recreate the entire page including its transport. Only the loopback
+     // host and its in-memory storage survive switching client versions.
+     let expected=archive.notes;
+     for(const [dir,revision,text] of [[previous,3,'旧版追加'],[root,4,'升级后追加'],[previous,5,null]]){
+       frame=await mount(dir);
+       assert.equal(await el('.atlas-note').count(),0);
+       await click('#vault');await click('[data-load="0"]');await click('[data-act=apply-workspace]');
+       assert.deepEqual(await frame.evaluate(()=>notes),expected);
+       assert.equal(await el('#vault').textContent(),'存档v'+revision);
+       if(!text)continue;
+       await click('#notes');await click('[data-note-index="3"]');
+       await el('#note-text').fill(text);await click('#save-note');
+       const edited=await recordNote();
+       assert.deepEqual(edited.revisions.slice(0,-1),expected[3].revisions);
+       assert.equal(edited.revisions.at(-1).text,text);
+       expected=await frame.evaluate(()=>notes);
+       await click('#vault');await click('#vault-save');await el('#vault-consent').check();
+       await click('#vault-confirm');await el('#vault').filter({hasText:'v'+(revision+1)}).waitFor();
+     }
+     assert.deepEqual(errors,[]);
+     console.log('PASS DSH 客户端存档往返',version(previous),version(root),version(previous));
+   }
    const e=tool.execute({},exec('E'));
    const now=Date.now;
    try{

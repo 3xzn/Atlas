@@ -104,7 +104,18 @@ function renderNav(){
  document.body.classList.toggle('private-session',privateSession);$('close-local').hidden=!privateSession;const hasImports=Object.values(D).some(d=>d.localImport);$('save-presentation').hidden=!privateSession;$('restore-presentation').hidden=!hasImports;$('save-presentation').textContent=hasImports?'保存方案':'保存工作区';$('sample-label').textContent=privateSession?(!hasImports?'本地工作区 · 仅内存':composing?'本地会话 · 混排可含合成演示':current()?.localImport?(current().synthetic?'本地导入 · 合成示例':'本地导入 · 只读'):'合成资料 · 本地会话'):'合成资料';
  $('composition-nav').hidden=!composing;$('groups').hidden=composing;for(const d of document.querySelectorAll('#nav .secondary'))d.hidden=composing;
  if(composing){renderBlocks();$('nav-footer').textContent=privateSession?(window.AtlasWindow?'本窗口跨聊天保留 · 分享需逐次确认':'本地会话画布 · 仅内存 · 不写回 · 刷新清除'):'独立画布 · 合成资料 · 不修改源记录';renderSearch();return}
- const gs=groups();$('groups').innerHTML='<button class="group" data-group="" aria-pressed="'+(!S.group)+'"><i style="--tone:var(--muted)"></i><b>全部内容</b><small>'+V.nodes.filter(n=>current().localImport||n.kind==='question').length+'</small></button>'+gs.map((t,i)=>'<button class="group" data-group="'+E(t)+'" aria-pressed="'+(S.group===t)+'"><i style="--tone:'+color(V.nodes.find(n=>n.topic===t))+'"></i><b>'+E(t)+'</b><small>'+V.nodes.filter(n=>n.topic===t&&(current().localImport||n.kind==='question')).length+'</small></button>').join('');$('filters').innerHTML='<label>资料源<select id="nav-dataset">'+Object.entries(D).map(([k,d])=>'<option value="'+k+'"'+(S.dataset===k?' selected':'')+'>'+E(d.title)+'</option>').join('')+'</select></label><label>范围 <select id="status-filter"><option value="">不限</option>'+[['open','明确未决'],['review','需复核'],['resolved','已报告解开'],['missing','无已录解释'],['historical','历史']].map(([k,v])=>'<option value="'+k+'"'+(S.status===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label><button data-act="settings">图谱设置…</button>';$('revisit').innerHTML=['review','open','missing'].map(k=>{const list=M.search(V,{status:k}).slice(0,5);return list.length?'<small style="margin-top:9px">'+({review:'需复核',open:'明确未决',missing:'无已录解释'}[k])+'</small>'+list.map(result).join(''):''}).join('')||'<small>当前没有此类记录。</small>';$('nav-footer').textContent=(current().localImport?'本地只读 · '+current().version+' · ': '合成资料 · ')+(V.partial?'部分记录':'当前快照')+' · '+V.nodes.length+(current().localImport?' 个已导入对象':' 个可见对象')+(privateSession?(window.AtlasWindow?' · 本窗口跨聊天保留':' · 刷新清除'):'');renderSearch();}
+ // Count each topic once, including topics without questions. Imports
+ // count every record, while the built-in examples count questions only.
+ const counts=new Map(),allRecords=current().localImport;
+ let total=0;
+ for(const n of V.nodes){
+   const amount=allRecords||n.kind==='question'?1:0;
+   counts.set(n.topic,(counts.get(n.topic)||0)+amount);
+   total+=amount;
+ }
+ $('groups').innerHTML='<button class="group" data-group="" aria-pressed="'+(!S.group)+'"><i style="--tone:var(--muted)"></i><b>全部内容</b><small>'+total+'</small></button>'+
+   groups().map(t=>'<button class="group" data-group="'+E(t)+'" aria-pressed="'+(S.group===t)+'"><i style="--tone:'+color({topic:t})+'"></i><b>'+E(t)+'</b><small>'+counts.get(t)+'</small></button>').join('');
+ $('filters').innerHTML='<label>资料源<select id="nav-dataset">'+Object.entries(D).map(([k,d])=>'<option value="'+k+'"'+(S.dataset===k?' selected':'')+'>'+E(d.title)+'</option>').join('')+'</select></label><label>范围 <select id="status-filter"><option value="">不限</option>'+[['open','明确未决'],['review','需复核'],['resolved','已报告解开'],['missing','无已录解释'],['historical','历史']].map(([k,v])=>'<option value="'+k+'"'+(S.status===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label><button data-act="settings">图谱设置…</button>';$('revisit').innerHTML=['review','open','missing'].map(k=>{const list=M.search(V,{status:k}).slice(0,5);return list.length?'<small style="margin-top:9px">'+({review:'需复核',open:'明确未决',missing:'无已录解释'}[k])+'</small>'+list.map(result).join(''):''}).join('')||'<small>当前没有此类记录。</small>';$('nav-footer').textContent=(current().localImport?'本地只读 · '+current().version+' · ': '合成资料 · ')+(V.partial?'部分记录':'当前快照')+' · '+V.nodes.length+(current().localImport?' 个已导入对象':' 个可见对象')+(privateSession?(window.AtlasWindow?' · 本窗口跨聊天保留':' · 刷新清除'):'');renderSearch();}
 function renderSearch(){const q=S.query.trim();const ns=q?M.search(V,{query:q}):[];let html=ns.length?' <small style="padding:6px">全库找到 '+ns.length+' 项 · 显示 '+Math.min(40,ns.length)+'</small>'+ns.slice(0,40).map(result).join(''):(q?'<small style="padding:8px">没有匹配内容</small>':'');$('matches').hidden=!q;$('matches').innerHTML=html;$('quick-matches').innerHTML=html;map.mark(new Set(ns.map(n=>n.id)))}
 function catalogSources(topic){return V.nodes.filter(n=>n.kind==='material'&&(!topic||n.topic===topic)).sort((a,b)=>a.title.localeCompare(b.title,'zh'))}
 function catalogQuestions(source){const ids=new Set(V.edges.filter(e=>e.role==='evidence'&&(e.from===source||e.to===source)).map(e=>e.from===source?e.to:e.from));return [...ids].map(id=>V.byId.get(id)).filter(n=>n?.kind==='question')}
@@ -147,19 +158,18 @@ function visibleEdges(ids){
 function localGlobal(ns){
  const dsh=current().version==='DSH Atlas v1',focus=selected();
  const rank=n=>n.kind==='question'?0:['account','claim','synthesis','resolution'].includes(n.kind)?1:['experience','attempt','reason','guidance'].includes(n.kind)?2:3;
- const ordered=[...ns].sort((a,b)=>rank(a)-rank(b)||a.recordId.localeCompare(b.recordId));
- const qs=ordered.filter(n=>n.kind==='question');
+ const qs=ns.filter(n=>n.kind==='question');
  // All DSH questions (upstream accepts at most 300) remain visible. Content is
  // optional; explicit expansion prioritizes primary objects, not insertion order.
  const onlyQuestions=dsh&&!S.expanded&&qs.length>0&&!S.status;
  const limit=dsh||S.expanded?300:Math.max(80,Math.min(300,qs.length));
- const pool=onlyQuestions?qs:ordered;
+ const pool=(onlyQuestions?qs:[...ns]).sort((a,b)=>rank(a)-rank(b)||a.recordId.localeCompare(b.recordId));
  const ids=new Set(pool.slice(0,limit).map(n=>n.id));
  const add=id=>{if(V.byId.has(id))ids.add(id)};
- const projected=dsh?allEdges.map(dshProjection):allEdges;
  // Same-question line relations must remain actual line-to-line relations.
  if(onlyQuestions)for(const e of allEdges)if(e.questionFrom&&e.questionFrom===e.questionTo&&ids.has(e.questionFrom)){add(e.from);add(e.to)}
  if(focus){
+   const projected=dsh?allEdges.map(dshProjection):allEdges;
    add(focus.id);
    // Keep a focused record and its real direct neighbors within the visible
    // graph before filling with secondary objects. A question with no inter-
