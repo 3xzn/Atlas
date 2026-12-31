@@ -23,6 +23,8 @@ async function test(browser){
  await page.keyboard.press('Escape');
  await page.mouse.dblclick(523,301);
  assert.equal(await page.locator('dialog').isVisible(),false);
+ await click('#tool-note');await click('#tool-note');
+ assert.equal(await page.locator('#tool-select').getAttribute('aria-pressed'),'true');
  await click('#plus');await click('#tool-note');
  await page.mouse.dblclick(523,301);await input(line);
  const rect=await page.locator('.atlas-note').boundingBox();

@@ -54,3 +54,9 @@
  #plot .map-bottom{bottom:7px}
 }
 @container (max-width:365px){#create-dock button{padding:3px 6px}#create-dock svg{display:none}#create-tip{font-size:10px}}
+
+@container (max-width:490px){
+ #create-dock:has(#agent-selection) button{padding-inline:6px;gap:2px}
+ #create-dock:has(#agent-selection) #notes svg{display:none}
+}
+@container (max-width:400px){#create-dock:has(#agent-selection) svg{display:none}}

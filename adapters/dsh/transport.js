@@ -4,6 +4,19 @@ function atlasTransport() {
   function disconnect() {
     if (port) { port.onmessage = null; port.close(); port = null; }
   }
+  async function request(current,data) {
+    if(!Number.isSafeInteger(data.seq)||!['list','approve','deny'].includes(data.body?.action))return;
+    let result=null;
+    try{
+      const response=await fetch('/api/dsh-atlas/selection',{
+        method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
+        headers:{'Content-Type':'application/json','X-Atlas-View':'1'},
+        signal:AbortSignal.timeout(10000),body:JSON.stringify(data.body)
+      });
+      if(response.ok)result=await response.json();
+    }catch{}
+    if(!disposed&&port===current)current.postMessage({kind:'atlas-response',seq:data.seq,result});
+  }
   function connect(event) {
     const target = event.currentTarget.contentWindow;
     if (!target || disposed) return;
@@ -11,7 +24,9 @@ function atlasTransport() {
     const channel = new MessageChannel();
     const current = port = channel.port1;
     current.onmessage = ({data}) => {
-      if (disposed || port !== current || data?.kind !== 'atlas-state') return;
+      if (disposed || port !== current) return;
+      if(data?.kind==='atlas-request'){request(current,data);return}
+      if(data?.kind!=='atlas-state')return;
       snapshot = { ...snapshot, ...data.state };
     };
     // The sandbox has an opaque origin. Only transfer the port to this frame.

@@ -13,12 +13,13 @@ function selectTool(next){
    '双击这里或画布任意空白处':'空白画布 · 选下方的便签或文本，双击空白处创建';
 }
 function startWriting(tool){
+ if(tool===createTool){selectTool('select');return}
  if(tool!=='select'){
    if(!composing)toggleCompose();
    if(innerWidth<=800)setNav(false);
    cancelPlacement();setMultiMode(false);closeDetail();$('toast').hidden=true;
  }
- selectTool(createTool===tool?'select':tool);
+ selectTool(tool);
 }
 function beginPrivateCanvas(){
  if(privateSession)return;
@@ -52,7 +53,7 @@ for(const tool of ['select','note','text']){
 }
 document.addEventListener('keydown',e=>{
  if(createTool==='select'||$('dialog').open||e.isComposing||e.target.matches('input,textarea,select,[contenteditable=true]'))return;
- if(e.key==='Escape'||(e.key==='Enter'&&(e.target===document.body||e.target.closest('#create-dock')))){
+ if(e.key==='Escape'||(e.key==='Enter'&&(e.target===document.body||e.target.id==='tool-'+createTool))){
    e.preventDefault();e.stopImmediatePropagation();
    if(e.key==='Escape')selectTool('select');else createAt(null);
  }

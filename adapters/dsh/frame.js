@@ -70,6 +70,7 @@
       try {
         if (state) resume(state);
         else document.body.classList.toggle('dark',dark);
+        atlasSelection(port);
         ready=true;
         notify(true);
       } catch {

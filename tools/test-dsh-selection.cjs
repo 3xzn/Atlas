@@ -1,0 +1,136 @@
+// Actual emitted page + plugin host callbacks. A disposable loopback HTTP
+// transport supplies isolated principals. No DSH account, live client or model.
+const assert=require('node:assert/strict');
+const http=require('node:http');
+const fs=require('node:fs');
+const path=require('node:path');
+const {launch}=require('../test-browser.cjs');
+const root=path.resolve(__dirname,'..');
+const client=fs.readFileSync(path.join(root,'dist/dsh-atlas/client.js'),'utf8');
+const html=JSON.parse(client.match(/const html = (".*");\r?\n/)[1]);
+const sandbox=client.match(/sandbox: '([^']+)'/)[1];
+const yes={type:'text',title:'',body:'仅选中'};
+const exec=id=>{
+ const abort=new AbortController();
+ return {agent:{session:{header:{id,cwd:root,createdAt:1000}}},signal:abort.signal,abort};
+};
+async function test(){
+ const {apply}=await import('../dist/dsh-atlas/index.js');
+ const cleanups=[];
+ let route,tool,owner=true;
+ const registrations=[];
+ const effect=fn=>cleanups.unshift(fn());
+ apply({effect,tools:{register:t=>{tool=t;return ()=>tool=null}},
+   inject(names,run){assert.deepEqual(names,['webServer']);run({effect,webServer:{
+     register:r=>{route=r;return ()=>route=null}
+   }})}});
+ assert.equal(tool.name,'atlas_read_selection');
+ const server=http.createServer((req,res)=>{
+   if(req.url==='/'){res.setHeader('content-type','text/html');return res.end('<!doctype html><body style="margin:0"></body>')}
+   if(req.url!==route?.path){res.writeHead(404);return res.end()}
+   registrations.push(req.method);
+   return route.handler(req,res,{principal:{kind:owner?'owner':'guest'}});
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const url='http://127.0.0.1:'+server.address().port;
+ const call=async(body,origin=url)=>{
+   const res=await fetch(url+route.path,{method:'POST',headers:{origin,'x-atlas-view':'1','content-type':'application/json'},body:JSON.stringify(body)});
+   return res.json();
+ };
+ const list=()=>call({action:'list'});
+ const deny=async promise=>assert.match((await promise).text,/未提供内容/);
+ let browser;
+ try{
+   assert.deepEqual((await list()).requests,[]);
+   await deny(tool.execute({},{}));
+   await deny(tool.execute({session:'fake',action:'write'},exec('A')));
+   await deny(tool.execute({id:'any'},exec('B')));
+   const unauth=exec('blocked');unauth.agent.session.header.origin='subagent';
+   await deny(tool.execute({},unauth));
+   owner=false;assert.equal((await list()).ok,false);owner=true;
+   assert.equal((await call({action:'list'},'https://elsewhere.invalid')).ok,false);
+   console.log('PASS 缺少宿主身份、自报会话、枚举、子会话、非所有者和异源请求均拒绝');
+   const a=exec('A'),b=exec('B');
+   const answerA=tool.execute({},a),answerB=tool.execute({},b);
+   await deny(tool.execute({},a));
+   const pending=(await list()).requests;
+   const id=pending[0].id;
+   assert.equal(pending.length,2);
+   const deliver=items=>call({action:'approve',id,items});
+   assert.equal((await deliver([{...yes,history:'hidden'}])).ok,false);
+   assert.equal((await deliver([yes,yes,yes,yes,yes,yes,yes,yes,yes])).ok,false);
+   assert.equal((await deliver([{...yes,body:'X'.repeat(2001)}])).ok,false);
+   assert.equal((await call({action:'write',id})).ok,false);
+   const before=registrations.length;
+   browser=await launch();
+   const page=await browser.newPage({viewport:{width:1230,height:800}});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   page.setDefaultTimeout(5000);
+   await page.goto(url);
+   await page.addScriptTag({path:path.join(root,'adapters/dsh/transport.js')});
+   await page.evaluate(({html,sandbox})=>{
+     const frame=document.createElement('iframe'),bridge=atlasTransport();
+     frame.style='width:100vw;height:100vh;border:0';frame.setAttribute('sandbox',sandbox);
+     frame.onload=bridge.connect;frame.srcdoc=html;document.body.append(frame);
+   },{html,sandbox});
+   const frame=await page.locator('iframe').elementHandle().then(el=>el.contentFrame());
+   const el=s=>frame.locator(s),click=s=>el(s).click();
+   const review=async()=>{await click('#agent-selection');await click('[data-review="0"]')};
+   await el('#agent-selection').waitFor();
+   await click('#tool-note');await page.mouse.dblclick(450,240);
+   await el('#note-text').fill('旧文字绝不外发');await click('#save-note');
+   await click('.atlas-note');await el('#note-text').fill('仅选中');await click('#save-note');
+   await click('#tool-text');await page.mouse.dblclick(690,350);
+   await el('#note-text').fill('未选择的私密内容');await click('#save-note');
+   assert.equal(registrations.length,before);
+   await review();
+   assert.ok(await el('#agent-send').isDisabled());
+   await el('#share-note').selectOption('0');
+   const shown=JSON.parse(await el('#agent-preview').textContent());
+   assert.deepEqual(shown,[{...yes,type:'note'}]);
+   await click('#agent-send');await el('#agent-result').waitFor();
+   const response=await answerA;
+   assert.deepEqual(JSON.parse(response.text.split('\n')[1]),shown);
+   assert.equal((await deliver([yes])).ok,false);
+   assert.deepEqual((await list()).requests.map(r=>r.session),['B']);
+   await click('[data-act=dismiss-local]');await click('#agent-selection');
+   await click('[data-deny="0"]');await el('#agent-result').waitFor();await deny(answerB);
+   await click('[data-act=dismiss-local]');
+   console.log('PASS 不自动分享，预览与实际回执一致，未选文字和修订不出页，双会话互斥、拒绝和重放保护');
+   const c=exec('C'),answerC=tool.execute({},c);
+   await click('#compose');
+   await el('.node').first().press('Enter');
+   await review();
+   const record=JSON.parse(await el('#agent-preview').textContent());
+   assert.equal(record.length,1);assert.equal(record[0].type,'record');
+   await frame.evaluate(()=>clearSelection());
+   await click('#agent-send');
+   assert.match(await el('#agent-preview').textContent(),/变化/);
+   c.abort.abort();await deny(answerC);
+   await click('[data-act=dismiss-local]');
+   const changed=exec('D'),answerD=tool.execute({},changed);
+   const req=(await list()).requests[0];
+   changed.agent.session.header.id='other';
+   assert.equal((await call({id:req.id,action:'approve',items:[yes]})).ok,false);
+   await deny(answerD);
+   await page.setViewportSize({width:375,height:747});
+   assert.ok(await frame.evaluate(()=>{const b=$('create-dock').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth}));
+   assert.deepEqual(errors,[]);
+   console.log('PASS 只预览当前选中记录，改选、取消调用、宿主会话改变均使原请求失效');
+   const e=tool.execute({},exec('E'));
+   const now=Date.now;
+   try{
+     const request=(await list()).requests[0];
+     Date.now=()=>request.expires+1;
+     assert.equal((await call({action:'approve',id:request.id,items:[yes]})).ok,false);
+   }finally{Date.now=now}
+   while(cleanups.length)cleanups.shift()();
+   await deny(e);
+   assert.equal(route,null);assert.equal(tool,null);
+   console.log('PASS 模拟到期时间后拒绝交付，卸载清理等待项、路由和工具');
+ }finally{
+   while(cleanups.length)cleanups.shift()();
+   await browser?.close();server.closeAllConnections();server.close();
+ }
+}
+test().catch(e=>{console.error(String(e.stack).slice(0,900));process.exitCode=1});

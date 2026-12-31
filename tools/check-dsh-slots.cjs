@@ -47,3 +47,22 @@ for(let i=0;i<2;i++){
 }
 root();
 console.log('PASS installed SlotCore: register and dispose twice',host.version,process.versions.electron);
+
+const pipeline=require.resolve('@deepseek-ai/dsh-tools/pipeline',{paths:[cli]});
+const {NativeToolRegistry}=require(pipeline);
+const registry=new NativeToolRegistry();
+const entry=require(path.join(plugin,'index.js'));
+assert.deepEqual(entry.inject,['tools']);
+for(let i=0;i<2;i++){
+ const clean=[];
+ entry.apply({tools:registry,effect:fn=>clean.unshift(fn()),inject(names){
+   assert.deepEqual(names,['webServer']);
+ }});
+ const tool=registry.get('atlas_read_selection');
+ assert.ok(tool);
+ assert.equal(tool.parameters.additionalProperties,false);
+ assert.deepEqual(tool.output.render({}, {text:'ok'}),[{type:'text',text:'ok'}]);
+ clean.forEach(dispose=>dispose());
+ assert.equal(registry.get('atlas_read_selection'),undefined);
+}
+console.log('PASS installed NativeToolRegistry: register and dispose twice');
