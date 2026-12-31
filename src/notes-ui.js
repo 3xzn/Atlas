@@ -1,5 +1,62 @@
 // This layer has its own pointer targets. Text never enters the source graph.
 let notes=[],noteDrag=null;
+// Creation tools stay in the same place on the map and the free canvas.
+let createTool='select',lastBlank=null;
+function selectTool(next){
+ createTool=next;lastBlank=null;
+ for(const key of ['select','note','text'])$('tool-'+key).setAttribute('aria-pressed',String(next===key));
+ const active=next!=='select';
+ $('plot').classList.toggle('writing',active);
+ $('create-tip').hidden=!active;
+ $('create-tip').textContent=active?'双击空白处写'+(next==='note'?'便签':'文本')+' · Enter 居中创建 · Esc 取消':'';
+ if(composing&&!visible.length&&!notes.length)$('empty').textContent=active?
+   '双击这里或画布任意空白处':'空白画布 · 选下方的便签或文本，双击空白处创建';
+}
+function startWriting(tool){
+ if(tool!=='select'){
+   if(!composing)toggleCompose();
+   if(innerWidth<=800)setNav(false);
+   cancelPlacement();setMultiMode(false);closeDetail();$('toast').hidden=true;
+ }
+ selectTool(createTool===tool?'select':tool);
+}
+function beginPrivateCanvas(){
+ if(privateSession)return;
+ // A first write on the demo forks a session. Never let a note or revision
+ // enter either of the demo caches, even after undo, redo or switching views.
+ persist();
+ demoBefore={dataset:S.dataset,composing,layers:[...S.layers],depth:S.depth,expanded:S.expanded};
+ privateSession=true;privateLayouts=structuredClone(savedLayouts);privateCamera=map.camera();
+ privateHistory=null;historyPast=[];historyFuture=[];historyHead=null;pendingHistory=null;
+ blocks=structuredClone(blocks);
+ renderNav();persist();
+}
+function createAt(point){
+ const type=createTool;selectTool('select');
+ editNote(null,null,point,type);
+}
+function writingTap(e,blank){
+ if(createTool==='select'||!composing)return false;
+ if(!blank){lastBlank=null;return false}
+ const prev=lastBlank;
+ lastBlank={at:e.timeStamp,x:e.clientX,y:e.clientY,type:e.pointerType};
+ if(prev&&prev.type===e.pointerType&&e.timeStamp-prev.at<=520&&
+   Math.hypot(prev.x-e.clientX,prev.y-e.clientY)<=(e.pointerType==='touch'?24:7)){
+   const {cx,cy,scale}=map.camera(),rect=$('note-layer').getBoundingClientRect();
+   createAt({x:cx+(e.clientX-rect.left-rect.width/2)/scale,y:cy+(e.clientY-rect.top-rect.height/2)/scale});
+ }
+ return true;
+}
+for(const tool of ['select','note','text']){
+ document.getElementById('tool-'+tool).onclick=()=>startWriting(tool);
+}
+document.addEventListener('keydown',e=>{
+ if(createTool==='select'||$('dialog').open||e.isComposing||e.target.matches('input,textarea,select,[contenteditable=true]'))return;
+ if(e.key==='Escape'||(e.key==='Enter'&&(e.target===document.body||e.target.closest('#create-dock')))){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(e.key==='Escape')selectTool('select');else createAt(null);
+ }
+},true);
 function notePoint(n){
  const p=n.anchor&&map.point(n.anchor);
  return {x:n.x+(p?.x||0),y:n.y+(p?.y||0)};
@@ -70,15 +127,15 @@ function positionNotes(){
 function showNotes(){
  const layer=$('note-layer'),enabled=composing&&privateSession;
  noteDrag=null;layer.replaceChildren();$('note-links').replaceChildren();
- $('notes').hidden=!enabled;
- if(!enabled){$('notes').textContent='便签';return}
- $('notes').textContent='便签'+(notes.length?' '+notes.length:'');
+ if(!composing&&createTool!=='select')selectTool('select');
+ $('notes').querySelector('span').textContent='列表'+(enabled&&notes.length?' '+notes.length:'');
+ if(!enabled)return;
  if(notes.length)$('empty').hidden=true;
  for(const n of notes){
    const el=document.createElement('button');
-   el.className='atlas-note';el.dataset.note=n.id;
+   el.className='atlas-note'+(n.kind==='text'?' plain-text':'');el.dataset.note=n.id;
    const text=n.revisions.at(-1).text;
-   el.title=text;el.setAttribute('aria-label','编辑便签 '+text.slice(0,80));
+   el.title=text;el.setAttribute('aria-label',(n.kind==='text'?'编辑文本 ':'编辑便签 ')+text.slice(0,80));
    const meta=document.createElement('small'),body=document.createElement('span');
    meta.textContent=n.lost?'失去锚点':n.anchor?'关联 · '+V.byId.get(n.anchor)?.title:'本地便签';
    body.textContent=text;el.append(meta,body);layer.append(el);
@@ -106,34 +163,40 @@ function showNotes(){
  positionNotes();
 }
 function noteMenu(){
- if(!privateSession||!composing)return;
+ if(!composing)toggleCompose();
+ selectTool('select');$('toast').hidden=true;
  cancelPlacement();
  const target=included().has(S.focus)?S.focus:null;
- modal('我的便签','<div class="actions"><button id="new-note">写空白便签</button>'+
+ modal('便签与文本','<div class="actions"><button id="new-note">写空白便签</button><button id="new-text">写文本</button>'+
    (target?'<button id="anchor-note">关联选中项</button>':'')+'</div>'+
-   '<p>拖动便签可移动，点击可编辑。另存私人工作区才保留便签及文字修订。布局 JSON 不含便签。</p>'+
+   '<p>拖动便签可移动，点击可编辑。另存私人工作区才保留便签、文本及修订。布局 JSON 不含便签。</p>'+
    notes.map((n,i)=>'<button class="note-row" data-note-index="'+i+'">'+E(n.revisions.at(-1).text.slice(0,54))+
-   '<small>'+E(n.lost?'失去锚点':n.anchor?V.byId.get(n.anchor)?.title:'空白处')+'</small></button>').join(''));
- $('new-note').onclick=()=>editNote(null);
+   '<small>'+E(n.lost?'失去锚点':n.anchor?V.byId.get(n.anchor)?.title:n.kind==='text'?'文本':'空白便签')+'</small></button>').join(''));
+ $('new-note').onclick=()=>editNote(null);$('new-text').onclick=()=>editNote(null,null,null,'text');
  if(target)$('anchor-note').onclick=()=>editNote(null,target);
  for(const btn of $('dialog-body').querySelectorAll('.note-row'))btn.onclick=()=>editNote(notes[+btn.dataset.noteIndex]);
 }
-function editNote(n,anchor=n?.anchor??null){
- if(!privateSession||!composing)return;
+function editNote(n,anchor=n?.anchor??null,point=null,type=n?.kind||'note'){
+ if(!composing)return;
+ selectTool('select');
+ const label=type==='text'?'文本':'便签';
  const prior=n?.revisions.at(-1)?.text||'';
- modal(n?'编辑便签':'写便签','<p>'+E(anchor?'关联记录 · '+V.byId.get(anchor)?.title:
+ modal((n?'编辑':'写')+label,'<p>'+E(anchor?'关联记录 · '+V.byId.get(anchor)?.title:
    n?.lost?'失去锚点 · '+n.lost:'自由画布 · 空白处')+'</p>'+
-   '<label>便签正文<textarea id="note-text" maxlength="'+AtlasNotes.MAX_TEXT+'" rows="6"></textarea></label>'+
-   '<div class="actions"><button id="save-note">保存便签</button>'+
+   '<label>'+label+'正文<textarea id="note-text" maxlength="'+AtlasNotes.MAX_TEXT+'" rows="6"></textarea></label>'+
+   '<div class="actions"><button id="save-note">保存'+label+'</button><button data-act="dismiss-local">取消</button>'+
    (n?'<button id="find-note">定位</button><button id="delete-note">移除</button>':'')+'</div>'+
-   '<p id="note-error" role="alert"></p>'+
+   '<p>Ctrl + Enter 保存到当前画布。关闭前另存私人工作区以保留文字。</p><p id="note-error"  role="alert"></p>'+
    (n?'<details><summary>文字修订 · '+n.revisions.length+'</summary>'+
    [...n.revisions].reverse().map(r=>'<p>本地填写 · '+E(new Date(r.at).toLocaleString())+'</p><p class="note-revision">'+E(r.text)+'</p>').join('')+'</details>':''));
+ $('note-text').onkeydown=e=>{
+   if(!e.isComposing&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('save-note').click()}
+ };
  $('note-text').value=prior;$('note-text').focus();
  const finish=()=>{$('dialog').close();showNotes();persist()};
  $('save-note').onclick=()=>{
    const text=$('note-text').value.trim();
-   if(!text){$('note-error').textContent='请输入便签正文';return}
+   if(!text){$('note-error').textContent='请输入'+label+'正文';return}
    if(text===prior){$('dialog').close();return}
    if(n?.revisions.length>=AtlasNotes.MAX_REVISIONS||(!n&&notes.length>=AtlasNotes.MAX_NOTES)){
      $('note-error').textContent='已达到 200 张便签或单张 100 次文字修订的上限。';return
@@ -141,15 +204,16 @@ function editNote(n,anchor=n?.anchor??null){
    const revision={by:'local',at:Date.now(),text};
    if(n)n.revisions.push(revision);
    else{
-     const start=noteStart(anchor);
+     beginPrivateCanvas();
+     const start=point||noteStart(anchor);
      notes.push({id:'note-'+Date.now()+'-'+Math.random().toString(36).slice(2,9),
-       anchor,lost:null,...start,revisions:[revision]});
+       anchor,lost:null,...start,...(type==='text'?{kind:'text'}:{}),revisions:[revision]});
    }
    finish();
  };
  if(!n)return;
  $('delete-note').onclick=()=>{notes=notes.filter(item=>item!==n);finish();
-   if(!notes.length&&!visible.length)$('empty').hidden=false};
+   if(!notes.length&&!visible.length){$('empty').hidden=false;selectTool('select')}};
  $('find-note').onclick=()=>{
    $('dialog').close();const p=notePoint(n),scale=Math.max(1,map.camera().scale);
    map.resumeCamera({cx:p.x+92/scale,cy:p.y+40/scale,scale});persistCamera();

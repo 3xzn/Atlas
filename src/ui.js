@@ -101,7 +101,7 @@ function renderBlocks(){
  '<p>拖动范围标题整体平移，拖节点独立移动；「概览 / 细看」单独切换该块的密度。点击名称聚焦。虚框只是空间分组。</p><button data-act="picker" style="font-size:12px">选择内容…</button>';
 }
 function renderNav(){
- document.body.classList.toggle('private-session',privateSession);$('close-local').hidden=!privateSession;$('save-presentation').hidden=$('restore-presentation').hidden=!privateSession;$('sample-label').textContent=privateSession?(composing?'本地会话 · 混排可含合成演示':current()?.localImport?(current().synthetic?'本地导入 · 合成示例':'本地导入 · 只读'):'合成资料 · 本地会话'):'合成资料';
+ document.body.classList.toggle('private-session',privateSession);$('close-local').hidden=!privateSession;const hasImports=Object.values(D).some(d=>d.localImport);$('save-presentation').hidden=!privateSession;$('restore-presentation').hidden=!hasImports;$('save-presentation').textContent=hasImports?'保存方案':'保存工作区';$('sample-label').textContent=privateSession?(!hasImports?'本地工作区 · 仅内存':composing?'本地会话 · 混排可含合成演示':current()?.localImport?(current().synthetic?'本地导入 · 合成示例':'本地导入 · 只读'):'合成资料 · 本地会话'):'合成资料';
  $('composition-nav').hidden=!composing;$('groups').hidden=composing;for(const d of document.querySelectorAll('#nav .secondary'))d.hidden=composing;
  if(composing){renderBlocks();$('nav-footer').textContent=privateSession?(window.AtlasWindow?'本窗口跨聊天保留 · 不发送给 Agent':'本地会话画布 · 仅内存 · 不写回 · 刷新清除'):'独立画布 · 合成资料 · 不修改源记录';renderSearch();return}
  const gs=groups();$('groups').innerHTML='<button class="group" data-group="" aria-pressed="'+(!S.group)+'"><i style="--tone:var(--muted)"></i><b>全部内容</b><small>'+V.nodes.filter(n=>current().localImport||n.kind==='question').length+'</small></button>'+gs.map((t,i)=>'<button class="group" data-group="'+E(t)+'" aria-pressed="'+(S.group===t)+'"><i style="--tone:'+color(V.nodes.find(n=>n.topic===t))+'"></i><b>'+E(t)+'</b><small>'+V.nodes.filter(n=>n.topic===t&&(current().localImport||n.kind==='question')).length+'</small></button>').join('');$('filters').innerHTML='<label>资料源<select id="nav-dataset">'+Object.entries(D).map(([k,d])=>'<option value="'+k+'"'+(S.dataset===k?' selected':'')+'>'+E(d.title)+'</option>').join('')+'</select></label><label>范围 <select id="status-filter"><option value="">不限</option>'+[['open','明确未决'],['review','需复核'],['resolved','已报告解开'],['missing','无已录解释'],['historical','历史']].map(([k,v])=>'<option value="'+k+'"'+(S.status===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label><button data-act="settings">图谱设置…</button>';$('revisit').innerHTML=['review','open','missing'].map(k=>{const list=M.search(V,{status:k}).slice(0,5);return list.length?'<small style="margin-top:9px">'+({review:'需复核',open:'明确未决',missing:'无已录解释'}[k])+'</small>'+list.map(result).join(''):''}).join('')||'<small>当前没有此类记录。</small>';$('nav-footer').textContent=(current().localImport?'本地只读 · '+current().version+' · ': '合成资料 · ')+(V.partial?'部分记录':'当前快照')+' · '+V.nodes.length+(current().localImport?' 个已导入对象':' 个可见对象')+(privateSession?(window.AtlasWindow?' · 本窗口跨聊天保留':' · 刷新清除'):'');renderSearch();}
@@ -182,7 +182,7 @@ function renderMap(){
  else if(S.dataset==='catalog'&&S.sourceId){const g=sourceGraph(S.sourceId);nodes=g.nodes;edges=g.edges;total=g.total;scopeLabel=(S.group?S.group+' / ':'')+(V.byId.get(S.sourceId)?.title||'材料图谱');}
  else if(current().localImport){localInfo=localGlobal(ns);({nodes,edges,total}=localInfo);scopeLabel=S.group||'本地快照 · '+current().version;}
  else{nodes=subset.slice(0,80);if(S.focus&&!nodes.some(n=>n.id===S.focus))nodes.unshift(selected());let ids=new Set(nodes.map(n=>n.id));edges=allEdges.filter(e=>ids.has(e.from)&&ids.has(e.to));total=subset.length;scopeLabel=S.group||(current().localImport?'本地快照 · '+current().version:'个人求索');}
- nodes=nodes.filter(Boolean);visible=nodes.map(n=>n.id);$('empty').hidden=nodes.length>0;$('empty').textContent=composing?'空白画布 · 点击「＋ 添加」放入你想查看的内容':'没有匹配内容';
+ nodes=nodes.filter(Boolean);visible=nodes.map(n=>n.id);$('empty').hidden=nodes.length>0;$('empty').textContent=composing?'空白画布 · 选下方的便签或文本，双击空白处创建':'没有匹配内容';
  $('scope').textContent=S.local?'局部':S.dataset==='catalog'?'来源':'全局';$('scope').setAttribute('aria-pressed',S.local);
  $('expand').hidden=S.dataset==='catalog'||(composing&&!!current().localImport);$('expand').textContent=S.expanded?'－ 内容对象':'＋ 内容对象';$('expand').setAttribute('aria-pressed',S.expanded);
  $('count').textContent=nodes.length+' 节点 · '+edges.length+' 关系'+((localInfo?localInfo.omitted>0:total>nodes.length)?' · 部分范围':'')+(localInfo?.partial?' · 快照部分导出':'')+(localInfo?.hidden?' · '+localInfo.hidden+' 内容可展开':'');
@@ -232,9 +232,9 @@ function toggleCompose(){
  cancelPlacement();persist();composing=!composing;document.body.classList.toggle('composing',composing);$('compose').setAttribute('aria-pressed',composing);$('compose').textContent=composing?'返回浏览':'自由画布';$('add-block').hidden=!composing;
  S.focus=null;S.query='';S.extras=[];traceFrom=null;backstack=[];tabs=[];readingD=false;$('search').value=$('quick-search').value='';
  data();restoreLayout();refresh();
- if(composing&&blocks.length===0)toast('从「＋ 添加」开始，自由组合不同粒度的记录');
+ if(composing&&blocks.length===0)toast('添加记录，或从下方选择便签和文本');
 }
-function cancelPlacement(){map.cancelPlacement();$('placement-banner').hidden=true}
+function cancelPlacement(){if(createTool!=='select')selectTool('select');map.cancelPlacement();$('placement-banner').hidden=true}
 function addBlock(ids,name,manual=false){
  cancelPlacement();
  const wanted=[...new Set(ids)].filter(id=>V.byId.has(id));if(!wanted.length){toast('至少选择一个内容对象');return false}
@@ -459,6 +459,7 @@ function closeLocalSession(){
 function activePresentation(){return {dataset:S.dataset,composing,expanded:S.expanded,layers:[...S.layers],depth:S.depth}}
 async function preparePresentationSave(){
  if(!privateSession||presentationBusy)return;
+ if(!Object.values(D).some(d=>d.localImport)){cancelPlacement();persist();previewWorkspaceSave();return}
  presentationBusy=true;const epoch=presentationEpoch;
  try{
   cancelPlacement();persist();
@@ -471,11 +472,11 @@ async function preparePresentationSave(){
 }
 let pendingWorkspace=null;
 function previewWorkspaceSave(){
- if(!privateSession||!pendingPresentationExport)return;
+ if(!privateSession)return;
  pendingPresentationExport=null;
  const rows=Object.values(D).filter(d=>d.localImport).map(d=>
    '<li>'+E(d.title)+' · '+d.nodes.length+' 个对象</li>').join('');
- modal('另存私人工作区','<p><b>此文件是明文，包含下列所有快照的完整 JSON。</b> 即使是未展示、未选中、隐藏的字段也会一起保存。含所有便签及文字修订历史。请先核对来源，勿上传或公开分享。</p><ul>'+rows+'</ul>'+
+ modal('另存私人工作区',(!rows?'<p>此明文文件含演示画布的布局、便签、文本和文字修订。重开时点“导入”恢复。</p>':'<p><b>此文件是明文，包含下列所有快照的完整 JSON。</b> 即使是未展示、未选中、隐藏的字段也会一起保存。含所有便签及文字修订历史。请先核对来源，勿上传或公开分享。</p><ul>'+rows+'</ul>')+
   '<p>同时保留布局、图章与范围名称、画布选中项和镜头。不会打包撤销历史或搜索词。重开后用“导入”选择此文件。</p>'+
   '<label><input type="checkbox" id="workspace-consent"> 我确认保存上述完整资料到本机</label>'+
   '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="download-workspace" disabled>下载私人工作区</button></div>');
@@ -628,7 +629,7 @@ $('dialog').addEventListener('close',()=>{
  $('dialog-body').replaceChildren();
 });$('import-local').onclick=()=>$('local-file').click();$('local-file').onchange=e=>importLocal(e.target.files[0]);$('close-local').onclick=()=>modal('清除本地会话？','<p>本次导入的所有本地资料、混排布局和编辑历史都将从页面内存清除。不修改任何原文件。原来的合成演示布局保留。</p><button data-act="confirm-close-local">清除并返回演示</button>');
  $('undo-layout').onclick=()=>historyStep(false);$('redo-layout').onclick=()=>historyStep(true);$('cancel-placement').onclick=cancelPlacement;$('compose').onclick=toggleCompose;$('add-block').onclick=picker;$('select-mode').onclick=()=>setMultiMode(!multiMode);$('nav-toggle').onclick=()=>setNav(!nav);$('close-nav').onclick=()=>setNav(false);$('scope').onclick=()=>{if(S.local){leaveLocal();return}if(!S.focus){toast('先选择一个节点再看局部');return}enterLocal()};$('catalog-back').onclick=()=>{if(S.local){S.local=false;S.localRoot=null;S.focus=null;readingD=false;refresh()}else if(S.sourceId){openTopic(S.group)}else openTopic('')};$('expand').onclick=()=>{S.expanded=!S.expanded;renderMap()};$('layers').onclick=settings;$('fit').onclick=()=>{map.fit();persistCamera()};$('plus').onclick=()=>map.zoom(1.25);$('minus').onclick=()=>map.zoom(.8);$('close').onclick=closeDetail;$('back').onclick=()=>{const last=backstack.pop();if(last){S.focus=last;renderMap();renderDetail()}};$('pin-read').onclick=()=>{if(S.focus&&!tabs.includes(S.focus)){tabs.push(S.focus);renderTabs()}else toast('已保留在阅读标签')};$('dialog-close').onclick=()=>$('dialog').close();
-$('help').onclick=()=>modal('Atlas · 空间编排','<h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；再次收起不移动任何节点。阅读全文按需浮出。拖节点固定，拖空白平移。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片不因为视窗大小而自动换位；若碰撞可主动局部整理或拖动。卡片就是节点展开的形态，拖动它即移动节点或所属图章；不独立漂移。</p><h3>空间图章</h3><p>Shift+点击多个节点，或打开多选；可先局部排布，再组成图章。拖动任一成员，所有成员同步平移。选中图章后可解除，解除不重新布局。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。' + (window.AtlasWindow?'切换聊天时，本窗口仍保留导入资料。不会发送给 Agent。关闭、重载或停用前请保存方案。':'合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。') + '导入后可下载仅含布局的呈现方案。另存私人工作区会保存所有快照的完整正文和未展示字段。请妥善保管，重开时通过“导入”恢复。两者均不自动写盘。候选线索默认关闭。可在图谱设置重置当前布局。</p>');
+$('help').onclick=()=>modal('Atlas · 空间编排','<h3>写便签和文本</h3><p>点击底部的便签或文本，再双击自由画布空白处。按 Enter 可在中央新建。Esc 取消，Ctrl + Enter 保存。列表中可查阅和关联记录。关闭前另存私人工作区以保留文字。</p><h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；再次收起不移动任何节点。阅读全文按需浮出。拖节点固定，拖空白平移。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片不因为视窗大小而自动换位；若碰撞可主动局部整理或拖动。卡片就是节点展开的形态，拖动它即移动节点或所属图章；不独立漂移。</p><h3>空间图章</h3><p>Shift+点击多个节点，或打开多选；可先局部排布，再组成图章。拖动任一成员，所有成员同步平移。选中图章后可解除，解除不重新布局。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。' + (window.AtlasWindow?'切换聊天时，本窗口仍保留导入资料。不会发送给 Agent。关闭、重载或停用前请保存方案。':'合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。') + '导入后可下载仅含布局的呈现方案。另存私人工作区会保存所有快照的完整正文和未展示字段。请妥善保管，重开时通过“导入”恢复。两者均不自动写盘。候选线索默认关闭。可在图谱设置重置当前布局。</p>');
 function query(input){S.query=input.value;const other=input===$('search')?$('quick-search'):$('search');other.value=S.query;renderSearch()}
 $('search').oninput=e=>query(e.target);$('quick-search').oninput=e=>query(e.target);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.revealLines&&composing){

@@ -23,3 +23,34 @@
 #plot:has(#placement-banner:not([hidden])) #note-links{visibility:hidden}
 @media(max-width:550px){body.private-session #sample-label{display:none}.top-right{gap:4px}}
 @media(max-width:390px){body.private-session .brand b{display:none}body.private-session #canvas-tools{gap:2px}body.private-session #canvas-tools button{padding-inline:4px}}
+
+/* Persistent creation controls, independent of data imports. */
+#plot{container-type:inline-size}
+#create-dock,#create-tip{position:absolute;left:50%;transform:translateX(-50%);z-index:3;
+ border:1px solid var(--border);background:var(--paper);box-shadow:0 4px 18px #26385d1a,0 1px 3px #26385d0c}
+#create-dock{display:flex;gap:3px;bottom:12px;padding:4px;border-radius:15px}
+#create-dock button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;
+ padding:5px 11px;font-size:13px;line-height:20px;background:transparent;border:0;border-radius:10px;box-shadow:none}
+#create-dock button:hover{background:var(--soft)}
+#create-dock button[aria-pressed=true]{background:#365fd5;color:white}
+#create-dock svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#create-tip{bottom:68px;padding:7px 13px;border-radius:10px;font-size:12px;pointer-events:none;white-space:nowrap}
+#plot.writing #net{cursor:crosshair}
+#plot.writing #hint{visibility:hidden}
+#plot #empty{max-width:85%;width:max-content;text-align:center;color:var(--muted);line-height:1.7}
+#note-layer:not(.tiny) .plain-text{background:transparent;box-shadow:none;border:1px dashed transparent;
+ color:var(--ink);padding:3px 5px;width:max-content;max-width:min(260px,75%);text-shadow:0 0 5px var(--paper)}
+#note-layer:not(.tiny) .plain-text:is(:hover,:focus-visible){border-color:var(--blue);background:var(--paper)}
+#note-layer:not(.tiny) .plain-text span{font-size:16px;line-height:1.5}
+.plain-text small{display:none}
+#note-layer.tiny .plain-text{background:var(--paper);color:var(--blue);border:1px solid currentColor}
+#note-layer.tiny .plain-text:after{content:"T";border:0;margin:auto;height:auto;font-weight:bold}
+#plot:has(#placement-banner:not([hidden])) #create-dock{visibility:hidden}
+@container (max-width:860px){#plot .map-bottom #hint{visibility:hidden}}
+@container (max-width:720px){
+ #create-dock{bottom:49px;gap:2px}
+ #create-tip{bottom:99px}
+ #create-dock button{padding:4px 8px;font-size:12px;gap:4px}
+ #plot .map-bottom{bottom:7px}
+}
+@container (max-width:365px){#create-dock button{padding:3px 6px}#create-dock svg{display:none}#create-tip{font-size:10px}}

@@ -56,14 +56,14 @@ function manifest(d){
 function refsOf(w){
  return [...(w.map?.locations||[]).map(x=>x[0]),...(w.map?.pins||[]).map(x=>x[0]),...(w.map?.cardOffsets||[]).map(x=>x[0]),...(w.map?.stamps||[]).flatMap(s=>s.members),...(w.cards||[]),...(w.blocked||[]),...(w.blocks||[]).flatMap(b=>b.ids)]
 }
-async function create(D,layouts,active,camera){
+async function create(D,layouts,active,camera,allowDemo=false){
  const byId=new Map(Object.entries(D).flatMap(([k,d])=>d.nodes.map(n=>[n.id,[k,rid(n)]])));
  const keys=new Set([active.dataset]);
  for(const [k,w] of Object.entries(layouts)){
   if(k!=='composition'&&own(D,k))keys.add(k);
   for(const id of refsOf(w)){const found=byId.get(id);if(found)keys.add(found[0])}
  }
- ok([...keys].some(k=>D[k]?.localImport),'先导入本地只读快照，再保存呈现方案');
+ ok(allowDemo||[...keys].some(k=>D[k]?.localImport),'先导入本地只读快照，再保存呈现方案');
  ok(keys.size<=MAX_SOURCES,'本次方案资料源过多，请缩小范围');
  const aliases=new Map([...keys].map((k,i)=>[k,'s'+(i+1)]));
  const sources=await Promise.all([...keys].map(async k=>({key:aliases.get(k),...await manifest(D[k])})));
@@ -85,11 +85,11 @@ async function create(D,layouts,active,camera){
  const payload={schema:SCHEMA,sources,workspaces,active:{source:aliases.get(active.dataset),composition:!!active.composing,expanded:!!active.expanded,layers:active.layers.filter(x=>cleanLayers.includes(x)),depth:active.depth}};
  const file={...payload,checksum:await hash(payload)};
  // Apply the same source uniqueness and byte checks as the actual download/restore.
- await plan(file,D);
+ await plan(file,D,allowDemo);
  ok(new TextEncoder().encode(JSON.stringify(file,null,2)).length<=MAX_BYTES,'方案超过 8 MiB，未下载');
  return file
 }
-async function validate(f){
+async function validate(f,allowDemo=false){
  ok(fields(f,['schema','sources','workspaces','active','checksum'])&&f.schema===SCHEMA,'不支持的呈现方案版本或附加字段');
  ok(hex(f.checksum),'方案校验码无效');
  const {checksum,...payload}=f;ok(await hash(payload)===checksum,'方案校验失败：文件已损坏或改动');
@@ -102,7 +102,7 @@ async function validate(f){
   const {key,fingerprint,...sig}=s;ok(await hash(sig)===fingerprint,'资料源结构指纹不一致');
   sources.set(s.key,s)
  }
- ok([...sources.values()].some(s=>!s.format.startsWith('demo:')),'此功能只接受含本地快照的方案');
+ ok(allowDemo||[...sources.values()].some(s=>!s.format.startsWith('demo:')),'此功能只接受含本地快照的方案');
  const scopes=new Set();
  for(const w of f.workspaces){
   const comp=w?.source==='composition',props=['source','positions','pins','offsets','stamps','cards','blocked','autoPreview','camera',...(comp?['blocks']:[])];
@@ -120,7 +120,7 @@ async function validate(f){
  const a=f.active;ok(fields(a,['source','composition','expanded','layers','depth'])&&sources.has(a.source)&&bool(a.composition)&&bool(a.expanded)&&list(a.layers,4)&&new Set(a.layers).size===a.layers.length&&a.layers.every(x=>cleanLayers.includes(x))&&[1,2,3].includes(a.depth)&&scopes.has(a.composition?'composition':a.source),'当前视图或偏好无效');
  return f
 }
-async function parse(text){ok(typeof text==='string'&&new TextEncoder().encode(text).length<=MAX_BYTES,'方案文件超过 8 MiB');let f;try{f=JSON.parse(text.replace(/^\uFEFF/,''))}catch{throw Error('不是有效的方案 JSON')}return validate(f)}
+async function parse(text,allowDemo=false){ok(typeof text==='string'&&new TextEncoder().encode(text).length<=MAX_BYTES,'方案文件超过 8 MiB');let f;try{f=JSON.parse(text.replace(/^\uFEFF/,''))}catch{throw Error('不是有效的方案 JSON')}return validate(f,allowDemo)}
 function compare(s,c){
  const now=new Map(c.records.map(r=>[r[0],r])),same=new Set();
  let conflicts=0;
@@ -133,8 +133,8 @@ function compare(s,c){
  const plausible=!s.format.startsWith('demo:')&&matched>=2&&matched>=Math.ceil(Math.min(s.records.length,c.records.length)/2);
  return {c,same,matched,conflicts,exact:c.fingerprint===s.fingerprint,plausible};
 }
-async function plan(file,D){
- await validate(file);
+async function plan(file,D,allowDemo=false){
+ await validate(file,allowDemo);
  const wanted=new Set(file.sources.map(s=>s.format+'|'+s.synthetic));
  const current=await Promise.all(Object.entries(D).filter(([key,d])=>wanted.has(format(d)+'|'+!!d.synthetic)).map(async ([key,d])=>({key,d,...await manifest(d)})));
  const mapped=new Map(),used=new Set(),translate=new Map();

@@ -12,7 +12,7 @@ const validRevision=r=>fields(r,['by','at','text'])&&r.by==='local'&&
 function validate(list,ids){
  const seen=new Set();
  if(!Array.isArray(list)||list.length>MAX_NOTES||!list.every(n=>{
-   if(!fields(n,['id','x','y','anchor','lost','revisions'])||
+   if(!fields(n,['id','x','y','anchor','lost','revisions',...(n?.kind==='text'?['kind']:[])])||
       !validId(n.id)||!/^note-[a-z0-9-]+$/.test(n.id)||seen.has(n.id))return false;
    seen.add(n.id);
    return coordinate(n.x)&&coordinate(n.y)&&(n.anchor===null||ids.has(n.anchor))&&

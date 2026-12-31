@@ -752,7 +752,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       moving.splice(0,moving.length,...[...ids].map(id=>({id,point:locations.get(id)||byId.get(id)})).filter(v=>v.point).map(v=>({id:v.id,x:v.point.x,y:v.point.y})));
     }
     const localReading=!p&&!region&&!semanticKey&&!placement?focusAt(e.clientX,e.clientY):null;
-    drag={p,region,semanticKey,localReading,sx:e.clientX,sy:e.clientY,x:p?p.x:x,y:p?p.y:y,moving,multi:e.shiftKey,nodeAction}
+    drag={blank:!nodeId&&!regionHandle&&!landmark&&!action&&!target.closest('.edge,.stamp-name,.density-edge-caption'),p,region,semanticKey,localReading,sx:e.clientX,sy:e.clientY,x:p?p.x:x,y:p?p.y:y,moving,multi:e.shiftKey,nodeAction}
   }
   root.onpointermove=e=>{
     trackSemanticHover(e);if(placement){const box=root.getBoundingClientRect();placement.point={x:e.clientX-box.left,y:e.clientY-box.top};drawPlacement()}
@@ -777,9 +777,11 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>{
     if(!pointers.delete(e.pointerId))return
     const last=drag;drag=null
+    if(last?.moved||e.type!=='pointerup')writingTap(e,false);
     if(last?.moved){remember();if(last.p||last.region){placeCards();draw();annotate();changed()}else if(stableCamera)changed({camera:true});else changed()}
     if(last&&!last.moved&&e.type==='pointerup'){
       if(placement){const q=placement,box=root.getBoundingClientRect(),at={x:(e.clientX-box.left-x)/scale,y:(e.clientY-box.top-y)/scale};cancelPlacement();viewReady=true;q.commit(at);return}
+      if(writingTap(e,last.blank))return;
       if(last.semanticKey){activateLandmark(last.semanticKey);return}
       if(last.localReading){pinSemantic(last.localReading);return}
       if(last.region){fit(last.region.members);if(stableCamera)changed({camera:true});return}
