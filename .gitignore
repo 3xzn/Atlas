@@ -12,3 +12,5 @@
 *.zip
 graph-data.json
 Atlas-呈现方案*.json
+*.atlas.json
+Atlas-私人工作区*.json

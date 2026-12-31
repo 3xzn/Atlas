@@ -1,0 +1,82 @@
+// An explicit private document. Never pass a workspace to browser storage or a model.
+// The only accepted data sources are JSON snapshots re-parsed by the normal importers.
+(function(root){
+'use strict';
+const SCHEMA='atlas-workspace/1',MAX_BYTES=24*1024*1024;
+const bytes=s=>new TextEncoder().encode(s);
+function check(value,message='私人工作区结构无效'){if(!value)throw Error(message)}
+const fields=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&
+  Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const local=id=>/^local-[1-9]\d{0,8}$/.test(id);
+const validLabel=s=>typeof s==='string'&&s.length<=512;
+const demo=D=>Object.fromEntries(Object.entries(D).filter(([,d])=>!d.localImport));
+async function checksum(payload){
+ check(root.crypto?.subtle,'当前环境不支持本地文件校验');
+ const digest=await root.crypto.subtle.digest('SHA-256',bytes(JSON.stringify(payload)));
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function source(raw,id,label){
+ check(typeof raw==='string'&&bytes(raw).length<=AtlasImport.LIMIT_BYTES,'单份快照超过 8 MiB');
+ return {...AtlasImport.parse(raw,id,label),workspaceRaw:raw};
+}
+function names(before,after,member){
+ const index=new Map(before.map(item=>[JSON.stringify(item[member]),item.name]));
+ return after.map(item=>index.get(JSON.stringify(item[member]))??item.name);
+}
+async function create(D,layouts,active,camera,view){
+ const sources=Object.values(D).filter(d=>d.localImport).map(d=>({id:d.id,raw:d.workspaceRaw}));
+ check(sources.length<=32&&sources.every(s=>typeof s.raw==='string'),'缺少原快照或资料源过多');
+ check(sources.reduce((n,s)=>n+s.raw.length,0)<=MAX_BYTES,'工作区超过 24 MiB');
+ const presentation=await AtlasPresentation.create(D,layouts,active,camera);
+ const plan=await AtlasPresentation.plan(presentation,D);
+ const labels=Object.entries(plan.layouts).map(([key,w])=>({
+   key,blocks:names(layouts[key].blocks||[],w.blocks||[],'ids'),
+   stamps:names(layouts[key].map.stamps||[],w.map.stamps,'members')
+ }));
+ const payload={schema:SCHEMA,sources,presentation,labels,view};
+ const text=JSON.stringify({...payload,checksum:await checksum(payload)});
+ await parse(text,D);
+ return text;
+}
+async function parse(text,D){
+ check(bytes(text).length<=MAX_BYTES,'工作区超过 24 MiB');
+ const file=JSON.parse(text.replace(/^\uFEFF/,''));
+ check(fields(file,['schema','sources','presentation','labels','view','checksum'])&&file.schema===SCHEMA);
+ const {checksum:sum,...payload}=file;
+ check(await checksum(payload)===sum,'工作区校验失败，内容可能已损坏或改动');
+ const {sources,presentation,labels,view}=payload;
+ check(Array.isArray(sources)&&sources.length>0&&sources.length<=32);
+ const all=demo(D),imports=[];
+ let count=0;
+ for(const item of sources){
+   check(fields(item,['id','raw'])&&typeof item.id==='string'&&local(item.id)&&!Object.hasOwn(all,item.id));
+   const d=source(item.raw,item.id,'快照 '+(imports.length+1));
+   count+=d.nodes.length;
+   check(count<=24000,'工作区超过 24000 个对象');
+   all[item.id]=d;imports.push(d);
+ }
+ const validated=await AtlasPresentation.parse(JSON.stringify(presentation));
+ const plan=await AtlasPresentation.plan(validated,all);
+ check(plan.report.sources.every(s=>s.exact)&&imports.every(d=>plan.sourceKeys.includes(d.id)),
+   '工作区与内含快照不完全一致');
+ const scopes=new Set(Object.keys(plan.layouts));
+ check(Array.isArray(labels)&&labels.length===scopes.size);
+ for(const item of labels){
+   check(fields(item,['key','blocks','stamps'])&&typeof item.key==='string'&&scopes.delete(item.key));
+   const w=plan.layouts[item.key];
+   for(const [kind,items] of [['blocks',w.blocks||[]],['stamps',w.map.stamps]]){
+     const list=item[kind];
+     check(Array.isArray(list)&&list.length===items.length&&list.every(validLabel),'工作区名称与布局不符');
+     items.forEach((entry,i)=>entry.name=list[i]);
+   }
+ }
+ check(fields(view,['focus','reading','camera'])&&typeof view.reading==='boolean');
+ const {focus,camera:c}=view;
+ check(fields(c,['cx','cy','scale'])&&[c.cx,c.cy,c.scale].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e8)&&c.scale>=.025&&c.scale<=6);
+ const {active,layouts}=plan;
+ const members=active.composing?layouts.composition.blocks.flatMap(b=>b.ids):all[active.dataset].nodes.map(n=>n.id);
+ check(focus===null||members.includes(focus),'选中项不在当前工作区');
+ return {imports,layouts,active,view,count};
+}
+root.AtlasWorkspace={SCHEMA,MAX_BYTES,source,create,parse};
+})(globalThis);
