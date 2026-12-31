@@ -4,13 +4,13 @@
   'use strict';
   if (window.parent === window) return;
   let port, ready = false, queued = false, withLayout = false;
-  let sentSources = [];
+  let sentSources = [],archives;
   const sources = () => Object.values(D).filter(d=>d.localImport);
   function send() {
     queued = false;
     if (!ready) return;
     const state = {
-      view:{...S}, composing, readingD, nav, dark:document.body.classList.contains('dark'),
+      archive:archives?.meta(),view:{...S}, composing, readingD, nav, dark:document.body.classList.contains('dark'),
       camera:map.camera(), privateSession, localCounter, demoBefore, privateCamera,
       multi:[...multi], multiMode, backstack:[...backstack], tabs:[...tabs],
     };
@@ -70,7 +70,7 @@
       try {
         if (state) resume(state);
         else document.body.classList.toggle('dark',dark);
-        atlasSelection(port);
+        archives=atlasArchives(atlasSelection(port),state?.archive);
         ready=true;
         notify(true);
       } catch {
@@ -79,7 +79,7 @@
     };
   }
   window.addEventListener('message',accept);
-  window.AtlasWindow={notify};
+  window.AtlasWindow={notify,dirty:()=>archives?.schedule(),reset:()=>archives?.reset()};
   for(const event of ['click','keydown','input','change','pointerup']) {
     document.addEventListener(event,()=>notify());
   }

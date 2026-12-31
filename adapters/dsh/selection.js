@@ -89,4 +89,5 @@ function atlasSelection(port){
    };
  }
  button.onclick=()=>{selectTool('select');list()};
+ return rpc;
 }

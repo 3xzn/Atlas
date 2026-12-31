@@ -1,7 +1,7 @@
 {
   "name": "atlas-free-canvas-demo",
   "private": true,
-  "version": "0.10.0-dev.5",
+  "version": "0.10.0-dev.6",
   "scripts": {
     "build": "node build.mjs",
     "build:dsh": "node tools/build-dsh.mjs",

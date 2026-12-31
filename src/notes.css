@@ -60,3 +60,5 @@
  #create-dock:has(#agent-selection) #notes svg{display:none}
 }
 @container (max-width:400px){#create-dock:has(#agent-selection) svg{display:none}}
+#vault .vault-version{font-size:11px;color:var(--muted)}
+@container(max-width:600px){#vault .vault-version{display:none}}

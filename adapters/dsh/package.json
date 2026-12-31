@@ -1,6 +1,6 @@
 {
   "name": "dsh-atlas",
-  "version": "0.10.0-dev.5",
+  "version": "0.10.0-dev.6",
   "description": "Atlas knowledge map for DeepSeek Harness",
   "private": true,
   "license": "Apache-2.0",
@@ -13,6 +13,7 @@
   },
   "files": [
     "index.js",
+    "storage.js",
     "client.js",
     "cordis.patch.yml",
     "icon.svg",

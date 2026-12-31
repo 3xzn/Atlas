@@ -19,8 +19,12 @@ async function test(){
  const cleanups=[];
  let route,tool,owner=true;
  const registrations=[];
+ const boards=new Map();
+ const storage={open:async()=>({table:()=>({
+   entries:()=>boards.entries(),get:k=>boards.get(k),put:(k,v)=>boards.set(k,v),delete:k=>boards.delete(k)
+ }),close(){}})};
  const effect=fn=>cleanups.unshift(fn());
- apply({effect,tools:{register:t=>{tool=t;return ()=>tool=null}},
+ apply({get:key=>key==='storageDomain'?storage:null,effect,tools:{register:t=>{tool=t;return ()=>tool=null}},
    inject(names,run){assert.deepEqual(names,['webServer']);run({effect,webServer:{
      register:r=>{route=r;return ()=>route=null}
    }})}});
@@ -117,6 +121,30 @@ async function test(){
    assert.ok(await frame.evaluate(()=>{const b=$('create-dock').getBoundingClientRect();return b.left>=0&&b.right<=innerWidth}));
    assert.deepEqual(errors,[]);
    console.log('PASS 只预览当前选中记录，改选、取消调用、宿主会话改变均使原请求失效');
+   assert.equal(boards.size,0);
+   await page.setViewportSize({width:1230,height:800});
+   await click('#compose');
+   await click('#vault');await click('#vault-new');
+   assert.ok(await el('#vault-confirm').isDisabled());
+   await el('#vault-name').fill('独立测试');
+   await el('#vault-auto').check();await el('#vault-consent').check();await click('#vault-confirm');
+   await el('#vault').filter({hasText:'已同步'}).waitFor();
+   assert.equal(boards.size,1);
+   await click('#tool-text');await page.mouse.dblclick(530,480);
+   await el('#note-text').fill('仅在自动保存后出现');await click('#save-note');
+   await el('#vault').filter({hasText:'已同步'}).waitFor();
+   const row=[...boards.values()][0];
+   assert.ok(row.text.includes('仅在自动保存后出现')&&!row.previous.text.includes('仅在自动保存后出现'));
+   assert.equal((await call({action:'vaultRead',id:[...boards.keys()][0],revision:1})).error,'conflict');
+   owner=false;assert.equal((await call({action:'vaultList'})).ok,false);owner=true;
+   await click('#close-local');await click('[data-act=confirm-close-local]');
+   assert.equal(boards.size,1);
+   await click('#vault');await click('[data-load="0"]');
+   await click('[data-act=apply-workspace]');
+   assert.equal(await el('.atlas-note').count(),3);
+   assert.match(await el('#vault').textContent(),/^存档v[0-9]+$/);
+   assert.deepEqual(errors,[]);
+   console.log('PASS 显式启用后自动保存，拒绝旧版本及非所有者，清除画布后可恢复并默认手动');
    const e=tool.execute({},exec('E'));
    const now=Date.now;
    try{

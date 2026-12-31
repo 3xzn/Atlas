@@ -54,11 +54,11 @@ function historyStep(redo=false){
  }finally{historyReplay=false;historyButtons();historySave()}
  toast(redo?'已重做布局':'已撤销布局');
 }
-function persistCamera(){window.AtlasWindow?.notify();if(!composing)return;if(privateSession){privateCamera=map.camera();return}try{localStorage.setItem('atlas-composer-camera-v2',JSON.stringify(map.camera()))}catch{}}
+function persistCamera(){window.AtlasWindow?.dirty();window.AtlasWindow?.notify();if(!composing)return;if(privateSession){privateCamera=map.camera();return}try{localStorage.setItem('atlas-composer-camera-v2',JSON.stringify(map.camera()))}catch{}}
 function storedCamera(){if(privateSession)return privateCamera;try{return JSON.parse(localStorage.getItem('atlas-composer-camera-v2')||'null')}catch{return null}}
 function persist(){if(!V)return;const snapshot=map.snapshot(),target=layouts();target[layoutKey()]={map:snapshot,cards:[...cards],blocked:[...blockedAuto],autoPreview,...(composing?{blocks}: {}),...(composing&&privateSession&&notes.length?{notes}: {})};
  if(!privateSession){try{localStorage.setItem('atlas-composer-v1',JSON.stringify(savedLayouts));localStorage.setItem('atlas-composer-active',composing?'1':'0')}catch{}}
- if(composing&&target[layoutKey()].map.camera)persistCamera();historyRecord(snapshot);window.AtlasWindow?.notify(true)
+ if(composing&&target[layoutKey()].map.camera)persistCamera();historyRecord(snapshot);window.AtlasWindow?.dirty();window.AtlasWindow?.notify(true)
 }
 function restoreLayout(){if(composing){historyHead=null;historyPast=[];historyFuture=[];if(privateSession)pendingHistory=privateHistory;else try{pendingHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'null')}catch{pendingHistory=null}}else historyButtons();let saved=layouts()[layoutKey()];notes=privateSession&&composing?saved?.notes||[]:[];map.restore(saved?.map,{stable:composing,storedCamera:composing?storedCamera():null});if(composing)blocks=Array.isArray(saved?.blocks)?saved.blocks.filter(b=>Array.isArray(b.ids)&&typeof b.name==="string"):[];cards=new Set(saved?.cards||[]);blockedAuto=new Set(saved?.blocked||[]);autoPreview=saved?.autoPreview===true;map.setAuto(autoPreview);multi.clear();multiMode=false;readingD=false;}
 let S={layout:'a',dataset:'personal',group:'',sourceId:null,focus:null,local:false,localRoot:null,expanded:false,layers:['recorded','derived'],depth:2,through:80,query:'',status:'',extras:[],page:0},V,allEdges,visible=[],nav=true,backstack=[],tabs=[],traceFrom=null,timer=null;
@@ -444,6 +444,7 @@ function clearLocalPanels(){
  }
 }
 function closeLocalSession(){
+ window.AtlasWindow?.reset();
  if(!privateSession)return;presentationEpoch++;pendingPresentation=null;pendingPresentationExport=null;cancelPlacement();$('dialog').close();const original=demoBefore||{dataset:'personal',composing:false,layers:['recorded','derived']};
  // Discard private source and all private layout/history state before returning
  // to the original persisted demo. No private content is ever serialized.
@@ -497,11 +498,11 @@ async function saveWorkspace(){
    if(consent.isConnected&&$('dialog').open)modal('未保存工作区','<p>'+E(error.message)+'</p>');
  }finally{presentationBusy=false}
 }
-async function previewWorkspaceOpen(text,epoch){
+async function previewWorkspaceOpen(text,epoch,onOpen){
  if(privateSession)throw Error('请先保存并清除本地会话，或在新的 Atlas 页面导入私人工作区');
  const plan=await AtlasWorkspace.parse(text,D);
  if(epoch!==presentationEpoch||privateSession||$('dialog').open)return;
- pendingWorkspace={epoch,plan};
+ pendingWorkspace={epoch,plan,onOpen};
  modal('打开私人工作区','<p>将载入 '+plan.imports.length+' 份完整快照、'+plan.count+' 个对象和 '+
    (plan.layouts.composition?.blocks.length||0)+' 个画布范围，'+(plan.layouts.composition?.notes?.length||0)+' 张便签。仅打开可信文件。文件校验无法证明来源。</p>'+
    '<ul>'+plan.imports.map(d=>'<li>'+E(d.version)+' · '+d.nodes.length+' 个对象</li>').join('')+'</ul>'+
@@ -529,7 +530,7 @@ function openWorkspace(){
      refresh();
    }
    map.resumeCamera(view.camera);persistCamera();
-   toast('工作区已打开 · 原文件未改动');
+   pending.onOpen?.();toast('工作区已打开 · 原文件未改动');
  }catch{
    closeLocalSession();toast('工作区无法显示，已返回演示');
  }
@@ -627,7 +628,7 @@ $('dialog').addEventListener('close',()=>{
  if($('dialog').open)return;
  pendingWorkspace=null;updateRequest=null;updatePreview=null;pendingPresentation=null;pendingPresentationExport=null;
  $('dialog-body').replaceChildren();
-});$('import-local').onclick=()=>$('local-file').click();$('local-file').onchange=e=>importLocal(e.target.files[0]);$('close-local').onclick=()=>modal('清除本地会话？','<p>本次导入的所有本地资料、混排布局和编辑历史都将从页面内存清除。不修改任何原文件。原来的合成演示布局保留。</p><button data-act="confirm-close-local">清除并返回演示</button>');
+});$('import-local').onclick=()=>$('local-file').click();$('local-file').onchange=e=>importLocal(e.target.files[0]);$('close-local').onclick=()=>modal('清除本地会话？','<p>本次导入的所有本地资料、混排布局和编辑历史都将从页面内存清除。'+(window.AtlasWindow?'已保存的 DSH 存档仍保留，可从“存档”重新打开。':'')+'不修改任何原文件。原来的合成演示布局保留。</p><button data-act="confirm-close-local">清除并返回演示</button>');
  $('undo-layout').onclick=()=>historyStep(false);$('redo-layout').onclick=()=>historyStep(true);$('cancel-placement').onclick=cancelPlacement;$('compose').onclick=toggleCompose;$('add-block').onclick=picker;$('select-mode').onclick=()=>setMultiMode(!multiMode);$('nav-toggle').onclick=()=>setNav(!nav);$('close-nav').onclick=()=>setNav(false);$('scope').onclick=()=>{if(S.local){leaveLocal();return}if(!S.focus){toast('先选择一个节点再看局部');return}enterLocal()};$('catalog-back').onclick=()=>{if(S.local){S.local=false;S.localRoot=null;S.focus=null;readingD=false;refresh()}else if(S.sourceId){openTopic(S.group)}else openTopic('')};$('expand').onclick=()=>{S.expanded=!S.expanded;renderMap()};$('layers').onclick=settings;$('fit').onclick=()=>{map.fit();persistCamera()};$('plus').onclick=()=>map.zoom(1.25);$('minus').onclick=()=>map.zoom(.8);$('close').onclick=closeDetail;$('back').onclick=()=>{const last=backstack.pop();if(last){S.focus=last;renderMap();renderDetail()}};$('pin-read').onclick=()=>{if(S.focus&&!tabs.includes(S.focus)){tabs.push(S.focus);renderTabs()}else toast('已保留在阅读标签')};$('dialog-close').onclick=()=>$('dialog').close();
 $('help').onclick=()=>modal('Atlas · 空间编排','<h3>写便签和文本</h3><p>点击底部的便签或文本，再双击自由画布空白处。按 Enter 可在中央新建。Esc 取消，Ctrl + Enter 保存。列表中可查阅和关联记录。关闭前另存私人工作区以保留文字。</p><h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；再次收起不移动任何节点。阅读全文按需浮出。拖节点固定，拖空白平移。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片不因为视窗大小而自动换位；若碰撞可主动局部整理或拖动。卡片就是节点展开的形态，拖动它即移动节点或所属图章；不独立漂移。</p><h3>空间图章</h3><p>Shift+点击多个节点，或打开多选；可先局部排布，再组成图章。拖动任一成员，所有成员同步平移。选中图章后可解除，解除不重新布局。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。' + (window.AtlasWindow?'切换聊天时，本窗口仍保留导入资料。用底部 Agent 核对请求，确认后才会发送本次预览。关闭、重载或停用前请保存方案。':'合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。') + '导入后可下载仅含布局的呈现方案。另存私人工作区会保存所有快照的完整正文和未展示字段。请妥善保管，重开时通过“导入”恢复。两者均不自动写盘。候选线索默认关闭。可在图谱设置重置当前布局。</p>');
 function query(input){S.query=input.value;const other=input===$('search')?$('quick-search'):$('search');other.value=S.query;renderSearch()}

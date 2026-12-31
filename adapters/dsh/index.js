@@ -1,5 +1,6 @@
 // One owner response completes exactly one waiting invocation. There is no
-// reusable grant, data lookup by record ID, or on-disk Atlas cache here.
+// reusable model grant or model-facing access to owner archives.
+import { archiveService } from './storage.js';
 import { randomUUID } from 'node:crypto';
 import { isAbsolute } from 'node:path';
 
@@ -39,13 +40,14 @@ async function readBody(req){
  const chunks=[];let size=0;
  for await(const chunk of req){
    size+=chunk.length;
-   if(size>65536)throw Error('too large');
+   if(size>(req.headers['x-atlas-archive']==='1'?18*1024*1024:65536))throw Error('too large');
    chunks.push(chunk);
  }
  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 export function apply(ctx){
  const pending=new Map();
+ const archives=archiveService(ctx);
  let available=false;
  function cancelAll(){
    available=false;
@@ -78,6 +80,10 @@ export function apply(ctx){
    let body;
    try{body=await readBody(req)}catch{return fail()}
    if(!available||!owner(peer)||req.aborted)return fail();
+   if(typeof body?.action==='string'&&body.action.startsWith('vault')){
+     const result=await archives.run(body,()=>available&&owner(peer)&&!req.aborted);
+     return owner(peer)?send(res,200,result):fail();
+   }
    if(exact(body,['action'])&&body.action==='list'){
      const requests=[...pending.values()].filter(p=>p.expires>Date.now())
        .map(({id,who,expires})=>({id,session:who.session,cwd:who.cwd,expires}));
@@ -107,5 +113,5 @@ export function apply(ctx){
      return ()=>{cancelAll();dispose()};
    });
  });
- ctx.effect(()=>cancelAll);
+ ctx.effect(()=>()=>{cancelAll();return archives.close()});
 }

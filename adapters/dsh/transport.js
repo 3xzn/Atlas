@@ -5,12 +5,12 @@ function atlasTransport() {
     if (port) { port.onmessage = null; port.close(); port = null; }
   }
   async function request(current,data) {
-    if(!Number.isSafeInteger(data.seq)||!['list','approve','deny'].includes(data.body?.action))return;
+    if(!Number.isSafeInteger(data.seq)||!['list','approve','deny','vaultList','vaultRead','vaultCreate','vaultSave','vaultDelete'].includes(data.body?.action))return;
     let result=null;
     try{
       const response=await fetch('/api/dsh-atlas/selection',{
         method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',
-        headers:{'Content-Type':'application/json','X-Atlas-View':'1'},
+        headers:{'Content-Type':'application/json','X-Atlas-View':'1','X-Atlas-Archive':data.body.action.startsWith('vault')?'1':'0'},
         signal:AbortSignal.timeout(10000),body:JSON.stringify(data.body)
       });
       if(response.ok)result=await response.json();
