@@ -22,7 +22,7 @@ function combinedView(){const vs=Object.values(D).map(d=>M.read(d,{through:d.max
 // History is for the composition's presentation state, not camera movement
 // or source records. One completed pointer gesture is one transaction.
 function historyString(snapshot=map.snapshot()){
- const {camera,...layout}=snapshot;return JSON.stringify({map:layout,blocks,cards:[...cards],blocked:[...blockedAuto],autoPreview});
+ const {camera,...layout}=snapshot;return JSON.stringify({map:layout,blocks,...(privateSession&&notes.length?{notes}:{}),cards:[...cards],blocked:[...blockedAuto],autoPreview});
 }
 function historyButtons(){
  for(const [id,stack] of [['undo-layout',historyPast],['redo-layout',historyFuture]]){const el=$(id);if(!el)continue;el.hidden=!composing;el.disabled=!stack.length;el.setAttribute('aria-disabled',!stack.length)}
@@ -48,7 +48,7 @@ function historyStep(redo=false){
  const c=map.camera();to.push(historyHead);historyReplay=true;
  try{
    cancelPlacement();S.focus=null;multi.clear();multiMode=false;readingD=false;traceFrom=null;backstack=[];tabs=[];$('drawer').hidden=true;
-   blocks=state.blocks;cards=new Set(state.cards);blockedAuto=new Set(state.blocked);autoPreview=!!state.autoPreview;
+   notes=privateSession?(state.notes||[]):[];blocks=state.blocks;cards=new Set(state.cards);blockedAuto=new Set(state.blocked);autoPreview=!!state.autoPreview;
    map.restore(state.map,{stable:true,storedCamera:c});map.setAuto(autoPreview);
    renderBlocks();renderMap();historyHead=historyString();
  }finally{historyReplay=false;historyButtons();historySave()}
@@ -56,11 +56,11 @@ function historyStep(redo=false){
 }
 function persistCamera(){window.AtlasWindow?.notify();if(!composing)return;if(privateSession){privateCamera=map.camera();return}try{localStorage.setItem('atlas-composer-camera-v2',JSON.stringify(map.camera()))}catch{}}
 function storedCamera(){if(privateSession)return privateCamera;try{return JSON.parse(localStorage.getItem('atlas-composer-camera-v2')||'null')}catch{return null}}
-function persist(){if(!V)return;const snapshot=map.snapshot(),target=layouts();target[layoutKey()]={map:snapshot,cards:[...cards],blocked:[...blockedAuto],autoPreview,...(composing?{blocks}: {})};
+function persist(){if(!V)return;const snapshot=map.snapshot(),target=layouts();target[layoutKey()]={map:snapshot,cards:[...cards],blocked:[...blockedAuto],autoPreview,...(composing?{blocks}: {}),...(composing&&privateSession&&notes.length?{notes}: {})};
  if(!privateSession){try{localStorage.setItem('atlas-composer-v1',JSON.stringify(savedLayouts));localStorage.setItem('atlas-composer-active',composing?'1':'0')}catch{}}
  if(composing&&target[layoutKey()].map.camera)persistCamera();historyRecord(snapshot);window.AtlasWindow?.notify(true)
 }
-function restoreLayout(){if(composing){historyHead=null;historyPast=[];historyFuture=[];if(privateSession)pendingHistory=privateHistory;else try{pendingHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'null')}catch{pendingHistory=null}}else historyButtons();let saved=layouts()[layoutKey()];map.restore(saved?.map,{stable:composing,storedCamera:composing?storedCamera():null});if(composing)blocks=Array.isArray(saved?.blocks)?saved.blocks.filter(b=>Array.isArray(b.ids)&&typeof b.name==="string"):[];cards=new Set(saved?.cards||[]);blockedAuto=new Set(saved?.blocked||[]);autoPreview=saved?.autoPreview===true;map.setAuto(autoPreview);multi.clear();multiMode=false;readingD=false;}
+function restoreLayout(){if(composing){historyHead=null;historyPast=[];historyFuture=[];if(privateSession)pendingHistory=privateHistory;else try{pendingHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'null')}catch{pendingHistory=null}}else historyButtons();let saved=layouts()[layoutKey()];notes=privateSession&&composing?saved?.notes||[]:[];map.restore(saved?.map,{stable:composing,storedCamera:composing?storedCamera():null});if(composing)blocks=Array.isArray(saved?.blocks)?saved.blocks.filter(b=>Array.isArray(b.ids)&&typeof b.name==="string"):[];cards=new Set(saved?.cards||[]);blockedAuto=new Set(saved?.blocked||[]);autoPreview=saved?.autoPreview===true;map.setAuto(autoPreview);multi.clear();multiMode=false;readingD=false;}
 let S={layout:'a',dataset:'personal',group:'',sourceId:null,focus:null,local:false,localRoot:null,expanded:false,layers:['recorded','derived'],depth:2,through:80,query:'',status:'',extras:[],page:0},V,allEdges,visible=[],nav=true,backstack=[],tabs=[],traceFrom=null,timer=null;
 const palette=['#e69a35','#4b72e5','#229b86','#8056db','#d34f84','#3c97b9','#778d42','#d27c46','#66738a','#ae8273'];
 const groups=()=>[...new Set(V.nodes.map(n=>n.topic))].sort((a,b)=>a.localeCompare(b,'zh'));
@@ -80,7 +80,7 @@ const result=n=>'<button class="result" data-open="'+E(n.id)+'"><small>'+E(kind(
 const relButton=(n,caption='')=>'<button class="rel" data-open="'+E(n.id)+'" style="--tone:'+color(n)+'"><small>'+E(caption||kind(n))+'</small>'+E(n.title)+'</button>';
 const rels=id=>allEdges.filter(e=>e.from===id||e.to===id);
 const status=n=>{const v=state(n),a=[];if(v.resolved)a.push('本人报告已解开');else if(n.status==='open')a.push('明确未决');if(v.historical)a.push('历史记录');if(v.review)a.push('依赖已变 · 需复核');if(v.unknown)a.push('依赖状态未知');if(n.kind==='question'&&!v.hasAccount)a.push('当前范围无已录解释');if(n.sourceStatus)a.push('导出状态：'+n.sourceStatus);if(n.sourceKind)a.push(n.sourceKind);return a};
-const map=atlasMap($('net'),(id,opt)=>id?choose(id,opt):clearSelection(),id=>{const n=V.byId.get(id);return n?kind(n)+' · '+n.title+'\n'+n.topic:''},ev=>{if(ev?.camera){persistCamera();return}if(ev?.cardMoved){const id=ev.cardMoved;cards.add(id);blockedAuto.delete(id);S.focus=id;renderMap()}persist();renderSelection()},()=>renderSelection());
+const map=atlasMap($('net'),(id,opt)=>id?choose(id,opt):clearSelection(),id=>{const n=V.byId.get(id);return n?kind(n)+' · '+n.title+'\n'+n.topic:''},ev=>{if(ev?.camera){persistCamera();return}if(ev?.cardMoved){const id=ev.cardMoved;cards.add(id);blockedAuto.delete(id);S.focus=id;renderMap()}persist();renderSelection()},()=>renderSelection(),positionNotes);
 function data(){V=composing?combinedView():M.read(current(),{through:S.through});topicColors=new Map(fullGroups().map((t,i)=>[t,palette[i%palette.length]]));if(S.localRoot&&!V.byId.has(S.localRoot)){S.local=false;S.localRoot=null}if(S.sourceId&&!V.byId.has(S.sourceId))S.sourceId=null;allEdges=V.edges.concat(M.derive(V),S.extras).filter(e=>S.layers.includes(e.layer)&&V.byId.has(e.from)&&V.byId.has(e.to));if(S.focus&&!V.byId.has(S.focus))S.focus=null;tabs=tabs.filter(id=>V.byId.has(id));}
 function setNav(show){nav=show;$('nav').hidden=!nav;$('nav-toggle').setAttribute('aria-pressed',nav)}
 function setMultiMode(on){multiMode=on;$('select-mode').setAttribute('aria-pressed',on);if(!on)multi.clear();else if(S.focus&&visible.includes(S.focus))multi.add(S.focus);map.setMulti(multi);renderSelection()}
@@ -173,6 +173,7 @@ function localGlobal(ns){
  return {nodes:[...ids].map(id=>V.byId.get(id)),edges,total:pool.length,omitted:pool.filter(n=>!ids.has(n.id)).length,hidden:onlyQuestions?ns.filter(n=>!ids.has(n.id)).length:0,onlyQuestions,partial:!!V.partial};
 }
 function renderMap(){
+ if(!composing)showNotes();
  if(directory()){renderDirectory();return}
  $('directory').hidden=true;document.querySelector('.zoom-group').hidden=false;$('hint').textContent='点击展开 · 拖动节点 · Shift 多选 · 滚轮缩放';$('net').style.visibility='visible';$('scope').hidden=$('expand').hidden=$('select-mode').hidden=false;$('catalog-back').hidden=S.dataset!=='catalog';$('minus').disabled=$('plus').disabled=$('fit').disabled=false;
  let nodes,edges,total,scopeLabel,localInfo;let ns=composing?[]:M.search(V,{topic:S.group,status:S.status});let subset=S.expanded?ns:ns.filter(contentObjects);
@@ -192,7 +193,7 @@ function renderMap(){
  const compactIds=new Set(composing?regionProjection().filter(r=>r.compact).flatMap(r=>r.members):[]);map.show(nodes.map(n=>{const st=state(n),statusParts=status(n);const statusMark=st.review?'!':st.historical?'↶':st.resolved?'✓':n.status==='open'&&n.kind!=='question'?'?':'';
  const preview={kind:kind(n),role:(privateSession?(imported(n)?(n.synthetic?'本地合成 · ':'本地 · '):'演示 · '):'')+roleName(n),title:n.title,text:n.text,status:statusParts[0]||n.entry,statusMark,statusClass:st.review?'review-mark':st.historical?'historical-mark':st.resolved?'resolved-mark':''};
  return {id:n.id,compact:compactIds.has(n.id),title:label(n),group:n.topic,objKind:n.kind,ground:['ground','use','material'].includes(n.kind),color:color(n),pending:n.kind==='question'&&!st.resolved&&['open','candidate'].includes(n.status),description:kind(n)+'：'+n.title,preview,noAuto:blockedAuto.has(n.id),card:cards.has(n.id)?preview:null}
- }),edges.map(e=>({from:e.from,to:e.to,kind:e.layer==='candidate'?'candidate_hint':e.role,name:e.projection?'线关系 · '+relName(e):relName(e),recordId:e.id,projection:!!e.projection,layer:e.layer,style:e.layer==='candidate'?'clue':e.layer==='derived'?'via':e.layer==='editorial'?'lineLink':e.role==='revision'?'lineLink':e.role==='evidence'?'source':e.role==='uses'?'use':'',description:M.LAYERS[e.layer]+' · '+(e.projection?'理解线投影 · ':'')+relName(e)+'\n'+e.note})),S.focus,{dense:composing?nodes.some(imported):!!current().localImport});map.setMulti(multi);renderSearch();renderSelection();persist();
+ }),edges.map(e=>({from:e.from,to:e.to,kind:e.layer==='candidate'?'candidate_hint':e.role,name:e.projection?'线关系 · '+relName(e):relName(e),recordId:e.id,projection:!!e.projection,layer:e.layer,style:e.layer==='candidate'?'clue':e.layer==='derived'?'via':e.layer==='editorial'?'lineLink':e.role==='revision'?'lineLink':e.role==='evidence'?'source':e.role==='uses'?'use':'',description:M.LAYERS[e.layer]+' · '+(e.projection?'理解线投影 · ':'')+relName(e)+'\n'+e.note})),S.focus,{dense:composing?nodes.some(imported):!!current().localImport});map.setMulti(multi);renderSearch();renderSelection();showNotes();persist();
 }
 function choose(id,opt={}){
  if(!V.byId.has(id))return;
@@ -251,7 +252,12 @@ function addBlock(ids,name,manual=false){
  return true
 }
 function toggleBlockSize(id){const block=blocks.find(b=>b.id===id),region=regionProjection().find(r=>r.id===id);if(!block||!region?.members.length)return;const factor=block.compact?1/.38:.38;if(!map.scaleRegion(region.members,factor)){toast('该范围包含固定图章。解除图章后才能压缩，避免破坏相对位置。');return}block.compact=!block.compact;renderBlocks();renderMap();persist();}
-function removeBlock(id){cancelPlacement();blocks=blocks.filter(b=>b.id!==id);map.pruneStamps(included());if(!included().has(S.focus)){S.focus=null;readingD=false;closeDetail()}multi.clear();renderBlocks();renderMap();persist();toast('范围已移除，资料记录未修改')}
+function pruneComposition(){
+ const remain=included();map.pruneStamps(remain);
+ const removed=new Set(notes.map(n=>n.anchor).filter(id=>id&&!remain.has(id)));
+ AtlasNotes.detach(notes,removed,new Map(map.snapshot().locations));
+}
+function removeBlock(id){cancelPlacement();blocks=blocks.filter(b=>b.id!==id);pruneComposition();if(!included().has(S.focus)){S.focus=null;readingD=false;closeDetail()}multi.clear();renderBlocks();renderMap();persist();toast('范围已移除，资料记录未修改')}
 function pickScope(){const key=$('picker-source').value,t=$('picker-domain').value;return V.nodes.filter(n=>(key==='all'||origins.get(n.id)===key)&&(!t||n.topic===t))}
 function pickDomains(){const key=$('picker-source').value;const topics=[...new Set(V.nodes.filter(n=>key==='all'||origins.get(n.id)===key).map(n=>n.topic))].sort((a,b)=>a.localeCompare(b,'zh'));$('picker-domain').innerHTML='<option value="">全部领域</option>'+topics.map(t=>'<option value="'+E(t)+'">'+E(t)+'</option>').join('');}
 function pickResults(){const ids=new Set(M.search(V,{query:$('picker-query').value}).map(n=>n.id));return pickScope().filter(n=>ids.has(n.id))}
@@ -371,7 +377,7 @@ async function previewUpdate(file){
      report('同编号但身份不符，不继承位置',plan.conflicts)+report('缺失',plan.removed)+
      report('新增',plan.added)+report('匹配项中字段有变化',plan.edited)+
      '<p>关系结构'+(plan.relationsChanged?'有变化':'一致')+'。移除 '+losses.positions+
-     ' 个位置，解除 '+losses.stamps+' 个图章，移除 '+losses.ranges+' 个空范围。</p>'+
+     ' 个位置，解除 '+losses.stamps+' 个图章，移除 '+losses.ranges+' 个空范围。失去锚点的便签 '+losses.notes+' 张，仍保留文字。</p>'+
      '<p>请核实文件来自同一资料库。确认后保留匹配位置与自定义名称，新增对象不加入旧选编。清空搜索、局部视图与编辑历史，不能撤销。原文件不变。</p>'+
      '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="apply-update">确认更新</button></div>');
  }catch(error){
@@ -415,7 +421,7 @@ async function importLocal(file){
    if(file.size>AtlasWorkspace.MAX_BYTES)throw Error('只接受 8 MiB 以内快照或 24 MiB 以内工作区');
    const epoch=presentationEpoch,key='local-'+(++localCounter),name=file.name.replace(/\.json$/i,'').slice(0,80),text=await file.text();
    if(epoch!==presentationEpoch)return;
-   if(/"atlas-workspace\//.test(text)&&JSON.parse(text.replace(/^\uFEFF/,'')).schema===AtlasWorkspace.SCHEMA){
+   if(/"atlas-workspace\//.test(text)&&AtlasWorkspace.accepts(JSON.parse(text.replace(/^\uFEFF/,'')).schema)){
      await previewWorkspaceOpen(text,epoch);return;
    }
    const d=AtlasWorkspace.source(text,key,name);
@@ -459,7 +465,7 @@ async function preparePresentationSave(){
   const file=await AtlasPresentation.create({...D},structuredClone(privateLayouts),activePresentation(),structuredClone(privateCamera));
   if(!privateSession||epoch!==presentationEpoch)return;
   pendingPresentationExport=file;
-  modal('保存呈现方案','<p><b>下载布局 JSON</b> 只含记录键、结构校验指纹、坐标、固定与图章成员、画布范围、密度、展开及偏好。不会包含疑问正文、原话、解释、根据全文、源文件名或撤销历史。</p><p>为避免把原文意外带出，自定义图章/范围名称也不保存；恢复时使用编号。记录键与布局仍可能反映私人研究，请自行保管。重开 Atlas 后先导入原快照，再恢复方案。</p><p>本方案 '+file.sources.length+' 个资料源、'+file.workspaces.length+' 个工作区；经典图谱视野重新适应，自由画布镜头保留。</p><p>若需一次恢复资料和布局，可另存含所有快照原文的私人工作区。</p><div class="actions"><button data-act="download-presentation">下载布局 JSON</button><button data-act="preview-workspace">另存私人工作区（含全文）…</button></div>');
+  modal('保存呈现方案','<p><b>下载布局 JSON</b> 只含记录键、结构校验指纹、坐标、固定与图章成员、画布范围、密度、展开及偏好。不会包含疑问正文、原话、解释、根据全文、源文件名、便签或撤销历史。</p><p>为避免把原文意外带出，自定义图章/范围名称也不保存；恢复时使用编号。记录键与布局仍可能反映私人研究，请自行保管。重开 Atlas 后先导入原快照，再恢复方案。</p><p>本方案 '+file.sources.length+' 个资料源、'+file.workspaces.length+' 个工作区；经典图谱视野重新适应，自由画布镜头保留。</p><p>若需恢复便签、资料和布局，请另存含所有快照原文及便签修订的私人工作区。</p><div class="actions"><button data-act="download-presentation">下载布局 JSON</button><button data-act="preview-workspace">另存私人工作区（含全文）…</button></div>');
  }catch(e){if(privateSession&&epoch===presentationEpoch)toast('未保存：'+String(e.message||'方案编码错误').slice(0,130))}
  finally{presentationBusy=false}
 }
@@ -469,7 +475,7 @@ function previewWorkspaceSave(){
  pendingPresentationExport=null;
  const rows=Object.values(D).filter(d=>d.localImport).map(d=>
    '<li>'+E(d.title)+' · '+d.nodes.length+' 个对象</li>').join('');
- modal('另存私人工作区','<p><b>此文件是明文，包含下列所有快照的完整 JSON。</b> 即使是未展示、未选中、隐藏的字段也会一起保存。请先核对来源，勿上传或公开分享。</p><ul>'+rows+'</ul>'+
+ modal('另存私人工作区','<p><b>此文件是明文，包含下列所有快照的完整 JSON。</b> 即使是未展示、未选中、隐藏的字段也会一起保存。含所有便签及文字修订历史。请先核对来源，勿上传或公开分享。</p><ul>'+rows+'</ul>'+
   '<p>同时保留布局、图章与范围名称、画布选中项和镜头。不会打包撤销历史或搜索词。重开后用“导入”选择此文件。</p>'+
   '<label><input type="checkbox" id="workspace-consent"> 我确认保存上述完整资料到本机</label>'+
   '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="download-workspace" disabled>下载私人工作区</button></div>');
@@ -496,7 +502,7 @@ async function previewWorkspaceOpen(text,epoch){
  if(epoch!==presentationEpoch||privateSession||$('dialog').open)return;
  pendingWorkspace={epoch,plan};
  modal('打开私人工作区','<p>将载入 '+plan.imports.length+' 份完整快照、'+plan.count+' 个对象和 '+
-   (plan.layouts.composition?.blocks.length||0)+' 个画布范围。仅打开可信文件。文件校验无法证明来源。</p>'+
+   (plan.layouts.composition?.blocks.length||0)+' 个画布范围，'+(plan.layouts.composition?.notes?.length||0)+' 张便签。仅打开可信文件。文件校验无法证明来源。</p>'+
    '<ul>'+plan.imports.map(d=>'<li>'+E(d.version)+' · '+d.nodes.length+' 个对象</li>').join('')+'</ul>'+
    '<p>原记录保持只读。'+(window.AtlasWindow?'资料在本窗口跨聊天保留，换人前请清除。':'资料仅保留在当前页面内存中。')+'</p>'+
    '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="apply-workspace">确认打开</button></div>');
@@ -562,6 +568,12 @@ function applyPresentation(){
  // rollback until rendering completes; nothing touches the demonstration store.
  const backup={layouts:privateLayouts,camera:privateCamera,history:privateHistory,active:activePresentation()};
  try{
+  if(plan.layouts.composition&&privateLayouts.composition?.notes?.length){
+    const old=privateLayouts.composition,next=plan.layouts.composition;
+    next.notes=structuredClone(old.notes);
+    const ids=new Set(next.blocks.flatMap(b=>b.ids));
+    AtlasNotes.detach(next.notes,new Set(next.notes.map(n=>n.anchor).filter(id=>id&&!ids.has(id))),new Map(old.map.locations));
+  }
   privateLayouts={...privateLayouts,...plan.layouts};
   if(Object.hasOwn(plan.layouts,'composition'))privateCamera=plan.layouts.composition.map.camera;
   privateHistory=null;historyHead=null;historyPast=[];historyFuture=[];pendingHistory=null;
@@ -586,7 +598,7 @@ function act(a){let n=selected();switch(a){
  case 'send-selection':sendToCanvas([...multi],'选编 · '+(S.group||sourceNames[S.dataset]));break;
  case 'send-view':sendToCanvas(visible,S.local?'附近 · '+V.byId.get(S.localRoot).title:S.group||sourceNames[S.dataset]);break;
  case 'add-to-canvas':if(n){const id=n.id,title=n.title;toggleCompose();addBlock([id],title)}break;
- case 'remove-selected':{const ids=new Set(multi.size?[...multi]:n?[n.id]:[]);blocks=blocks.map(b=>({...b,ids:b.ids.filter(id=>!ids.has(id))})) .filter(b=>b.ids.length);map.pruneStamps(included());clearSelection();renderBlocks();renderMap();persist();break}
+ case 'remove-selected':{const ids=new Set(multi.size?[...multi]:n?[n.id]:[]);blocks=blocks.map(b=>({...b,ids:b.ids.filter(id=>!ids.has(id))})) .filter(b=>b.ids.length);pruneComposition();clearSelection();renderBlocks();renderMap();persist();break}
  case 'picker':picker();break;
  case 'pick-check':for(const x of pickResults())pickerChosen.add(x.id);pickRender();break;
  case 'pick-clear':pickerChosen.clear();pickRender();break;

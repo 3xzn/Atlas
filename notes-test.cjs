@@ -1,0 +1,101 @@
+const {launch,htmlURL}=require('./test-browser.cjs');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const dsh=require('./test-data/dsh-v7-scale-graph-data.json');
+const {createHash}=require('node:crypto');
+async function test(browser){
+ const page=await browser.newPage({viewport:{width:1366,height:820}});
+ page.setDefaultTimeout(6000);
+ const errors=[],requests=[];
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+ page.on('request',r=>{if(!r.url().startsWith('file:'))requests.push(r.url())});
+ await page.goto(htmlURL());
+ const el=s=>page.locator(s),click=s=>el(s).click(),act=a=>click('[data-act="'+a+'"]');
+ const file=data=>({name:'notes-test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+ const load=data=>el('#local-file').setInputFiles(file(data));
+ const snapshot=()=>page.evaluate(()=>structuredClone(notes));
+ const note1='核对引文 <img src="x"> & 测试';
+ const note2='我的解释尚未完成';
+ const body=async text=>{await el('#note-text').fill(text);await click('#save-note')};
+ async function drag(locator,dx,dy){
+   const b=await locator.boundingBox();
+   const x=b.x+b.width/2,y=b.y+b.height/2;
+   await page.mouse.move(x,y);await page.mouse.down();
+   await page.mouse.move(x+dx,y+dy,{steps:10});await page.mouse.up();
+ }
+ const dl=async privateFile=>{
+   await click('#save-presentation');
+   if(privateFile){await act('preview-workspace');await el('#workspace-consent').check()}
+   const download=page.waitForEvent('download');
+   await act(privateFile?'download-workspace':'download-presentation');
+   return fs.readFileSync(await (await download).path(),'utf8');
+ };
+ await load(dsh);await act('dismiss-local');await click('#compose');
+ await click('#notes');await click('#new-note');await body(note1);
+ const first=el('.atlas-note').first();
+ assert.equal(await first.locator('span').textContent(),note1);
+ assert.equal(await first.locator('img').count(),0);
+ const initial=await snapshot();
+ await drag(first,67,31);const moved=await snapshot();
+ assert.notEqual(initial[0].x,moved[0].x);
+ await click('#undo-layout');assert.deepEqual(await snapshot(),initial);
+ await click('#redo-layout');assert.deepEqual(await snapshot(),moved);
+ await first.click();await body(note2);
+ assert.equal((await snapshot())[0].revisions.length,2);
+ await first.click();await click('#delete-note');
+ assert.equal(await first.count(),0);
+ await click('#undo-layout');
+ assert.equal((await snapshot())[0].revisions.length,2);
+ assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('核对引文')),false);
+ console.log('PASS 空白便签、纯文本、移动、修订、移除、撤销与重做，不写浏览器存储');
+ await click('#add-block');
+ for(const q of dsh.questions.slice(0,4))await el('[data-pick-id$="::'+q.id+'"]').check();
+ await click('#pick-add');await click('#fit');
+ const node=el('.node[data-id$="::'+dsh.questions[0].id+'"]');
+ await node.press('Enter');await click('#notes');await click('#anchor-note');await body('请复核选据');
+ const anchor=el('.atlas-note').last();
+ assert.equal(await el('#note-links line').count(),1);
+ const old=await anchor.boundingBox();
+ await drag(node,43,29);
+ const pos=await anchor.boundingBox();
+ assert.ok(Math.abs(pos.x-old.x-43)<2&&Math.abs(pos.y-old.y-29)<2,JSON.stringify({old,pos}));
+ assert.ok((await snapshot())[1].anchor.endsWith(dsh.questions[0].id));
+ await click('.block-remove');assert.ok((await snapshot())[1].lost);
+ await click('#undo-layout');assert.ok((await snapshot())[1].anchor);
+ console.log('PASS 关联便签跟随节点，移除范围后保留文字并标明失去锚点，撤销可恢复');
+ const layout=await dl(false);assert.ok(!layout.includes('核对引文')&&!layout.includes('请复核选据'));
+ const current=await snapshot(),saved=JSON.parse(await dl(true));
+ assert.equal(saved.schema,'atlas-workspace/2');
+ await page.reload();
+ const fake=structuredClone(saved);delete fake.checksum;
+ fake.notes[0].revisions[0].by='agent';
+ fake.checksum=createHash('sha256').update(JSON.stringify(fake)).digest('hex');
+ await load(fake);await el('#toast').filter({hasText:'便签内容'}).waitFor();
+ assert.deepEqual(await snapshot(),[]);
+ await load(saved);await act('apply-workspace');assert.deepEqual(await snapshot(),current);
+ console.log('PASS 普通布局不含便签，工作区保留锚点和修订，拒绝伪造 Agent 署名');
+ const next=structuredClone(dsh),removed=next.questions.shift();
+ for(const key of ['relations','hints'])next[key]=next[key].filter(e=>e.from!==removed.id&&e.to!==removed.id);
+ await click('#layers');const chooser=page.waitForEvent('filechooser');await act('update-file');
+ await (await chooser).setFiles(file(next));
+ await el('#dialog-body').filter({hasText:'失去锚点的便签 1 张'}).waitFor();
+ await act('apply-update');
+ const updated=await snapshot();
+ assert.equal(updated[1].anchor,null);assert.ok(updated[1].lost.endsWith(removed.id));
+ assert.equal(updated[1].revisions[0].text,'请复核选据');
+ const again=JSON.parse(await dl(true));
+ for(const width of [375,412]){
+   await page.setViewportSize({width,height:740});
+   await page.evaluate(()=>setNav(false));
+   assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth&&$('layers').getBoundingClientRect().right<=innerWidth));
+ }
+ await page.setViewportSize({width:1366,height:820});
+ assert.equal(JSON.parse(again.sources[0].raw).questions.length,29);
+ await click('#close-local');await act('confirm-close-local');
+ assert.deepEqual(await snapshot(),[]);assert.equal(await el('.atlas-note').count(),0);
+ assert.equal(await page.evaluate(()=>document.body.textContent.includes('请复核选据')||JSON.stringify(localStorage).includes('请复核选据')),false);
+ assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+ console.log('PASS 刷新来源时预览失效锚点，保留文本，更新后再存，清除后无残留');
+}
+launch().then(async browser=>{try{await test(browser)}finally{await browser.close()}})
+ .catch(e=>{console.error(String(e.stack).slice(0,1000));process.exitCode=1});

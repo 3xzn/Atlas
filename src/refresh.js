@@ -4,10 +4,11 @@
 'use strict';
 function trimLayout(layouts, invalid) {
  const result = structuredClone(layouts);
- const losses = {ranges:0, stamps:0, positions:0};
+ const losses = {ranges:0, stamps:0, positions:0, notes:0};
  const keep = id => !invalid.has(id);
  for (const workspace of Object.values(result)) {
    const map = workspace.map;
+   if(workspace.notes)losses.notes+=AtlasNotes.detach(workspace.notes,invalid,new Map(map.locations));
    for (const item of ['locations','pins','cardOffsets']) {
      const old = map[item] || [];
      map[item] = old.filter(([id]) => keep(id));

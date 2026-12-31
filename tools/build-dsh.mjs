@@ -19,7 +19,7 @@ fs.mkdirSync(path.join(out,'locale'),{recursive:true});
 for(const file of ['package.json','README.md','index.js','cordis.patch.yml','icon.svg','locale/zh.json','locale/en.json']){
   fs.copyFileSync(path.join(adapter,file),path.join(out,file));
 }
-fs.copyFileSync(path.join(root,'LICENSE'),path.join(out,'LICENSE'));
+fs.writeFileSync(path.join(out,'LICENSE'),read(path.join(root,'LICENSE')).replaceAll('\r\n','\n'));
 fs.copyFileSync(path.join(root,'vendor/core-v06/LICENSE'),path.join(out,'CORE-LICENSE'));
 fs.writeFileSync(target,client);
 console.log(manifest.name,manifest.version,out);

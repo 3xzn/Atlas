@@ -1,5 +1,5 @@
 // Offline SVG renderer. The layout only uses the current projection of the snapshot.
-function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{}) {
+function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},positionExtras=()=>{}) {
   const tip=document.getElementById('tip')
   function svg(parent,tag,attributes={},text){
     const e=document.createElementNS('http://www.w3.org/2000/svg',tag)
@@ -537,6 +537,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{}) {
   }
   function activateLandmark(key){const spec=landmarkTargets.get(key);if(!spec)return;if(spec.node){const f=currentSemanticFocus();if(f?.rid===spec.f.r.id){semanticPinned=f;semanticHover=semanticKeyboard=null}choose(spec.node,{action:'read'});return}if(spec.members?.length){fit(spec.members);changed({camera:true})}}
   function draw(){
+    positionExtras();
     drawRegions();for(const p of nodes)p.el.setAttribute('transform','translate('+p.x+' '+p.y+')');drawStamps()
     for(const {a,b,el,bend} of edges){
       const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1
@@ -790,6 +791,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{}) {
   }
   new ResizeObserver(()=>{const [w,h]=size();if(stableCamera&&viewReady){if(lastViewport){x+=(w-lastViewport[0])/2;y+=(h-lastViewport[1])/2}move();changed({camera:true})}else if(nodes.length){if(manual)move();else fit()}}).observe(root)
   return {show,fit,zoom,trace,camera,
+    point(id){const p=byId.get(id);return p&&{x:p.x,y:p.y}},
     resumeCamera(c){if(applyCamera(c))move()},
     relabel(){if(densityMode)annotate()},
     beginPlacement(plan,commit){cancelPlacement();placement={plan,commit,point:null};root.classList.add('placing');drawRegions();drawSemantic();drawPlacement()},

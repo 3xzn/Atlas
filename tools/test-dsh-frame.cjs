@@ -75,6 +75,10 @@ async function test(browser) {
  await act('download-presentation');
  assert.equal(await (await dl).failure(),null);
  console.log('PASS 跨面板撤销、重做与方案下载');
+ await click('#notes');await click('#new-note');
+ await frame.locator('#note-text').fill('复查演示图');
+ await click('#save-note');await mount();
+ assert.equal(await frame.locator('.atlas-note span').textContent(),'复查演示图');
  await click('#save-presentation');await act('preview-workspace');
  await frame.locator('#workspace-consent').check();
  const documentDownload=page.waitForEvent('download');
@@ -86,6 +90,7 @@ async function test(browser) {
  await offline.locator('#local-file').setInputFiles(privateFile);
  await offline.locator('[data-act=apply-workspace]').click();
  assert.equal(await offline.locator('.node').count(),30);
+ assert.equal(await offline.locator('.atlas-note span').textContent(),'复查演示图');
  assert.deepEqual(await offline.evaluate(()=>map.camera()),(await state()).camera);
  await offline.locator('#save-presentation').click();
  await offline.locator('[data-act=preview-workspace]').click();
@@ -97,6 +102,7 @@ async function test(browser) {
  await frame.locator('#local-file').setInputFiles(fromOffline);
  await act('apply-workspace');
  assert.equal((await state()).count,30);
+ assert.equal(await frame.locator('.atlas-note span').textContent(),'复查演示图');
  await offline.close();
  console.log('PASS 嵌入页与离线版双向保存并恢复私人工作区');
  await click('#close-local');await act('confirm-close-local');

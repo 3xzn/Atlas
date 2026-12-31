@@ -1,0 +1,25 @@
+/* Notes remain readable at normal zoom and collapse into small markers at distance. */
+#note-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.atlas-note{position:absolute;left:0;top:0;width:184px;max-width:70%;padding:10px 13px 13px;
+ border:1px solid #d7be7a;border-left:4px solid #c99430;background:#fff5ce;color:#463b25;
+ border-radius:4px 10px 10px 4px;box-shadow:0 3px 10px #40301917;line-height:1.55;
+ text-align:left;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;overflow-wrap:anywhere}
+.atlas-note:active{cursor:grabbing}
+.atlas-note small,.note-row small{display:block;font-size:11px;opacity:.75;margin-bottom:4px}
+.atlas-note span{font-size:13px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.dark .atlas-note{background:#443a26;color:#ffedbd;border-color:#9e7c43}
+#note-layer.tiny .atlas-note{width:22px;height:22px;border-radius:5px;padding:0}
+#note-layer.tiny .atlas-note>*{display:none}
+#note-layer.tiny .atlas-note:after{content:'';display:block;width:9px;margin:auto;height:4px;border-block:1px solid currentColor;opacity:.75}
+#dialog-body .note-row{display:block;width:100%;padding:10px;text-align:left;margin-top:6px;overflow-wrap:anywhere}
+#dialog-body #note-text{width:100%;display:block;resize:vertical;min-height:115px;font:inherit;line-height:1.65;color:var(--ink);background:var(--bg);border:1px solid var(--border);padding:10px;border-radius:8px}
+.note-revision{white-space:pre-wrap;overflow-wrap:anywhere}
+#note-error:empty{display:none}
+#plot:has(#placement-banner:not([hidden])) #note-layer{visibility:hidden}
+
+#note-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;stroke:#bb8728;stroke-dasharray:3 4;stroke-width:1.5}
+.atlas-note small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atlas-note{white-space:normal}
+#plot:has(#placement-banner:not([hidden])) #note-links{visibility:hidden}
+@media(max-width:550px){body.private-session #sample-label{display:none}.top-right{gap:4px}}
+@media(max-width:390px){body.private-session .brand b{display:none}body.private-session #canvas-tools{gap:2px}body.private-session #canvas-tools button{padding-inline:4px}}
