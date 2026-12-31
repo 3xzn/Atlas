@@ -126,7 +126,12 @@ function read(data,{through=MAX_SEQ,allowed=null}={}){
  const byId=new Map(nodes.map(n=>[n.id,n])); const state=new Map();
  // Deliberately a small demonstration projection, not the full Core specification.
  const active=new Set(Object.values(heads).filter(e=>e.value!=='clear').map(e=>e.id));
- for(const n of nodes)state.set(n.id,{historical:old.has(n.id),unknown:!!n.dependencyOmitted,review:!!n.dependsJudgment&&!active.has(n.dependsJudgment),resolved:edges.some(e=>e.role==='settles'&&e.to===n.id&&byId.get(e.from)?.role==='owner'),hasAccount:edges.some(e=>e.role==='responds'&&e.to===n.id)});
+ const settled=new Set(),answered=new Set();
+ for(const e of edges){
+   if(e.role==='settles'&&byId.get(e.from)?.role==='owner')settled.add(e.to);
+   if(e.role==='responds')answered.add(e.to);
+ }
+ for(const n of nodes)state.set(n.id,{historical:old.has(n.id),unknown:!!n.dependencyOmitted,review:!!n.dependsJudgment&&!active.has(n.dependsJudgment),resolved:settled.has(n.id),hasAccount:answered.has(n.id)});
  let changed=true;
  for(let pass=0;changed&&pass<nodes.length;pass++){
   changed=false;for(const e of edges)if(e.role==='dependsOn'&&(state.get(e.to)?.historical||state.get(e.to)?.review)&&!state.get(e.from).review){state.get(e.from).review=true;changed=true}
@@ -137,7 +142,7 @@ function search(view,params={}){
  const {query='',kind='',topic='',status=''}=params;
  const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
  return view.nodes.filter(n=>{
-  const s=view.state.get(n.id), words=[n.id,n.title,n.text,n.kind,n.topic,n.author,n.entry,n.source?.title,n.source?.edition,n.source?.loc,n.recordId,n.source?.excerpt,n.tags?.join(' '),n.fields?.map(f=>f.value).join(' ')].filter(Boolean).join(' ').toLowerCase();
+  const s=view.state.get(n.id), words=terms.length&&[n.id,n.title,n.text,n.kind,n.topic,n.author,n.entry,n.source?.title,n.source?.edition,n.source?.loc,n.recordId,n.source?.excerpt,n.tags?.join(' '),n.fields?.map(f=>f.value).join(' ')].filter(Boolean).join(' ').toLowerCase();
   return (!kind||n.kind===kind) && (!topic||n.topic===topic) && (!status||(status==='open'&&(n.status==='open'&&!s.resolved))||(status==='review'&&s.review)||(status==='resolved'&&s.resolved)||(status==='historical'&&s.historical)||(status==='missing'&&n.kind==='question'&&!s.hasAccount)) && terms.every(t=>words.includes(t));
  });
 }

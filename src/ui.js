@@ -172,7 +172,8 @@ function localGlobal(ns){
  const edges=visibleEdges(ids);
  return {nodes:[...ids].map(id=>V.byId.get(id)),edges,total:pool.length,omitted:pool.filter(n=>!ids.has(n.id)).length,hidden:onlyQuestions?ns.filter(n=>!ids.has(n.id)).length:0,onlyQuestions,partial:!!V.partial};
 }
-function renderMap(){
+function renderMap(){return map.batch(paintMap)}
+function paintMap(){
  if(!composing)showNotes();
  if(directory()){renderDirectory();return}
  $('directory').hidden=true;document.querySelector('.zoom-group').hidden=false;$('hint').textContent='点击展开 · 拖动节点 · Shift 多选 · 滚轮缩放';$('net').style.visibility='visible';$('scope').hidden=$('expand').hidden=$('select-mode').hidden=false;$('catalog-back').hidden=S.dataset!=='catalog';$('minus').disabled=$('plus').disabled=$('fit').disabled=false;
@@ -231,7 +232,7 @@ function sendToCanvas(ids,label){
 function toggleCompose(){
  cancelPlacement();persist();composing=!composing;document.body.classList.toggle('composing',composing);$('compose').setAttribute('aria-pressed',composing);$('compose').textContent=composing?'返回浏览':'自由画布';$('add-block').hidden=!composing;
  S.focus=null;S.query='';S.extras=[];traceFrom=null;backstack=[];tabs=[];readingD=false;$('search').value=$('quick-search').value='';
- data();restoreLayout();refresh();
+ restoreLayout();refresh();
  if(composing&&blocks.length===0)toast('添加记录，或从下方选择便签和文本');
 }
 function cancelPlacement(){if(createTool!=='select')selectTool('select');map.cancelPlacement();$('placement-banner').hidden=true}
@@ -331,7 +332,7 @@ function renderDetail(){const n=selected();if(!readingD){$('drawer').hidden=true
  if(traceFrom&&traceFrom!==n.id){const p=M.path(V,traceFrom,n.id,{layers:S.layers,extra:M.derive(V).concat(S.extras)});$('details').insertAdjacentHTML('afterbegin','<div class="source">'+(p?E(p.nodes.map(x=>V.byId.get(x).title).join(' → ')):'当前关系层中没有路径')+'<br><button class="inline-action" data-act="cancel-trace">清除路径</button></div>');map.trace(traceFrom,n.id)}
  map.relabel();
 }
-function refresh(){data();renderNav();renderDetail();renderMap()}
+function refresh(){map.batch(()=>{data();renderNav();renderDetail();renderMap()})}
 function modal(title,html){$('dialog-title').textContent=title;$('dialog-body').innerHTML=html;if(!$('dialog').open)$('dialog').showModal()}
 let updateRequest=null,updatePreview=null;
 function refreshControls() {
@@ -430,7 +431,7 @@ async function importLocal(file){
    cancelPlacement();persist();
    if(!privateSession){demoBefore={dataset:S.dataset,composing,layers:[...S.layers],depth:S.depth,expanded:S.expanded};privateSession=true;privateLayouts={};privateHistory=null;privateCamera=null}
    D[key]=d;sourceNames[key]=d.title;for(const n of d.nodes)origins.set(n.id,key);
-   $('toast').hidden=true;setComposition(false);resetScope(key);S.layers=['recorded','derived'];data();restoreLayout();refresh();
+   $('toast').hidden=true;setComposition(false);resetScope(key);S.layers=['recorded','derived'];restoreLayout();refresh();
    if(!$('dialog').open){modal('本地快照已导入','<p>'+E(d.description)+'</p><p>'+d.nodes.length+' 个对象 · '+d.edges.length+' 条显式记录/候选/编注关系（分层显示）</p><p><b>'+(window.AtlasWindow?'切换聊天或面板后，资料仍在本窗口。换人使用前请清除。':'只在本页内存。')+'</b> 私人文本、编号、文件名、布局和撤销历史均不保存到浏览器存储。刷新或清除后可重新导入。'+(window.AtlasWindow?'仅在你确认后将预览内容交给请求会话，不写回问学。':'无联网、不上传、不写回。')+'</p><div class="actions"><button data-act="dismiss-local">查看图谱</button></div>')}
  }catch(error){toast('未导入：'+String(error.message||'格式错误').slice(0,130))}
  finally{importing=false;$('local-file').value=''}
@@ -453,7 +454,7 @@ function closeLocalSession(){
  map.restore(null);
  clearLocalPanels();
  $('toast').hidden=true;S.depth=original.depth??2;
- setComposition(original.composing);resetScope(original.dataset);S.layers=original.layers;S.expanded=!!original.expanded;data();restoreLayout();refresh();toast('已清除本地会话，原文件未改动');
+ setComposition(original.composing);resetScope(original.dataset);S.layers=original.layers;S.expanded=!!original.expanded;restoreLayout();refresh();toast('已清除本地会话，原文件未改动');
 }
 // Explicit portable layout asset. All normal persist() calls while private
 // remain memory-only; these commands are the only file download/load path.
@@ -560,7 +561,7 @@ async function preparePresentationRestore(file){
 }
 function restorePresentationWorkspace(a){
  setComposition(a.composing);resetScope(a.dataset);S.layers=[...a.layers];S.expanded=a.expanded;S.depth=a.depth;
- data();restoreLayout();refresh()
+ restoreLayout();refresh()
 }
 function applyPresentation(){
  const pending=pendingPresentation;pendingPresentation=null;if(!pending||!privateSession)return;
@@ -641,4 +642,10 @@ document.addEventListener('change',e=>{if(e.target.id==='picker-source'){pickDom
 document.addEventListener('input',e=>{if(e.target.id==='picker-query')pickRender();if(e.target.id==='through')$('range-out').value=e.target.value});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open){if(!$('placement-banner').hidden){cancelPlacement();return}if(!$('float-search').hidden){$('float-search').hidden=true;return}if(!$('drawer').hidden){closeDetail();return}if(composing&&map.clearSemanticFocus())return;if(multi.size||multiMode){setMultiMode(false);return}if(S.focus){clearSelection();return}if(nav)setNav(false)}if(e.target.matches('input,textarea,select,[contenteditable=true]')||$('dialog').open)return;if(composing&&(e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();historyStep(e.key.toLowerCase()==='y'||e.shiftKey);return}if(e.key==='/'){e.preventDefault();if(S.layout==='a'){setNav(true);$('search').focus()}else{$('float-search').hidden=false;$('quick-search').focus()}}if(e.key==='0'){map.fit();persistCamera()}});
 for(const input of [$('search'),$('quick-search')])input.addEventListener('keydown',e=>{if(e.key==='Enter'){let match=M.search(V,{query:S.query})[0];if(match)open(match.id)}});
-try{composing=localStorage.getItem('atlas-composer-active')==='1'}catch{}document.body.classList.toggle('composing',composing);$('compose').setAttribute('aria-pressed',composing);$('compose').textContent=composing?'返回浏览':'自由画布';$('add-block').hidden=!composing;data();restoreLayout();setNav(innerWidth>800);renderNav();renderMap();
+function startAtlas(){
+ let active=false;
+ try{active=localStorage.getItem('atlas-composer-active')==='1'}catch{}
+ setComposition(active);setNav(innerWidth>800);data();restoreLayout();renderNav();renderMap();
+}
+// In the DSH build the host decides between an initial view and a saved one.
+if(/*ATLAS_STANDALONE*/true)startAtlas();

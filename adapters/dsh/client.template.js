@@ -20,10 +20,11 @@ window.__ModuleLoader__.load({
         const { slots } = ctx;
         const bridge = atlasTransport();
         function Panel() {
+          const mountedAt=React.useRef(performance.timeOrigin+performance.now());
           React.useLayoutEffect(() => bridge.disconnect, []);
           return h('iframe', {
             title: 'Atlas', sandbox: 'allow-scripts allow-downloads',
-            referrerPolicy:'no-referrer', srcDoc:html, onLoad:bridge.connect,
+            referrerPolicy:'no-referrer', srcDoc:html, onLoad:event=>bridge.connect(event,mountedAt.current),
             style:{ width:'100%', height:'100%', minHeight:0, flex:1, display:'block',
               border:0, background:'var(--dsw-alias-bg-base, transparent)' }
           });

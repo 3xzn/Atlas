@@ -70,7 +70,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   }
   // Compare a few deterministic drawings. Penalize crossings and links through
   // unrelated nodes, and keep isolated siblings near their own subject.
-  function cost(){
+  function cost(width,height){
     let score=0
     const side=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)
     const centers=new Map()
@@ -98,16 +98,46 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       }
     }
     const span=k=>Math.max(...nodes.map(p=>p[k]))-Math.min(...nodes.map(p=>p[k]))
-    return score+Math.max((span('x')+100)/Math.max(1,root.clientWidth),
-      (span('y')+75)/Math.max(1,root.clientHeight-125))*120
+    return score+Math.max((span('x')+100)/Math.max(1,width),
+      (span('y')+75)/Math.max(1,height-125))*120
+  }
+  // Large imported overviews need stable spacing without hundreds of
+  // spring passes. Walk each connected component in breadth-first order,
+  // folding alternate rows so consecutive nodes keep short connecting paths.
+  // Existing layouts and pinned/partial projections keep their coordinates.
+  function overviewLayout(width,height){
+    const seen=new Set(),ordered=[];
+    for(const start of nodes){
+      if(seen.has(start))continue;
+      const begin=ordered.length;
+      seen.add(start);ordered.push(start);
+      for(let i=begin;i<ordered.length;i++)for(const next of ordered[i].near){
+        if(!seen.has(next)){seen.add(next);ordered.push(next)}
+      }
+    }
+    const aspect=clamp(width/Math.max(1,height-145),.65,2.4);
+    const columns=Math.max(1,Math.round(Math.sqrt(nodes.length*aspect*145/190)));
+    const rows=Math.ceil(nodes.length/columns);
+    ordered.forEach((p,i)=>{
+      const row=Math.floor(i/columns),col=i%columns;
+      p.x=((row%2?columns-1-col:col)-(columns-1)/2)*190;
+      // Leave a caption lane between pairs of rows. Break long
+      // collinear runs on branching graphs without jittering simple paths.
+      p.y=(row-(rows-1)/2)*145+(row%2?-34:34);
+      if(p.near.size>2){p.y+=20*Math.sin(i*2.4);p.x+=24*Math.cos(i*2.4)}
+    });
   }
   function layout(){
+    const [width,height]=size()
+    if(densityMode&&nodes.length>120&&!pins.size&&!anchors.size&&!regions.length){
+      overviewLayout(width,height);routeEdges();remember();fit();return
+    }
     const tries=nodes.length>=6&&nodes.length<=65&&edges.length<=100&&!pins.size?4:1
     let best=Infinity,positions
     for(let i=0;i<tries;i++){
       simulate(i)
       if(tries===1)break
-      const score=cost()
+      const score=cost(width,height)
       if(score<best){
         best=score;positions=nodes.map(p=>[p.x,p.y])
       }
@@ -126,14 +156,14 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
           const q=nodes[j]
           if(p.ground!==q.ground||!clearAt(p,q)||!clearAt(q,p))continue
           swap(p,q)
-          const score=cost()
+          const score=cost(width,height)
           if(score+1<best)best=score
           else swap(p,q)
         }
       }
     }
     routeEdges()
-    placeCards();draw();remember();fit()
+    remember();fit()
   }
   function simulate(seed){
     // Stable seeds by group, with separate starting points for each ground.
@@ -251,6 +281,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     p.cardBox=p.bounds?{x:p.bounds.x,y:p.bounds.y}:null;
     p.el.classList.toggle('expanded-node',!!mode);p.el.classList.toggle('auto-preview',mode==='auto');
     p.el.classList.toggle('requested',p.explicit);p.el.dataset.presentation=mode||'node';p.el.dataset.shelved='false';
+    if(mode&&!p.cardEl)p.makeCard?.();
     if(!p.cardEl)return;
     if(!mode){p.cardEl.setAttribute('hidden','');return}
     p.cardEl.removeAttribute('hidden');p.cardEl.setAttribute('transform','translate('+p.bounds.x+' '+p.bounds.y+')');
@@ -259,7 +290,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   function rect(p,full=false){const b=(p.card||full&&p.explicit)&&p.bounds?p.bounds:{x:-p.r-5,y:-p.r-5,w:(p.r+5)*2,h:(p.r+5)*2};return {x:p.x+b.x,y:p.y+b.y,w:b.w,h:b.h};}
   function intersection(a,b){return Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));}
   function placeCards(){
-    if(root.style.visibility==='hidden'||!nodes.length||!nodes.every(p=>Number.isFinite(p.x)&&p.nameEl))return;
+    if(root.style.visibility==='hidden'||!nodes.length||!nodes.every(p=>Number.isFinite(p.x)&&p.glyphEl))return;
     tier=scale<.63?'far':scale>1.82?'read':tier==='far'&&scale<.78?'far':tier==='read'&&scale>1.56?'read':'map';
     root.dataset.tier=tier;root.dataset.scale=scale.toFixed(3);
     const glyph=tier==='far'?clamp(.42/scale,1,2.8):clamp(1.25/scale,.18,1);
@@ -553,7 +584,18 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     drawSemantic();if(densityMode&&drag?.moved)annotate();
   }
   // Label the selected links in screen coordinates. Prefer a gap to covering a title.
+  // Layout, selection, the search overlay and host camera restoration can all
+  // request labels during a single synchronous render. Measure the final view once.
+  let batching=0,labelsPending=false;
+  function batch(fn){
+    batching++;
+    try{return fn()}finally{
+      batching--;
+      if(!batching&&labelsPending){labelsPending=false;annotate()}
+    }
+  }
   function annotate(){
+    if(batching){labelsPending=true;return}
     if(densityMode){density.draw({nodes,edges,hot:hover||focus,selected:focus,route,hover,scale,x,y,tier,matches:densityMatches});return}
     captions.replaceChildren()
     const hot=hover||focus
@@ -665,10 +707,18 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       if(p.pending)svg(glyph,'text',{class:'question',y:5},'?')
       if(p.preview?.statusMark)svg(glyph,'text',{class:'status-mark '+p.preview.statusClass,x:r+6,y:-r+2},p.preview.statusMark);
       svg(glyph,'circle',{cx:r+3,cy:-r-1,r:3.6,class:'pin'});svg(glyph,'rect',{x:r+1,y:-r-4,width:6,height:6,rx:1,class:'stamp-mark'})
-      const hit=p.hitEl=svg(glyph,'rect',{fill:'transparent',class:'node-hit',x:r+2,y:-11,height:24})
-      const text=p.nameEl=svg(glyph,'text',{class:'name',x:r+7,y:4},p.title)
+      if(dense&&nodes.length>120){
+        // Classic labels are always hidden in density mode. The screen-space
+        // typesetter measures the actual visible text separately.
+        p.w=Math.max(18,Array.from(p.title).length*6.5+5);
+      }else{
+        p.hitEl=svg(glyph,'rect',{fill:'transparent',class:'node-hit',x:r+2,y:-11,height:24})
+        p.nameEl=svg(glyph,'text',{class:'name',x:r+7,y:4},p.title)
+        p.nameEl.style.display='block';
+      }
       svg(glyph,'path',{d:'M-5 -3h10v6h-10z',class:'prepared-mark',transform:'translate(0 '+(-r-6)+')'});
       if(p.preview){
+        p.makeCard=()=>{
         const cg=p.cardEl=svg(g,'g',{class:'card-content',hidden:''});
         const wrap=(s,len,max)=>{
           const chunks=[];let line='',size=0;const units=t=>Array.from(t).reduce((a,c)=>a+(c.charCodeAt(0)<128?.56:1),0);
@@ -691,12 +741,11 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
         svg(cg,'rect',{class:'morph-stamp-mark',x:ww-8,y:hh-8,width:5,height:5,rx:1});
         const button=(dx,action,txt,tip)=>{const h=svg(cg,'g',{class:'morph-action','data-node-action':action,role:'button',tabindex:0,'aria-label':tip,transform:'translate('+dx+' 7)'});svg(h,'rect',{width:20,height:20,rx:5});svg(h,'text',{x:10,y:14},txt);svg(h,'title',{},tip);h.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.stopPropagation();e.preventDefault();choose(p.id,{action})}}};
         button(ww-49,'read','↗','阅读全文');button(ww-26,'collapse','−','收起内容');
+        p.makeCard=null;
+        };
+        if(p.explicit)p.makeCard();
       }
       if(densityMode){g.classList.add('density-node');p.densityLabel=svg(g,'g',{class:'density-label',display:'none','data-density-node':p.id});}
-      p.measure=()=>{
-        const display=text.style.display;text.style.display='block';p.w=Math.max(18,text.getComputedTextLength()/2+5);text.style.display=display
-        hit.setAttribute('width',2*p.w)
-      }
       g.onpointermove=e=>{
         if(drag||e.pointerType==='touch')return
         if(hover!==p){hover=p;p.hoverFromLabel=!!e.target.closest('.density-label');highlight()}
@@ -710,11 +759,13 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       g.onfocus=()=>ensure(p)
 
     }
-    for(const p of nodes)p.measure()
+    // Read all text metrics before writing any hit boxes.
+    for(const p of nodes)if(p.nameEl)p.w=Math.max(18,p.nameEl.getComputedTextLength()/2+5);
+    for(const p of nodes)if(p.nameEl){p.nameEl.style.display='';p.hitEl.setAttribute('width',2*p.w)}
     for(const p of nodes.filter(n=>n.card))world.append(p.el);
     focus=byId.get(selected);hover=null;
     const recover=keep&&items.length&&items.every(n=>locations.has(n.id));
-    if(recover){for(const p of nodes)Object.assign(p,locations.get(p.id));routeEdges();placeCards();draw();if(!same)keepOrFit();else move();remember()}
+    if(recover){for(const p of nodes)Object.assign(p,locations.get(p.id));routeEdges();if(!same)keepOrFit();else move();remember()}
     else if(keep&&nodes.some(p=>locations.has(p.id))){
       // Preserve all old nodes in world coordinates, seed only newly visible ones near connected points.
       let i=0;for(const p of nodes){if(locations.has(p.id))Object.assign(p,locations.get(p.id));else{
@@ -723,7 +774,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
         do{p.x=anchor.x+Math.cos(angle)*radius;p.y=anchor.y+Math.sin(angle)*radius;angle+=.91;radius+=12;tries++}
           while(tries<35&&nodes.some(q=>q!==p&&Number.isFinite(q.x)&&Math.hypot(p.x-q.x,p.y-q.y)<70));
       }}
-      routeEdges();placeCards();draw();remember();keepOrFit();
+      routeEdges();remember();keepOrFit();
     }else if(nodes.length)layout();else move();clear()
 
   }
@@ -791,10 +842,16 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       choose(id,{pointer:true,expand:!!last.p&&!last.p.compact&&!last.p.explicit&&!last.p.card})
     }
   }
-  new ResizeObserver(()=>{const [w,h]=size();if(stableCamera&&viewReady){if(lastViewport){x+=(w-lastViewport[0])/2;y+=(h-lastViewport[1])/2}move();changed({camera:true})}else if(nodes.length){if(manual)move();else fit()}}).observe(root)
-  return {show,fit,zoom,trace,camera,
+  new ResizeObserver(()=>{const [w,h]=size();if(lastViewport&&w===lastViewport[0]&&h===lastViewport[1])return;if(stableCamera&&viewReady){if(lastViewport){x+=(w-lastViewport[0])/2;y+=(h-lastViewport[1])/2}move();changed({camera:true})}else if(nodes.length){if(manual)move();else fit()}}).observe(root)
+  return {batch,show,fit,zoom,trace,camera,
     point(id){const p=byId.get(id);return p&&{x:p.x,y:p.y}},
-    resumeCamera(c){if(applyCamera(c))move()},
+    resumeCamera(c){
+      const current=camera();
+      if(c&&Math.abs(c.scale-current.scale)<1e-9&&Math.abs(c.cx-current.cx)<1e-7&&Math.abs(c.cy-current.cy)<1e-7){
+        manual=true;viewReady=true;return
+      }
+      if(applyCamera(c))move()
+    },
     relabel(){if(densityMode)annotate()},
     beginPlacement(plan,commit){cancelPlacement();placement={plan,commit,point:null};root.classList.add('placing');drawRegions();drawSemantic();drawPlacement()},
     cancelPlacement(){cancelPlacement();drawRegions();drawSemantic()},
@@ -894,7 +951,13 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     },
     reset(){pins.clear();stamps=[];locations.clear();cardOffsets.clear();multi.clear();layout();highlight();changed()},
     resetCamera(){fit()},
-    setAuto(enabled){autoEnabled=!!enabled;move()},
+    setAuto(enabled){
+      autoEnabled=!!enabled;
+      // SVG font metrics are rounded in screen pixels. Reset the old zoom
+      // even when the replacement graph has no nodes to draw yet.
+      if(nodes.length)move();
+      else world.setAttribute('transform','translate('+x+' '+y+') scale('+scale+')');
+    },
     cardMode(id){return byId.get(id)?.mode||null},
     hasManualCard(id){return cardOffsets.has(id)},
     resetCard(id){cardOffsets.delete(id);const p=byId.get(id);if(p)p.cardBox=null;move();changed()},

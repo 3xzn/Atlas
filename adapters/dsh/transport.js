@@ -17,7 +17,7 @@ function atlasTransport() {
     }catch{}
     if(!disposed&&port===current)current.postMessage({kind:'atlas-response',seq:data.seq,result});
   }
-  function connect(event) {
+  function connect(event,mountedAt) {
     const target = event.currentTarget.contentWindow;
     if (!target || disposed) return;
     disconnect();
@@ -32,7 +32,7 @@ function atlasTransport() {
     // The sandbox has an opaque origin. Only transfer the port to this frame.
     // All payloads, including the first snapshot, travel over the port.
     target.postMessage('atlas-connect-v1', '*', [channel.port2]);
-    current.postMessage({snapshot,dark:document.documentElement.style.colorScheme==='dark'});
+    current.postMessage({snapshot,mountedAt,dark:document.documentElement.style.colorScheme==='dark'});
   }
   function dispose() {
     disposed = true;

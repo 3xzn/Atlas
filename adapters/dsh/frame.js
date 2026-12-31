@@ -16,7 +16,9 @@
     };
     const current=sources();
     if (current.length!==sentSources.length || current.some((d,i)=>d!==sentSources[i])) {
-      state.sources=current;
+      // Send canonical inputs once. Copying every expanded record, field
+      // and index over MessagePort costs more than parsing the snapshot.
+      state.sources=current.map(d=>({raw:d.workspaceRaw,id:d.id,title:d.title}));
       sentSources=current;
       withLayout=true;
     }
@@ -33,7 +35,9 @@
     if (!queued) { queued=true; queueMicrotask(send); }
   }
   function resume(state) {
-    for (const d of state.sources || []) {
+    for (const {raw,id,title} of state.sources || []) {
+      const d=AtlasWorkspace.source(raw,id,'');
+      d.title=d.importView.title=title;
       D[d.id]=d;sourceNames[d.id]=d.title;
       for(const n of d.nodes)origins.set(n.id,d.id);
     }
@@ -52,7 +56,6 @@
     backstack=state.backstack;
     tabs=state.tabs;
     $('search').value=$('quick-search').value=S.query;
-    data();
     restoreLayout();
     if(composing)pendingHistory=state.history;
     readingD=state.readingD;
@@ -65,14 +68,24 @@
     if (event.source!==parent || event.data!=='atlas-connect-v1' || !event.ports[0])return;
     window.removeEventListener('message',accept);
     port=event.ports[0];
-    port.onmessage=({data:{snapshot:state,dark}})=>{
+    port.onmessage=({data:{snapshot:state,dark,mountedAt}})=>{
       port.onmessage=null;
       try {
-        if (state) resume(state);
-        else document.body.classList.toggle('dark',dark);
         archives=atlasArchives(atlasSelection(port),state?.archive);
+        if (state) map.batch(()=>resume(state));
+        else {
+          document.body.classList.toggle('dark',dark);
+          startAtlas();
+        }
         ready=true;
         notify(true);
+        // Local diagnostics only. Account for the iframe, handshake, canvas and
+        // one paint opportunity. Do not keep timings in workspaces or chats.
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          const start=Number.isFinite(mountedAt)?mountedAt:performance.timeOrigin;
+          const elapsed=Math.ceil(performance.timeOrigin+performance.now()-start);
+          $('help').title='操作说明 · 本次面板'+(state?'恢复':'加载')+' '+elapsed+' ms';
+        }));
       } catch {
         toast('未能恢复上次面板。请关闭并重新打开 Atlas。');
       }
