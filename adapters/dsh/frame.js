@@ -10,6 +10,7 @@
     queued = false;
     if (!ready) return;
     const state = {
+      busy:importing||presentationBusy||$('dialog').open,
       archive:archives?.meta(),view:{...S}, composing, readingD, nav, dark:document.body.classList.contains('dark'),
       camera:map.camera(), privateSession, localCounter, demoBefore, privateCamera,
       multi:[...multi], multiMode, backstack:[...backstack], tabs:[...tabs],
@@ -64,6 +65,17 @@
     map.resumeCamera(state.camera);
     if(composing)persistCamera();
   }
+  // This measurement lives only on the help button, never in a document or chat.
+  let measurement=0;
+  function timing(mountedAt,label){
+    const seq=++measurement;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(seq!==measurement)return;
+      const start=Number.isFinite(mountedAt)?mountedAt:performance.timeOrigin;
+      const elapsed=Math.ceil(performance.timeOrigin+performance.now()-start);
+      $('help').title='操作说明 · 本次面板'+label+' '+elapsed+' ms';
+    }));
+  }
   function accept(event) {
     if (event.source!==parent || event.data!=='atlas-connect-v1' || !event.ports[0])return;
     window.removeEventListener('message',accept);
@@ -79,13 +91,10 @@
         }
         ready=true;
         notify(true);
-        // Local diagnostics only. Account for the iframe, handshake, canvas and
-        // one paint opportunity. Do not keep timings in workspaces or chats.
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{
-          const start=Number.isFinite(mountedAt)?mountedAt:performance.timeOrigin;
-          const elapsed=Math.ceil(performance.timeOrigin+performance.now()-start);
-          $('help').title='操作说明 · 本次面板'+(state?'恢复':'加载')+' '+elapsed+' ms';
-        }));
+        timing(mountedAt,state?'恢复':'加载');
+        port.addEventListener('message',({data})=>{
+          if(data?.kind==='atlas-reveal')timing(data.mountedAt,'切回');
+        });
       } catch {
         toast('未能恢复上次面板。请关闭并重新打开 Atlas。');
       }
@@ -93,6 +102,7 @@
   }
   window.addEventListener('message',accept);
   window.AtlasWindow={notify,dirty:()=>archives?.schedule(),reset:()=>archives?.reset()};
+  $('dialog').addEventListener('close',()=>notify());
   for(const event of ['click','keydown','input','change','pointerup']) {
     document.addEventListener(event,()=>notify());
   }

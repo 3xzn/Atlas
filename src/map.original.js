@@ -647,7 +647,10 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       const tracing=route&&!hover
       p.el.classList.toggle('active',tracing?route.has(p):p===focus||p===hover)
       p.el.classList.toggle('fade',tracing?!route.has(p):!!hot && p!==hot && !hot.near.has(p))
-      p.el.classList.toggle('pinned',pins.has(p.id));p.el.classList.toggle('multi-selected',multi.has(p.id));p.el.classList.toggle('stamped',stamps.some(s=>s.members.includes(p.id)))
+      const pinned=pins.has(p.id),stamped=stamps.some(s=>s.members.includes(p.id));
+      if(pinned&&!p.pinMark)p.pinMark=svg(p.glyphEl,'circle',{cx:p.r+3,cy:-p.r-1,r:3.6,class:'pin'});
+      if(stamped&&!p.stampMark)p.stampMark=svg(p.glyphEl,'rect',{x:p.r+1,y:-p.r-4,width:6,height:6,rx:1,class:'stamp-mark'});
+      p.el.classList.toggle('pinned',pinned);p.el.classList.toggle('multi-selected',multi.has(p.id));p.el.classList.toggle('stamped',stamped)
       p.el.setAttribute('aria-pressed',p===focus)
     }
     for(const e of edges){
@@ -706,7 +709,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       else svg(glyph,'circle',{r,class:'dot'});
       if(p.pending)svg(glyph,'text',{class:'question',y:5},'?')
       if(p.preview?.statusMark)svg(glyph,'text',{class:'status-mark '+p.preview.statusClass,x:r+6,y:-r+2},p.preview.statusMark);
-      svg(glyph,'circle',{cx:r+3,cy:-r-1,r:3.6,class:'pin'});svg(glyph,'rect',{x:r+1,y:-r-4,width:6,height:6,rx:1,class:'stamp-mark'})
+
       if(dense&&nodes.length>120){
         // Classic labels are always hidden in density mode. The screen-space
         // typesetter measures the actual visible text separately.
@@ -716,7 +719,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
         p.nameEl=svg(glyph,'text',{class:'name',x:r+7,y:4},p.title)
         p.nameEl.style.display='block';
       }
-      svg(glyph,'path',{d:'M-5 -3h10v6h-10z',class:'prepared-mark',transform:'translate(0 '+(-r-6)+')'});
+      if(p.explicit)svg(glyph,'path',{d:'M-5 -3h10v6h-10z',class:'prepared-mark',transform:'translate(0 '+(-r-6)+')'});
       if(p.preview){
         p.makeCard=()=>{
         const cg=p.cardEl=svg(g,'g',{class:'card-content',hidden:''});
@@ -745,7 +748,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
         };
         if(p.explicit)p.makeCard();
       }
-      if(densityMode){g.classList.add('density-node');p.densityLabel=svg(g,'g',{class:'density-label',display:'none','data-density-node':p.id});}
+      if(densityMode)g.classList.add('density-node');
       g.onpointermove=e=>{
         if(drag||e.pointerType==='touch')return
         if(hover!==p){hover=p;p.hoverFromLabel=!!e.target.closest('.density-label');highlight()}
@@ -963,7 +966,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     resetCard(id){cardOffsets.delete(id);const p=byId.get(id);if(p)p.cardBox=null;move();changed()},
     tier(){return tier},
     overlapping(id){const initial=byId.get(id);if(!initial?.explicit)return [];const keep=new Set([id]);for(const current of keep){const p=byId.get(current);for(const q of nodes)if(q.explicit&&!keep.has(q.id)&&intersection(rect(p,true),rect(q,true))>1)keep.add(q.id)}return [...keep]},
-    setMulti(ids){multi=new Set(ids);highlight()},
+    setMulti(ids){if(!multi.size&&!ids.size)return;multi=new Set(ids);highlight()},
     pin(id){const p=byId.get(id);if(!p)return false;if(stamps.some(s=>s.members.includes(id)))return false;if(pins.has(id))pins.delete(id);else pins.set(id,{x:p.x,y:p.y});highlight();changed();return true},
     isPinned(id){return pins.has(id)},
     stampFor(id){return stamps.find(s=>s.members.includes(id))||null},

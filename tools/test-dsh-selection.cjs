@@ -8,7 +8,7 @@ const {launch}=require('../test-browser.cjs');
 const root=path.resolve(__dirname,'..');
 const client=fs.readFileSync(path.join(root,'dist/dsh-atlas/client.js'),'utf8');
 const html=JSON.parse(client.match(/const html = (".*");\r?\n/)[1]);
-const sandbox=client.match(/sandbox: '([^']+)'/)[1];
+const sandbox=client.match(/setAttribute\('sandbox', '([^']+)'/)[1];
 const yes={type:'text',title:'',body:'仅选中'};
 const exec=id=>{
  const abort=new AbortController();

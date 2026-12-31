@@ -6,7 +6,7 @@ const {htmlURL,launch}=require('../test-browser.cjs');
 const root=path.resolve(__dirname,'..');
 const client=fs.readFileSync(path.join(root,'dist/dsh-atlas/client.js'),'utf8');
 const html=JSON.parse(client.match(/const html = (".*");\r?\n/)[1]);
-const sandbox=client.match(/sandbox: '([^']+)'/)[1];
+const sandbox=client.match(/setAttribute\('sandbox', '([^']+)'/)[1];
 assert.equal(sandbox,'allow-scripts allow-downloads');
 assert.doesNotMatch(fs.readFileSync(path.join(root,'dist/Atlas-自由画布.html'),'utf8'),/atlas-connect-v1/);
 async function test(browser) {

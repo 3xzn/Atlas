@@ -92,7 +92,7 @@ function atlasDensity(root,svg,captions){
  function draw({nodes,edges,hot,selected,route,hover,scale,x,y,tier,matches,captionFirst=false}){
   captions.replaceChildren();clearSummary();root.dataset.densitySummary='0';root.dataset.densityCaptionMode='none';
   const style=getComputedStyle(probe),sig=[style.fontFamily,style.letterSpacing,style.fontStretch,style.fontFeatureSettings,style.fontVariationSettings].join('|');if(sig!==fontSignature){cache.clear();fontSignature=sig;family=style.fontFamily;useProbe=!['normal','0px'].includes(style.letterSpacing)}
-  if(!nodes.length||!nodes.every(p=>Number.isFinite(p.x)&&p.densityLabel))return;
+  if(!nodes.length||!nodes.every(p=>Number.isFinite(p.x)&&p.glyphEl))return;
   const base=root.getBoundingClientRect(),vw=base.width,vh=base.height;if(vw<60||vh<150)return;
   const isPath=!!route&&!hover,focused=!!hot||isPath;
   const pathMember=p=>isPath&&route.has(p);
@@ -112,7 +112,7 @@ function atlasDensity(root,svg,captions){
   }
   for(const p of nodes){
    p.el.classList.remove('canvas-labeled');
-   p.densityLabel.setAttribute('display','none');
+   p.densityLabel?.setAttribute('display','none');
    p.el.classList.toggle('density-neighbor',near(p)&&p!==hot);
   }
   for(const p of nodes){
@@ -122,7 +122,12 @@ function atlasDensity(root,svg,captions){
   }
   // Sample only geometrically visible stroke pieces. Active edges alone compete
   // with a focus label; background edges are strongly faded at that time.
-  for(const e of edges){
+  const canvas=document.body.classList.contains('composing');
+  const overview=tier==='far'&&canvas;
+  // When all captions give way to semantic landmarks, there is no label
+  // candidate to collide with a background edge.
+  const skipEdges=overview&&!focused&&!matches.size&&(scale<.32||nodes.every(p=>p.compact));
+  if(!skipEdges)for(const e of edges){
    if(focused&&!lit(e))continue;
    const b=rectOf(e.el);if(!intersect(pad(b,4),viewport))continue;
    const len=e.el.getTotalLength();if(!len)continue;
@@ -172,8 +177,6 @@ function atlasDensity(root,svg,captions){
   }
   const rank=p=>p===hot?0:pathMember(p)?1:near(p)?2:matches.has(p.id)?3:p.objKind==='question'?4:5;
   // Compressed regions and distant views have semantic landmarks of their own.
-  const canvas=document.body.classList.contains('composing');
-  const overview=tier==='far'&&canvas;
   // Distant imported regions have no authored taxonomy. Supplement their
   // landmark with nearby titles only where there is space to read them.
   const anchors=overview?new Set([...root.querySelectorAll('[data-anchor-id]')].map(e=>e.dataset.anchorId)):null;
@@ -270,7 +273,7 @@ function atlasDensity(root,svg,captions){
    }
    if(!picked)continue;
    if(canvas)p.el.classList.add('canvas-labeled');
-   const b=picked,t=typ,lab=p.densityLabel;
+   const b=picked,t=typ,lab=p.densityLabel??=svg(p.el,'g',{class:'density-label','data-density-node':p.id});
    reserve(b,2);p.densityPlacement={x:b.x,y:b.y};p.densityType=t;p.densityFull=t.full;
    lab.replaceChildren();lab.removeAttribute('display');lab.setAttribute('transform','translate('+((b.x-anchor.x)/scale)+' '+((b.y-anchor.y)/scale)+') scale('+1/scale+')');
    lab.setAttribute('data-label-role',strong?'focus':neighbor?'neighbor':search?'match':primary?'question':'content');

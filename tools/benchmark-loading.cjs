@@ -1,4 +1,4 @@
-// Run with node tools/benchmark-loading.cjs [rounds] [budget-ms] after build:dsh.
+// Run with node tools/benchmark-loading.cjs [rounds] [budget-ms] [chain|tree] after build:dsh.
 // Use a real sandbox and the emitted payload. No desktop, network or user profile.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(process.env.ATLAS_BENCH_ROOT||path.join(__dirname,'..'));
@@ -7,8 +7,11 @@ const rounds=Number(process.argv[2]||5),budget=Number(process.argv[3]||500);
 assert.ok(Number.isInteger(rounds)&&rounds>0&&budget>0);
 const bundle=fs.readFileSync(path.join(root,'dist/dsh-atlas/client.js'),'utf8');
 const html=JSON.parse(bundle.match(/const html = (".*");\r?\n/)[1]);
-const sandbox=bundle.match(/sandbox: '([^']+)'/)[1];
+const sandbox=bundle.match(/(?:setAttribute\('sandbox',|sandbox:) '([^']+)'/)[1];
+assert.equal(sandbox,'allow-scripts allow-downloads');
 const sample=fs.readFileSync(path.join(root,'test-data/dsh-v7-scale-graph-data.json'),'utf8');
+const topology=process.argv[4]||'chain';
+assert.ok(['chain','tree'].includes(topology));
 const large={version:1,sample:true,questions:[],grounds:[],relations:[]};
 for(let i=0;i<300;i++){
  const lines=[];
@@ -18,7 +21,7 @@ for(let i=0;i<300;i++){
  }
  lines.push({id:'l'+i,answer:'a'+i,status:'open',reason:'合成推理',result:'合成结论',open:'',grounds:large.grounds.slice(-8).map(g=>({id:g.id,note:'',role:'basis'}))});
  large.questions.push({id:'q'+i,text:'第 '+i+' 问 · 对象的适用范围如何划定？',tags:['主题'+i%12],source:'unknown',lines});
- if(i)large.relations.push({from:'q'+(i-1),to:'q'+i,kind:'dependsOn'});
+ if(i)large.relations.push({from:'q'+(topology==='tree'?Math.floor((i-1)/3):i-1),to:'q'+i,kind:'dependsOn'});
 }
 const data={},record=(name,ms)=>{(data[name]??=[]).push(Math.ceil(ms));console.log(name,ms.toFixed(1))};
 const viewport={width:1366,height:820};
@@ -127,7 +130,7 @@ async function test(b,round){
 (async()=>{
  const browser=await launch();
  try{
-   console.log(browser.version(),viewport);
+   console.log(browser.version(),viewport,topology);
    for(let i=0;i<rounds;i++)await test(browser,i);
    const summary=Object.fromEntries(Object.entries(data).map(([k,a])=>{
      const s=[...a].sort((x,y)=>x-y);const mid=Math.floor(s.length/2);return [k,{median:s.length%2?s[mid]:(s[mid-1]+s[mid])/2,max:s.at(-1),samples:a}];

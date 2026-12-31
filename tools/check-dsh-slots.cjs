@@ -17,14 +17,14 @@ const core=require.resolve('@deepseek-ai/dsh-client-ui-slots/client',{paths:[cli
 function load(filename,id){
  let loaded;
  const window={__ModuleLoader__:{load(def){loaded=def;}}};
- vm.runInNewContext(fs.readFileSync(filename,'utf8'),{window, queueMicrotask},{filename});
+ vm.runInNewContext(fs.readFileSync(filename,'utf8'),{window, queueMicrotask, clearTimeout, setTimeout},{filename});
  assert.equal(loaded.id,id);
  return loaded.factory(name=>{assert.equal(name,'react');return React});
 }
 const {SlotCore,resolveSlotLabel}=load(core,'@deepseek-ai/dsh-client-ui-slots');
 const slots=new SlotCore();
 const root=slots.register({name:'root',children:{
-  main:{kind:'keyed',scope:'root'},'sidebar.panellist':{kind:'list',scope:'root'}
+  'shell.overlay':{kind:'list',scope:'root'},main:{kind:'keyed',scope:'root'},'sidebar.panellist':{kind:'list',scope:'root'}
 }},()=>null);
 const api=load(path.join(plugin,'client.js'),meta.name);
 for(let i=0;i<2;i++){
@@ -33,6 +33,7 @@ for(let i=0;i<2;i++){
    inject(key,f){assert.ok(slots.specDynamic(key));return f()},
    register:slots.register.bind(slots)
  }});
+ assert.equal(slots.entriesOfSlot('shell.overlay').length,1);
  const entries=slots.entriesOfSlot('sidebar.panellist');
  assert.equal(entries.length,1);
  const entry=entries[0];
@@ -42,6 +43,7 @@ for(let i=0;i<2;i++){
  assert.equal(resolveSlotLabel(entry.options.label),'Atlas');
  assert.equal(entry.component({size:16}).props.width,16);
  dispose();
+ assert.equal(slots.entriesOfSlot('shell.overlay').length,0);
  assert.equal(slots.entriesOfSlot('main').length,0);
  assert.equal(slots.entriesOfSlot('sidebar.panellist').length,0);
 }

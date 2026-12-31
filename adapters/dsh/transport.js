@@ -1,7 +1,9 @@
 // One channel per active Atlas document. No window-wide data messages.
 function atlasTransport() {
   let snapshot = null, port = null, disposed = false;
+  let parked=false,received=false,inFlight=0;
   function disconnect() {
+    parked=received=false;
     if (port) { port.onmessage = null; port.close(); port = null; }
   }
   async function request(current,data) {
@@ -25,8 +27,14 @@ function atlasTransport() {
     const current = port = channel.port1;
     current.onmessage = ({data}) => {
       if (disposed || port !== current) return;
-      if(data?.kind==='atlas-request'){request(current,data);return}
+      if(data?.kind==='atlas-request'){
+        if(parked){current.postMessage({kind:'atlas-response',seq:data.seq,result:null});return}
+        inFlight++;
+        request(current,data).finally(()=>inFlight--);
+        return;
+      }
       if(data?.kind!=='atlas-state')return;
+      received=true;
       snapshot = { ...snapshot, ...data.state };
     };
     // The sandbox has an opaque origin. Only transfer the port to this frame.
@@ -39,5 +47,9 @@ function atlasTransport() {
     disconnect();
     snapshot = null;
   }
-  return {connect,disconnect,dispose};
+  return {connect,disconnect,dispose,
+    canPark:()=>received&&!inFlight&&!snapshot?.archive?.auto&&!snapshot?.busy,
+    park(){parked=true},
+    reveal(mountedAt){parked=false;port.postMessage({kind:'atlas-reveal',mountedAt})}
+  };
 }
