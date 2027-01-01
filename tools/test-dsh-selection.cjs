@@ -279,6 +279,22 @@ async function test(){
    assert.deepEqual(await frame.evaluate(()=>notes),JSON.parse(prior.text).notes);
    assert.deepEqual(errors,[]);
    console.log('PASS DSH 标记存档 v5 重开保留全部修订及上一版 v4');
+   await frame.evaluate(()=>{
+     addBlock(V.nodes.slice(0,2).map(n=>n.id),'连线测试');
+     for(const id of visible.slice(0,2))choose(id,{multi:true});
+   });
+   await click('[data-act=connect]');await el('#thread-text').fill('临时对照');await click('#thread-save');
+   await click('#vault');await click('#vault-save');await el('#vault-consent').check();
+   await click('#vault-confirm');await el('#vault').filter({hasText:'v'+(marked.revision+1)}).waitFor();
+   const linked=[...boards.values()][0];
+   assert.equal(JSON.parse(linked.text).schema,'atlas-workspace/6');
+   assert.equal(linked.previous.text,marked.text);
+   frame=await mount(root);
+   await click('#vault');await click('[data-load="0"]');await click('[data-act=apply-workspace]');
+   assert.equal(await frame.evaluate(()=>threads[0].revisions[0].text),'临时对照');
+   assert.deepEqual(await frame.evaluate(()=>marks),shapes);
+   assert.deepEqual(errors,[]);
+   console.log('PASS DSH 临时连线 v6 读回和上一版 v5');
    const e=tool.execute({},exec('E'));
    const now=Date.now;
    try{

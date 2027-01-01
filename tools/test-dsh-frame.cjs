@@ -75,6 +75,18 @@ async function test(browser) {
  await act('download-presentation');
  assert.equal(await (await dl).failure(),null);
  console.log('PASS 跨面板撤销、重做与方案下载');
+ await frame.evaluate(()=>{clearSelection();for(const id of visible.slice(0,2))choose(id,{multi:true})});
+ await act('edition');
+ const editionDownload=page.waitForEvent('download');await click('#edition-save');
+ const editionPath=path.join(root,'dist','edition-embedded.html');
+ await (await editionDownload).saveAs(editionPath);
+ const exported=fs.readFileSync(editionPath,'utf8');
+ assert.doesNotMatch(exported,/atlas-connect-v1|AtlasWindow|atlas-workspace\/|atlasArchives|postMessage/);
+ const reader=await browser.newPage({offline:true});
+ await reader.goto(require('node:url').pathToFileURL(editionPath).href);
+ assert.equal(await reader.locator('article').count(),2);
+ await reader.close();await frame.evaluate(()=>clearSelection());
+ console.log('PASS 嵌入画布选编可离线打开，无宿主桥接代码');
  await click('#notes');await click('#new-note');
  await frame.locator('#note-text').fill('复查演示图');
  await click('#save-note');await mount();

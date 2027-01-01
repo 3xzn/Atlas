@@ -22,7 +22,7 @@ function combinedView(){const vs=Object.values(D).map(d=>M.read(d,{through:d.max
 // History is for the composition's presentation state, not camera movement
 // or source records. One completed pointer gesture is one transaction.
 function historyString(snapshot=map.snapshot()){
- const {camera,...layout}=snapshot;return JSON.stringify({map:layout,blocks,...(privateSession&&marks.length?{marks}:{}),...(privateSession&&notes.length?{notes}:{}),cards:[...cards],blocked:[...blockedAuto],autoPreview});
+ const {camera,...layout}=snapshot;return JSON.stringify({map:layout,blocks,...(privateSession&&threads.length?{threads}:{}),...(privateSession&&marks.length?{marks}:{}),...(privateSession&&notes.length?{notes}:{}),cards:[...cards],blocked:[...blockedAuto],autoPreview});
 }
 function historyButtons(){
  for(const [id,stack] of [['undo-layout',historyPast],['redo-layout',historyFuture]]){const el=$(id);if(!el)continue;el.hidden=!composing;el.disabled=!stack.length;el.setAttribute('aria-disabled',!stack.length)}
@@ -48,7 +48,7 @@ function historyStep(redo=false){
  const c=map.camera();to.push(historyHead);historyReplay=true;
  try{
    cancelPlacement();S.focus=null;multi.clear();multiMode=false;readingD=false;traceFrom=null;backstack=[];tabs=[];$('drawer').hidden=true;
-   marks=privateSession?(state.marks||[]):[];notes=privateSession?(state.notes||[]):[];blocks=state.blocks;cards=new Set(state.cards);blockedAuto=new Set(state.blocked);autoPreview=!!state.autoPreview;
+   threads=privateSession?(state.threads||[]):[];marks=privateSession?(state.marks||[]):[];notes=privateSession?(state.notes||[]):[];blocks=state.blocks;cards=new Set(state.cards);blockedAuto=new Set(state.blocked);autoPreview=!!state.autoPreview;
    map.restore(state.map,{stable:true,storedCamera:c});map.setAuto(autoPreview);
    renderBlocks();renderMap();historyHead=historyString();
  }finally{historyReplay=false;historyButtons();historySave()}
@@ -56,11 +56,11 @@ function historyStep(redo=false){
 }
 function persistCamera(){window.AtlasWindow?.dirty();window.AtlasWindow?.notify();if(!composing)return;if(privateSession){privateCamera=map.camera();return}try{localStorage.setItem('atlas-composer-camera-v2',JSON.stringify(map.camera()))}catch{}}
 function storedCamera(){if(privateSession)return privateCamera;try{return JSON.parse(localStorage.getItem('atlas-composer-camera-v2')||'null')}catch{return null}}
-function persist(){if(!V)return;const snapshot=map.snapshot(),target=layouts();target[layoutKey()]={map:snapshot,cards:[...cards],blocked:[...blockedAuto],autoPreview,...(composing?{blocks}: {}),...(composing&&privateSession&&marks.length?{marks}:{}),...(composing&&privateSession&&notes.length?{notes}: {})};
+function persist(){if(!V)return;const snapshot=map.snapshot(),target=layouts();target[layoutKey()]={map:snapshot,cards:[...cards],blocked:[...blockedAuto],autoPreview,...(composing?{blocks}: {}),...(composing&&privateSession&&threads.length?{threads}:{}),...(composing&&privateSession&&marks.length?{marks}:{}),...(composing&&privateSession&&notes.length?{notes}: {})};
  if(!privateSession){try{localStorage.setItem('atlas-composer-v1',JSON.stringify(savedLayouts));localStorage.setItem('atlas-composer-active',composing?'1':'0')}catch{}}
  if(composing&&target[layoutKey()].map.camera)persistCamera();historyRecord(snapshot);window.AtlasWindow?.dirty();window.AtlasWindow?.notify(true)
 }
-function restoreLayout(){if(composing){historyHead=null;historyPast=[];historyFuture=[];if(privateSession)pendingHistory=privateHistory;else try{pendingHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'null')}catch{pendingHistory=null}}else historyButtons();let saved=layouts()[layoutKey()];marks=privateSession&&composing?saved?.marks||[]:[];notes=privateSession&&composing?saved?.notes||[]:[];map.restore(saved?.map,{stable:composing,storedCamera:composing?storedCamera():null});if(composing)blocks=Array.isArray(saved?.blocks)?saved.blocks.filter(b=>Array.isArray(b.ids)&&typeof b.name==="string"):[];cards=new Set(saved?.cards||[]);blockedAuto=new Set(saved?.blocked||[]);autoPreview=saved?.autoPreview===true;map.setAuto(autoPreview);multi.clear();multiMode=false;readingD=false;}
+function restoreLayout(){if(composing){historyHead=null;historyPast=[];historyFuture=[];if(privateSession)pendingHistory=privateHistory;else try{pendingHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'null')}catch{pendingHistory=null}}else historyButtons();let saved=layouts()[layoutKey()];threads=privateSession&&composing?saved?.threads||[]:[];marks=privateSession&&composing?saved?.marks||[]:[];notes=privateSession&&composing?saved?.notes||[]:[];map.restore(saved?.map,{stable:composing,storedCamera:composing?storedCamera():null});if(composing)blocks=Array.isArray(saved?.blocks)?saved.blocks.filter(b=>Array.isArray(b.ids)&&typeof b.name==="string"):[];cards=new Set(saved?.cards||[]);blockedAuto=new Set(saved?.blocked||[]);autoPreview=saved?.autoPreview===true;map.setAuto(autoPreview);multi.clear();multiMode=false;readingD=false;}
 let S={layout:'a',dataset:'personal',group:'',sourceId:null,focus:null,local:false,localRoot:null,expanded:false,layers:['recorded','derived'],depth:2,through:80,query:'',status:'',extras:[],page:0},V,allEdges,visible=[],nav=true,backstack=[],tabs=[],traceFrom=null,timer=null;
 const palette=['#e69a35','#4b72e5','#229b86','#8056db','#d34f84','#3c97b9','#778d42','#d27c46','#66738a','#ae8273'];
 const groups=()=>[...new Set(V.nodes.map(n=>n.topic))].sort((a,b)=>a.localeCompare(b,'zh'));
@@ -87,9 +87,10 @@ function setMultiMode(on){multiMode=on;$('select-mode').setAttribute('aria-press
 function btnA(action,label,primary=false){return '<button data-act="'+action+'" class="'+(primary?'primary':'')+'">'+E(label)+'</button>'}
 function renderSelection(){
   if(!V)return;if(directory()){$('selection-tools').hidden=true;return}const ids=[...multi].filter(id=>visible.includes(id));const n=selected();const stamp=n&&map.stampFor(n.id);let h='';
-  if(ids.length){const canLock=ids.length>=2&&!ids.some(id=>map.stampFor(id)||composing&&regionProjection().some(r=>r.compact&&r.members.includes(id)));h='<small>已选 '+ids.length+' 项</small>'+btnA('expand-multi','展开 / 收起')+(canLock?btnA('lock','组成图章',true)+btnA('arrange','局部排布'):'')+btnA('clear-multi','清除选择')+(composing?btnA('remove-selected','移出画布'):btnA('send-selection','＋ 加入自由画布',true));}
+  if(ids.length){const canLock=ids.length>=2&&!ids.some(id=>map.stampFor(id)||composing&&regionProjection().some(r=>r.compact&&r.members.includes(id)));h='<small>已选 '+ids.length+' 项</small>'+(composing&&ids.length===2?btnA('connect','临时连线',true):'')+btnA('expand-multi','展开 / 收起')+(canLock?btnA('lock','组成图章',true)+btnA('arrange','局部排布'):'')+btnA('clear-multi','清除选择')+(composing?btnA('remove-selected','移出画布'):btnA('send-selection','＋ 加入自由画布',true));}
   else if(n&&visible.includes(n.id)){h='<small>'+E(kind(n))+'</small>'+(map.cardMode(n.id)==='explicit'?'':btnA('toggle-card',cards.has(n.id)?'收起内容':map.cardMode(n.id)==='auto'?'固定展开':'展开内容',true)+(map.cardMode(n.id)==='auto'?btnA('hide-auto','收起预览'):'')+btnA('read','阅读全文'))+(!stamp&&map.overlapping(n.id).length>1?btnA('arrange-overlap','整理重叠'):'')+(stamp?btnA('select-stamp','选中图章')+btnA('release','解除图章'):btnA('pin',map.isPinned(n.id)?'取消定点':'固定位置'))+(composing?btnA('remove-selected','移出画布'):'');}
   else if(multiMode)h='<small>点击节点选择，至少两项可组成图章</small>'+btnA('clear-multi','取消');
+  if(composing&&(ids.length||n&&visible.includes(n.id)))h+=btnA('edition','选编 HTML');
   $('selection-tools').hidden=!h;$('selection-tools').innerHTML=h;$('select-mode').setAttribute('aria-pressed',multiMode);map.relabel();
 }
 function toggleCard(id){if(!id||!V.byId.has(id))return;if(composing&&regionProjection().some(r=>r.compact&&r.members.includes(id))){toast('该范围处于概览。点击「细看」恢复原位摘录，或打开阅读全文。');return}if(cards.has(id)){cards.delete(id);blockedAuto.add(id)}else{cards.add(id);blockedAuto.delete(id)}renderMap();if(composing&&cards.has(id))map.ensureCard(id);persist();if(cards.has(id)&&map.tier()==='far')toast('已记住展开：放大后恢复摘录')}
@@ -267,7 +268,7 @@ function pruneComposition(){
  const remain=included();map.pruneStamps(remain);
  const removed=new Set([...notes,...marks].map(n=>n.anchor).filter(id=>id&&!remain.has(id)));
  const positions=new Map(map.snapshot().locations);
- AtlasNotes.detach(notes,removed,positions);AtlasMarks.detach(marks,removed,positions);
+ AtlasThreads.reconcile(threads,remain);AtlasNotes.detach(notes,removed,positions);AtlasMarks.detach(marks,removed,positions);
 }
 function removeBlock(id){cancelPlacement();blocks=blocks.filter(b=>b.id!==id);pruneComposition();if(!included().has(S.focus)){S.focus=null;readingD=false;closeDetail()}multi.clear();renderBlocks();renderMap();persist();toast('范围已移除，资料记录未修改')}
 function pickScope(){const key=$('picker-source').value,t=$('picker-domain').value;return V.nodes.filter(n=>(key==='all'||origins.get(n.id)===key)&&(!t||n.topic===t))}
@@ -389,7 +390,7 @@ async function previewUpdate(file){
      report('同编号但身份不符，不继承位置',plan.conflicts)+report('缺失',plan.removed)+
      report('新增',plan.added)+report('匹配项中字段有变化',plan.edited)+
      '<p>关系结构'+(plan.relationsChanged?'有变化':'一致')+'。移除 '+losses.positions+
-     ' 个位置，解除 '+losses.stamps+' 个图章，移除 '+losses.ranges+' 个空范围。失去锚点的便签 '+losses.notes+' 张、标记 '+losses.marks+' 个，仍保留在画布上。</p>'+
+     ' 个位置，解除 '+losses.stamps+' 个图章，移除 '+losses.ranges+' 个空范围。失去锚点的便签 '+losses.notes+' 张、标记 '+losses.marks+' 个。另有 '+losses.threads+' 条临时连线失去端点，保留在列表中。</p>'+
      '<p>请核实文件来自同一资料库。确认后保留匹配位置与自定义名称，新增对象不加入旧选编。清空搜索、局部视图与编辑历史，不能撤销。原文件不变。</p>'+
      '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="apply-update">确认更新</button></div>');
  }catch(error){
@@ -423,7 +424,7 @@ function applyUpdate(){
    toast('更新失败，已恢复旧快照和画布');
  }
 }
-function settings(){if(!composing&&current().localImport){modal('本地只读快照',refreshControls()+'<p>只读浏览导出的对象。可将图中当前显示的内容作为一个范围加入自由画布。</p>'+ (visible.length?btnA('send-view','＋ 当前图加入画布（'+visible.length+' 项）'):'')+'<label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<div class="actions"><button data-act="apply-composition-settings">应用</button><button data-act="theme">浅色 / 深色</button></div>');return}if(composing){modal('自由画布设置',refreshControls()+'<p>各资料源相互独立。自由画布不修改记录。</p><label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<div class="actions"><button data-act="apply-composition-settings">应用</button><button data-act="theme">浅色 / 深色</button></div>');return}modal('图谱设置','<label>资料源<select id="dataset">'+Object.entries(D).map(([k,d])=>'<option value="'+k+'"'+(S.dataset===k?' selected':'')+'>'+E(d.title)+'</option>').join('')+'</select></label><label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<label><input type="checkbox" id="show-all"'+(S.expanded?' checked':'')+'>显示根据、材料、尝试等内容对象</label><label><input type="checkbox" id="auto-preview"'+(autoPreview?' checked':'')+'>近距离自动预览焦点（可选）</label><label>局部深度<select id="depth"><option value="1"'+(S.depth===1?' selected':'')+'>1</option><option value="2"'+(S.depth===2?' selected':'')+'>2</option><option value="3"'+(S.depth===3?' selected':'')+'>3</option></select></label><label>历史记录上界 #<output id="range-out">'+S.through+'</output><input style="width:100%" id="through" type="range" min="1" max="'+max()+'" value="'+S.through+'"></label><div class="actions"><button data-act="apply-settings">应用</button><button data-act="theme">浅色 / 深色</button><button data-act="reset">重置布局</button>'+'</div><p>候选线索与明确记录分层；历史快照仅查看，不写回。</p>')}
+function settings(){if(!composing&&current().localImport){modal('本地只读快照',refreshControls()+'<p>只读浏览导出的对象。可将图中当前显示的内容作为一个范围加入自由画布。</p>'+ (visible.length?btnA('send-view','＋ 当前图加入画布（'+visible.length+' 项）'):'')+'<label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<div class="actions"><button data-act="apply-composition-settings">应用</button><button data-act="theme">浅色 / 深色</button></div>');return}if(composing){modal('自由画布设置',refreshControls()+'<p>各资料源相互独立。自由画布不修改记录。</p>'+btnA('edition-all','选编整个画布…')+'<label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<div class="actions"><button data-act="apply-composition-settings">应用</button><button data-act="theme">浅色 / 深色</button></div>');return}modal('图谱设置','<label>资料源<select id="dataset">'+Object.entries(D).map(([k,d])=>'<option value="'+k+'"'+(S.dataset===k?' selected':'')+'>'+E(d.title)+'</option>').join('')+'</select></label><label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<label><input type="checkbox" id="show-all"'+(S.expanded?' checked':'')+'>显示根据、材料、尝试等内容对象</label><label><input type="checkbox" id="auto-preview"'+(autoPreview?' checked':'')+'>近距离自动预览焦点（可选）</label><label>局部深度<select id="depth"><option value="1"'+(S.depth===1?' selected':'')+'>1</option><option value="2"'+(S.depth===2?' selected':'')+'>2</option><option value="3"'+(S.depth===3?' selected':'')+'>3</option></select></label><label>历史记录上界 #<output id="range-out">'+S.through+'</output><input style="width:100%" id="through" type="range" min="1" max="'+max()+'" value="'+S.through+'"></label><div class="actions"><button data-act="apply-settings">应用</button><button data-act="theme">浅色 / 深色</button><button data-act="reset">重置布局</button>'+'</div><p>候选线索与明确记录分层；历史快照仅查看，不写回。</p>')}
 function switchDataset(k){persist();const wasLocal=current().localImport;S.dataset=k;S.group='';S.sourceId=null;S.status='';S.focus=null;S.local=false;S.localRoot=null;if(wasLocal||current().localImport)S.expanded=false;S.through=max();S.page=0;S.query='';S.extras=[];traceFrom=null;backstack=[];tabs=[];$('search').value=$('quick-search').value='';restoreLayout();refresh()}
 function setComposition(on){composing=on;document.body.classList.toggle('composing',on);$('compose').setAttribute('aria-pressed',on);$('compose').textContent=on?'返回浏览':'自由画布';$('add-block').hidden=!on}
 function resetScope(k){S.dataset=k;S.group='';S.sourceId=null;S.status='';S.focus=null;S.local=false;S.localRoot=null;S.through=D[k].maxThrough??M.MAX_SEQ;S.page=0;S.query='';S.extras=[];S.expanded=false;traceFrom=null;backstack=[];tabs=[];readingD=false;$('drawer').hidden=true;$('details').replaceChildren();$('search').value=$('quick-search').value=''}
@@ -490,7 +491,7 @@ function previewWorkspaceSave(){
  const rows=Object.values(D).filter(d=>d.localImport).map(d=>
    '<li>'+E(d.title)+' · '+d.nodes.length+' 个对象</li>').join('');
  modal('另存私人工作区',(!rows?'<p>此明文文件含演示画布的布局、便签、文本和文字修订。重开时点“导入”恢复。</p>':'<p><b>此文件是明文，包含下列所有快照的完整 JSON。</b> 即使是未展示、未选中、隐藏的字段也会一起保存。含所有便签及文字修订历史。请先核对来源，勿上传或公开分享。</p><ul>'+rows+'</ul>')+
-  '<p>同时保留画布标记及全部修订、布局、图章与范围名称、画布选中项和镜头。不会打包撤销历史或搜索词。重开后用“导入”选择此文件。</p>'+
+  '<p>同时保留画布标记、临时连线及全部修订、布局、图章与范围名称、画布选中项和镜头。不会打包撤销历史或搜索词。重开后用“导入”选择此文件。</p>'+
   '<label><input type="checkbox" id="workspace-consent"> 我确认保存上述完整资料到本机</label>'+
   '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="download-workspace" disabled>下载私人工作区</button></div>');
  $('workspace-consent').onchange=e=>document.querySelector('[data-act="download-workspace"]').disabled=!e.target.checked;
@@ -516,7 +517,7 @@ async function previewWorkspaceOpen(text,epoch,onOpen){
  if(epoch!==presentationEpoch||privateSession||$('dialog').open)return;
  pendingWorkspace={epoch,plan,onOpen};
  modal('打开私人工作区','<p>将载入 '+plan.imports.length+' 份完整快照、'+plan.count+' 个对象和 '+
-   (plan.layouts.composition?.blocks.length||0)+' 个画布范围，'+(plan.layouts.composition?.notes?.length||0)+' 张便签，'+(plan.layouts.composition?.marks?.length||0)+' 个标记。仅打开可信文件。文件校验无法证明来源。</p>'+
+   (plan.layouts.composition?.blocks.length||0)+' 个画布范围，'+(plan.layouts.composition?.notes?.length||0)+' 张便签，'+(plan.layouts.composition?.marks?.length||0)+' 个标记，'+(plan.layouts.composition?.threads?.length||0)+' 条临时连线。仅打开可信文件。文件校验无法证明来源。</p>'+
    '<ul>'+plan.imports.map(d=>'<li>'+E(d.version)+' · '+d.nodes.length+' 个对象</li>').join('')+'</ul>'+
    '<p>原记录保持只读。'+(window.AtlasWindow?'资料在本窗口跨聊天保留，换人前请清除。':'资料仅保留在当前页面内存中。')+'</p>'+
    '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="apply-workspace">确认打开</button></div>');
@@ -586,6 +587,7 @@ function applyPresentation(){
     const old=privateLayouts.composition,next=plan.layouts.composition;
     next.notes=structuredClone(old.notes||[]);next.marks=structuredClone(old.marks||[]);
     const ids=new Set(next.blocks.flatMap(b=>b.ids));
+    next.threads=structuredClone(old.threads||[]);AtlasThreads.reconcile(next.threads,ids);
     AtlasMarks.detach(next.marks,new Set(next.marks.map(m=>m.anchor).filter(id=>id&&!ids.has(id))),new Map(old.map.locations));
     AtlasNotes.detach(next.notes,new Set(next.notes.map(n=>n.anchor).filter(id=>id&&!ids.has(id))),new Map(old.map.locations));
   }
@@ -602,6 +604,9 @@ function applyPresentation(){
 function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function act(a){let n=selected();switch(a){
  case 'dismiss-local':$('dialog').close();break;
+ case 'edition-all':previewEdition(true);break;
+ case 'edition':previewEdition();break;
+ case 'connect':editThread(null,[...multi].filter(id=>visible.includes(id)));break;
  case 'preview-workspace':previewWorkspaceSave();break;
  case 'download-workspace':saveWorkspace();break;
  case 'apply-workspace':openWorkspace();break;

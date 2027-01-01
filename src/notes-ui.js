@@ -103,7 +103,7 @@ function noteStart(anchor){
  return {x:(best.x-ax)/scale+(anchor?0:cx),y:(best.y-ay)/scale+(anchor?0:cy)};
 }
 function positionNotes(){
- positionMarks();
+ positionMarks();positionThreads();
  if(!composing||!privateSession||!notes.length)return;
  const {cx,cy,scale}=map.camera(),layer=$('note-layer');
  const w=layer.clientWidth,h=layer.clientHeight;
@@ -132,8 +132,8 @@ function showNotes(){
  const layer=$('note-layer'),enabled=composing&&privateSession;
  noteDrag=null;layer.replaceChildren();$('note-links').replaceChildren();
  if(!composing&&createTool!=='select')selectTool('select');
- $('notes').querySelector('span').textContent='列表'+(enabled&&(notes.length+marks.length)?' '+(notes.length+marks.length):'');
- showMarks();
+ $('notes').querySelector('span').textContent='列表'+(enabled&&(notes.length+marks.length+threads.length)?' '+(notes.length+marks.length+threads.length):'');
+ showMarks();showThreads();
  if(!enabled)return;
  if(notes.length||marks.length)$('empty').hidden=true;
  for(const n of notes){
@@ -177,11 +177,12 @@ function noteMenu(){
  const target=included().has(S.focus)?S.focus:null;
  modal('便签、文本与标记','<div class="actions"><button id="new-note">写空白便签</button><button id="new-text">写文本</button>'+
    (target?'<button id="anchor-note">关联选中项</button>':'')+'</div>'+
-   '<p>拖动便签或标记边缘可移动，点击可编辑。另存私人工作区可保留文字、标记和修订。呈现方案不含这些内容。</p>'+
-   markRows()+notes.map((n,i)=>'<button class="note-row" data-note-index="'+i+'">'+E(n.revisions.at(-1).text.slice(0,54))+
+   '<p>多选两项可添加临时连线。拖动便签或标记边缘可移动，点击可编辑。另存私人工作区可保留文字、标记和修订。呈现方案不含这些内容。</p>'+
+   threadRows()+markRows()+notes.map((n,i)=>'<button class="note-row" data-note-index="'+i+'">'+E(n.revisions.at(-1).text.slice(0,54))+
    '<small>'+E(n.lost?'失去锚点':n.anchor?V.byId.get(n.anchor)?.title:n.kind==='text'?'文本':'空白便签')+'</small></button>').join(''));
  $('new-note').onclick=()=>editNote(null);$('new-text').onclick=()=>editNote(null,null,null,'text');
  if(target)$('anchor-note').onclick=()=>editNote(null,target);
+ for(const btn of $('dialog-body').querySelectorAll('[data-thread]'))btn.onclick=()=>editThread(threads[+btn.dataset.thread]);
  for(const btn of $('dialog-body').querySelectorAll('[data-mark-index]'))btn.onclick=()=>editMark(marks[+btn.dataset.markIndex]);
  for(const btn of $('dialog-body').querySelectorAll('[data-note-index]'))btn.onclick=()=>editNote(notes[+btn.dataset.noteIndex]);
 }

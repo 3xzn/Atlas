@@ -52,6 +52,7 @@ async function test(browser){
  await el('#stamp-name').fill('测试图章');await act('confirm-lock');
  const anchor='local-2::'+source.questions[0].id;
  await page.evaluate(id=>markSelected(id),anchor);
+ await page.evaluate(id=>{editThread(null,[id,[...included()].find(k=>k!==id)]);$('thread-text').value='快照对照';$('thread-save').click()},anchor);
  const originalMark=await page.evaluate(()=>markPoint(marks[0]));
  const before=await state();
  for(const data of [core,other,{version:9,questions:[]}]){
@@ -79,6 +80,8 @@ async function test(browser){
  await update(next);await act('apply-update');
  const old=JSON.parse(before),now=JSON.parse(await state());
  assert.equal(now.layouts.composition.marks[0].lost,anchor);
+ assert.ok(now.layouts.composition.threads[0].lost.includes(anchor));
+ assert.equal(await page.locator('#thread-layer path').count(),0);
  assert.deepEqual(await page.evaluate(()=>markPoint(marks[0])),originalMark);
  assert.equal(now.blocks[0].name,old.blocks[0].name);
  assert.equal(now.blocks[0].ids.length,3);

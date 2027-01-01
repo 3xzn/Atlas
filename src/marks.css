@@ -1,3 +1,15 @@
+#edition-preview article{border-top:1px solid var(--border);padding:16px 0}
+#edition-preview article h3{margin:8px 0}
+#edition-preview .edition-include-label{display:inline-flex;float:right;margin:0}
+#edition-preview article:has(.edition-include:not(:checked)) h3{opacity:.55}
+#edition-preview .edition-text:has(:disabled){opacity:.55}
+#edition-summary{font-weight:600;margin-right:auto}
+#thread-layer{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#thread-layer path{fill:none;stroke:#b04485;stroke-width:2;stroke-dasharray:6 5}
+#thread-layer text{font-size:12px;font-weight:600;fill:#9c2668;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+#plot:not(.writing) #thread-layer text{pointer-events:all;cursor:pointer}
+#thread-layer g:is(:hover,:focus-visible) path{stroke-width:3.5}
+#thread-text,.edition-text{width:100%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere}
 #mark-layer{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;touch-action:none}
 #mark-layer.drawing{pointer-events:all;cursor:crosshair;z-index:2}
 #plot:has(#placement-banner:not([hidden])) #mark-layer{visibility:hidden}
