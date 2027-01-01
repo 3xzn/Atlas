@@ -121,11 +121,11 @@ function atlasResearch({rpc,reply,records,selectedRecords}){
    const box=nodeMarkBox(ids[0],type);
    return box?{style:{kind:type,color:type==='circle'?'rose':'amber',...markGeometry(box,ids[0])}}:null;
  }
- function applyPlan(type,ids,data,r){
+ function guardedEdit(commit){
    // A failed draw must not leave an invisible edit in the next save or undo entry.
-   const before={marks,threads,notes:notes.slice(),map:map.snapshot(),camera:map.camera(),
+   const before={marks,threads,notes:structuredClone(notes),map:map.snapshot(),camera:map.camera(),
      past:historyPast.slice(),future:historyFuture.slice(),head:historyHead,privateSession};
-   try{return commitPlan(type,ids,data,r)}
+   try{return commit()}
    catch{
      marks=before.marks;threads=before.threads;notes=before.notes;
      if(privateSession!==before.privateSession){
@@ -155,7 +155,7 @@ function atlasResearch({rpc,reply,records,selectedRecords}){
      beginPrivateCanvas();
      // Publish one history entry with both positions and the signed explanation.
      notes.push(note);
-     if(!map.arrange(ids)){notes.pop();return false}
+     if(!map.arrange(ids))throw Error('Arrangement no longer possible');
    }else{
      const next=marks.concat({id:'mark-'+r.ticket,anchor,lost:null,revisions:[{...r,...data.style}]});
      AtlasMarks.validate(next,included(),true);
@@ -189,7 +189,7 @@ function atlasResearch({rpc,reply,records,selectedRecords}){
      let applied=false;
      if(token?.ok&&valid()&&AtlasNotes.validAgent(r)&&r.ticket===request.id&&r.text===text&&
         r.session===request.session&&r.preset===request.preset){
-       try{applied=applyPlan(type,ids,data,r)}catch{applied=false}
+       try{applied=guardedEdit(()=>commitPlan(type,ids,data,r))}catch{applied=false}
      }
      const ack=token?.ok&&await rpc({action:'ack',id:request.id,lease:token.lease,applied});
      if(!save.isConnected||!$('dialog').open)return;
@@ -197,5 +197,5 @@ function atlasResearch({rpc,reply,records,selectedRecords}){
      $('dialog').close();toast(ack?.ok?'已写入 Agent 署名改动，可撤销':'已写入，工具回执未确认，请勿重复操作');
    };
  }
- return {label,read,propose};
+ return {label,read,propose,guardedEdit};
 }

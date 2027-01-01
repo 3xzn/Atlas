@@ -103,6 +103,21 @@ module.exports=async function cases({tool,writer,exec,call,list,deny,submit,revi
  await pick(2);
  const state=()=>frame.evaluate(()=>({points:visible.map(id=>map.point(id)),count:notes.length}));
  const before=await state();
+ const noMove=submit('无法排布','arrange');await review();
+ await frame.evaluate(()=>{
+   const arrange=map.arrange;
+   map.arrange=(ids,preview)=>{
+     if(preview)return arrange(ids,true);
+     map.arrange=arrange;
+     arrange(ids);
+     return false;
+   };
+ });
+ await click('#proposal-add');await deny(noMove);
+ await el('#proposal-error').filter({hasText:'未写入'}).waitFor();
+ assert.deepEqual(await state(),before);
+ await click('#dialog-close');await pick(2);
+ console.log('PASS 排布失败回滚位置及署名说明，客户端与工具均不报写入成功');
  await accept('arrange','整理证据');
  const after=await state();
  assert.equal(after.count,before.count+1);assert.deepEqual(after.points[0],before.points[0]);

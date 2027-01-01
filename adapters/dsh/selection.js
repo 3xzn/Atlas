@@ -91,16 +91,15 @@ function atlasSelection(port){
      const r=token?.revision;
      if(same()&&!importing&&!presentationBusy&&token?.ok&&AtlasNotes.validAgent(r)&&r.ticket===request.id&&
          r.session===request.session&&r.preset===request.preset&&r.text===text&&(!n||n===get())){
-       const before=structuredClone(notes);
-       try{
+       applied=research.guardedEdit(()=>{
          if(n)n.revisions.push(r);
          else{
            beginPrivateCanvas();
            notes.push({id:'note-'+r.ticket,anchor:place,lost:null,...noteStart(place),
              ...(type==='text'?{kind:'text'}:{}),revisions:[r]});
          }
-         showNotes();persist();applied=true;
-       }catch{notes=before;showNotes();persist()}
+         showNotes();persist();return true;
+       });
      }
      const ack=token?.ok&&await rpc({action:'ack',id:request.id,lease:token.lease,applied});
      if(!save.isConnected||!$('dialog').open)return;

@@ -6,21 +6,95 @@ function editionFile(items){
    const add=(parent,tag,text)=>{
      const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
    };
+   const textLength=node=>node.nodeType===3?Array.from(node.data).length:[...node.childNodes].reduce((sum,child)=>sum+textLength(child),0);
+   const offsetIn=(body,container,offset)=>{
+     const range=document.createRange();
+     range.selectNodeContents(body);range.setEnd(container,offset);
+     return textLength(range.cloneContents());
+   };
+   const position=ex=>'原文第 '+(ex.start+1)+(ex.end===ex.start+1?' 字':'–'+ex.end+' 字')+' · 偏移 '+ex.start+'–'+ex.end;
    add(document.querySelector('header'),'span',items.length+' 项 · 离线副本');
+   const help=document.createElement('div');help.className='edition-help';help.textContent='划选本项正文后点「摘录所选」；取消勾选的随附批注不会带入另存件。';
+   document.querySelector('output').after(help);
+   const keeps=[];
    items.forEach((item,i)=>{
+     if(typeof item.kind!=='string')item.kind=String(item.kind??'');
+     if(typeof item.title!=='string')item.title=String(item.title??'');
+     if(typeof item.text!=='string')item.text=String(item.text??'');
+     if(typeof item.comment!=='string')item.comment=String(item.comment??'');
+     item.annotations=Array.isArray(item.annotations)?item.annotations:[];
+     const points=Array.from(item.text);
+     item.excerpts=(Array.isArray(item.excerpts)?item.excerpts:[]).filter(ex=>ex&&typeof ex.text==='string'&&Number.isInteger(ex.start)&&Number.isInteger(ex.end)&&ex.start>=0&&ex.end>ex.start&&ex.end<=points.length&&points.slice(ex.start,ex.end).join("")===ex.text).slice(0,20).map(ex=>({text:ex.text,start:ex.start,end:ex.end}));
      const card=add(main,'article','');
+     card.dataset.editionItem=String(i);
      add(card,'small',String(i+1).padStart(2,'0')+'   /   '+item.kind);
      add(card,'h2',item.title);
-     if(item.text)add(card,'p',item.text);
-     for(const line of item.annotations)add(card,'blockquote',line);
+     let body=null;
+     if(item.text){body=add(card,'p',item.text);body.className='edition-original-text';body.dataset.editionBody=String(i);}
+     const tools=add(card,'div','');tools.className='edition-excerpt-tools';
+     const take=add(tools,'button','摘录所选');take.type='button';take.className='edition-excerpt-add';take.dataset.editionExcerptAdd=String(i);
+     if(!body)take.disabled=true;
+     take.addEventListener('mousedown',event=>event.preventDefault());
+     const count=add(tools,'span','');count.className='edition-excerpt-count';count.dataset.editionExcerptCount=String(i);
+     const list=add(card,'div','');list.className='edition-excerpts';list.dataset.editionExcerpts=String(i);
+     const note=add(card,'div','');note.className='edition-item-status';note.setAttribute('role','status');note.setAttribute('aria-live','polite');
+     const changed=()=>{document.querySelector('output').textContent='有修改，尚未另存'};
+     const renderExcerpts=()=>{
+       list.replaceChildren();
+       item.excerpts.forEach((ex,j)=>{
+         const row=add(list,'div','');row.className='edition-excerpt';row.dataset.editionExcerpt=String(j);row.dataset.start=String(ex.start);row.dataset.end=String(ex.end);
+         const excerptMain=add(row,'div','');excerptMain.className='edition-excerpt-main';
+         add(excerptMain,'small',position(ex)).className='edition-excerpt-loc';
+         add(excerptMain,'div',ex.text).className='edition-excerpt-text';
+         const remove=add(row,'button','删除摘录');remove.type='button';remove.className='edition-excerpt-remove';remove.dataset.editionExcerptRemove=String(j);
+         remove.setAttribute('aria-label','删除个人摘录：'+position(ex));
+         remove.onclick=()=>{
+           item.excerpts.splice(j,1);renderExcerpts();note.textContent='已删除个人摘录';changed();
+         };
+       });
+       count.textContent='个人摘录 '+item.excerpts.length+' / 20';
+     };
+     take.onclick=()=>{
+       if(!body)return note.textContent='本项没有可摘录的正文';
+       if(item.excerpts.length>=20)return note.textContent='每项最多摘录 20 条，请先删除一条';
+       const selection=window.getSelection();
+       if(!selection||!selection.rangeCount||selection.isCollapsed)return note.textContent='请先在本项正文中划选一段文字';
+       const range=selection.getRangeAt(0);
+       if(range.collapsed)return note.textContent='请先在本项正文中划选一段文字';
+       if(!body.contains(range.startContainer)||!body.contains(range.endContainer))return note.textContent='只能摘录同一项正文内的文字';
+       const text=selection.toString();
+       if(!text)return note.textContent='请先在本项正文中划选一段文字';
+       const start=offsetIn(body,range.startContainer,range.startOffset),end=offsetIn(body,range.endContainer,range.endOffset);
+       if(start===end||points.slice(start,end).join("")!==text)return note.textContent='请先在本项正文中划选一段文字';
+       if(item.excerpts.some(ex=>ex.start===start&&ex.end===end))return note.textContent='同一位置的这段原文已摘录';
+       item.excerpts.push({text,start,end});renderExcerpts();note.textContent='已摘录 · '+position({start,end});changed();
+     };
+     renderExcerpts();
+     const keepBoxes=[];
+     for(const [j,line] of item.annotations.entries()){
+       const carry=add(card,'label','');carry.className='edition-annotation-carry';
+       const box=document.createElement('input');box.type='checkbox';box.className='edition-annotation-keep';box.dataset.editionAnnotation=String(j);box.checked=true;
+       carry.append(box,document.createTextNode(' 携带这条随附批注'));keepBoxes.push(box);
+       const quote=add(card,'blockquote',line);quote.className='edition-attached';quote.dataset.editionAnnotation=String(j);
+       box.onchange=()=>{
+         note.textContent=box.checked?'将携带这条随附批注':'不携带这条随附批注；本页仍保留原件';changed();
+       };
+     }
+     keeps.push(keepBoxes);
      const field=add(card,'label','我的批注');
      const input=add(field,'textarea','');
-     input.value=item.comment;input.rows=3;input.placeholder='写下看法，再另存一份 HTML';
-     input.oninput=()=>{item.comment=input.value;document.querySelector('output').textContent='有修改，尚未另存'};
+     input.value=item.comment;input.rows=3;input.placeholder='写下看法，再另存一份 HTML';input.className='edition-comment';input.dataset.editionComment=String(i);
+     input.oninput=()=>{item.comment=input.value;note.textContent='';changed()};
    });
    document.getElementById('edition-again').onclick=()=>{
+     const clean=items.map((item,i)=>({
+       kind:item.kind,title:item.title,text:item.text,
+       annotations:item.annotations.filter((_,j)=>keeps[i][j]&&keeps[i][j].checked).map(String),
+       excerpts:item.excerpts.map(ex=>({text:ex.text,start:ex.start,end:ex.end})),
+       comment:item.comment
+     }));
      const a=document.createElement('a');
-     a.href=URL.createObjectURL(new Blob([build(items)],{type:'text/html;charset=utf-8'}));
+     a.href=URL.createObjectURL(new Blob([build(clean)],{type:'text/html;charset=utf-8'}));
      a.download='Atlas-选编-修订.html';document.body.append(a);a.click();a.remove();
      setTimeout(()=>URL.revokeObjectURL(a.href),1500);
      document.querySelector('output').textContent='已发起下载，请保留新文件';
@@ -38,13 +112,41 @@ function editionFile(items){
  small,label,output,span{color:#24655b;font-size:14px}p,blockquote,h2{white-space:pre-wrap}
  blockquote{background:#eaf2ed;border-left:3px solid #368579;margin:12px 0;padding:8px 16px}
  textarea{display:block;margin-top:6px;width:100%;font:16px/1.6 system-ui;padding:12px;border:1px solid #bdccc5;border-radius:8px;resize:vertical}
+ .edition-help{margin:14px 0 0;color:#24655b;font-size:14px}
+ .edition-excerpt-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 4px}
+ .edition-excerpt-tools .edition-excerpt-add,.edition-excerpt-remove{margin-left:0;background:#eaf2ed;color:#165b54;border:1px solid #8ab6aa;border-radius:6px;padding:5px 10px;font:14px/1.5 system-ui;cursor:pointer;user-select:none}
+ .edition-excerpt-tools .edition-excerpt-add:hover,.edition-excerpt-remove:hover{background:#dcebe2}
+ .edition-excerpt-add:focus-visible,.edition-excerpt-remove:focus-visible{outline:2px solid #165b54;outline-offset:2px}
+ .edition-excerpts{display:grid;gap:8px;margin:10px 0}.edition-excerpts:empty{display:none}
+ .edition-excerpt{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;background:#f2f6f1;border-left:3px solid #67a393;border-radius:6px;padding:8px 10px 8px 12px}
+ .edition-excerpt-main{min-width:0;flex:1}.edition-excerpt-text{white-space:pre-wrap;overflow-wrap:anywhere}
+ .edition-excerpt-count,.edition-item-status{color:#24655b;font-size:14px}.edition-item-status:empty{display:none}
+ .edition-annotation-carry{display:inline-flex;gap:6px;align-items:center;margin-top:10px;cursor:pointer}
  </style></head><body><header><strong>Atlas · 选编</strong><button id="edition-again">另存 HTML</button></header>
  <output>原文只读 · 批注需另存，关闭页面不会自动保存</output><main></main>
  <script>(${openEdition})(${data},${editionFile})<${'/'}script></body></html>`;
 }
-function previewEdition(all=false){
+function chooseEditionRanges(){
  if(!composing)return;
- const pool=included(),ids=all?[...pool]:[...(multi.size?multi:[S.focus])].filter(id=>pool.has(id)&&visible.includes(id));
+ const choices=blocks.filter(b=>b.ids.length);
+ if(!choices.length)return toast('请先将内容加入画布');
+ modal('按范围选编','<p>按画布范围顺序合并，重复项只保留一次。含折叠及隐藏的对象，下一步可逐项取消。最多 200 项。</p>'+
+   choices.map(b=>'<label><input type="checkbox" class="edition-range"> '+E(blockDisplay(b))+' · '+b.ids.length+' 项</label>').join('')+
+   '<div class="actions"><button id="edition-range-next" disabled></button><button data-act="dismiss-local">取消</button></div>');
+ const boxes=[...document.querySelectorAll('.edition-range')],next=$('edition-range-next');
+ const picked=()=>[...new Set(choices.flatMap((b,i)=>boxes[i].checked?b.ids:[]))];
+ const update=()=>{
+   const n=picked().length;
+   next.textContent='预览 '+n+' 项';
+   next.disabled=!n||n>200;
+ };
+ for(const box of boxes)box.onchange=update;
+ next.onclick=()=>previewEdition(false,picked());
+ update();
+}
+function previewEdition(all=false,range=null){
+ if(!composing)return;
+ const pool=included(),ids=range?range.filter(id=>pool.has(id)):all?[...pool]:[...(multi.size?multi:[S.focus])].filter(id=>pool.has(id)&&visible.includes(id));
  if(!ids.length)return toast('请先将内容加入画布，选择要带出的节点');
  if(ids.length>200)return toast('每次最多选编 200 项，请用多选缩小范围');
  const rows=ids.map(id=>{
