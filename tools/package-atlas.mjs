@@ -187,7 +187,10 @@ export function packageAtlas(mode, destination, options = {}) {
   const version = readVersion(root);
   const plan = planFor(mode)
     .map(entry => {
-      const bytes = readRegularSource(root, entry.source);
+      const source = readRegularSource(root, entry.source);
+      // Match build-dsh.mjs even in older Windows checkouts with a CRLF license.
+      const bytes = entry.source === 'LICENSE'
+        ? Buffer.from(source.toString('utf8').replaceAll('\r\n', '\n')) : source;
       return { ...entry, bytes, sha256: sha256(bytes) };
     })
     .sort((a, b) => (a.target < b.target ? -1 : a.target > b.target ? 1 : 0));

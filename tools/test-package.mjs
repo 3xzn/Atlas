@@ -80,7 +80,7 @@ function treeState(base) {
 function expectedFiles(mode) {
   const standalone = new Map([
     [HTML, path.join(DIST, HTML)],
-    ['LICENSE', path.join(ROOT, 'LICENSE')],
+    ['LICENSE', path.join(PLUGIN_DIST, 'LICENSE')],
     ['CORE-LICENSE', path.join(ROOT, 'vendor', 'core-v06', 'LICENSE')],
   ]);
   const plugin = new Map(PLUGIN_FILES.map(file => [
@@ -191,6 +191,8 @@ try {
   check('extra source sentinels are excluded in every mode', () => {
     const fixture = path.join(temporaryRoot, 'fixture-with-sentinels');
     buildFixture(fixture);
+    fs.writeFileSync(path.join(fixture, 'LICENSE'),
+      fs.readFileSync(path.join(PLUGIN_DIST, 'LICENSE'), 'utf8').replaceAll('\n', '\r\n'));
     const sentinels = [
       [['dist', 'PRIVATE-dist-sentinel.txt'], 'dist sentinel'],
       [['dist', 'Atlas-私人工作区.atlas.json'], 'private workspace sentinel'],
