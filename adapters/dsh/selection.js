@@ -6,6 +6,7 @@ function atlasSelection(port){
  $('create-dock').append(button);
  let seq=0;
  const waiting=new Map();
+ const research=atlasResearch({rpc,reply,records,selectedRecords});
  port.onmessage=({data})=>{
    if(data?.kind==='atlas-response')waiting.get(data.seq)?.(data.result);
  };
@@ -33,7 +34,7 @@ function atlasSelection(port){
    const message=!result?.ok?'请求服务不可用，请检查宿主和当前权限。':'暂无等候中的请求。';
    modal('Agent · 请求',intro+(pending.length?'':'<p>'+message+'</p>')+
      pending.map((r,i)=>'<div class="source"><b>会话 '+E(r.session)+'</b><p>'+E(r.cwd)+'</p>'+
-       '<div class="actions"><button data-review="'+i+'">'+(r.proposal?'审核署名写入':'核对本次内容')+'</button><button data-deny="'+i+'">拒绝</button></div></div>').join('')+
+       '<div class="actions"><button data-review="'+i+'">'+(r.proposal?'审核署名写入 · '+E(research.label(r.proposal.type)):'核对本次内容 · '+E(research.label(r.scope)))+'</button><button data-deny="'+i+'">拒绝</button></div></div>').join('')+
        '<div class="actions"><button id="agent-refresh">刷新请求</button><button data-act="dismiss-local">关闭</button></div>');
    $('agent-refresh').onclick=list;
    for(const el of $('dialog-body').querySelectorAll('[data-review]'))el.onclick=()=>preview(pending[+el.dataset.review]);
@@ -58,6 +59,7 @@ function atlasSelection(port){
      return;
    }
    const {type,text}=request.proposal;
+   if(!['note','text'].includes(type))return research.propose(request);
    const epoch=presentationEpoch,head=historyHead,scope=layoutKey(),anchor=included().has(S.focus)?S.focus:null;
    const options=notes.map((n,i)=>(n.kind||'note')===type?
      '<option value="'+i+'">修订 · '+E(n.revisions.at(-1).text.slice(0,50))+'</option>':'').join('');
@@ -87,7 +89,7 @@ function atlasSelection(port){
      const token=await rpc({action:'claim',id:request.id});
      let applied=false;
      const r=token?.revision;
-     if(same()&&token?.ok&&AtlasNotes.validAgent(r)&&r.ticket===request.id&&
+     if(same()&&!importing&&!presentationBusy&&token?.ok&&AtlasNotes.validAgent(r)&&r.ticket===request.id&&
          r.session===request.session&&r.preset===request.preset&&r.text===text&&(!n||n===get())){
        const before=structuredClone(notes);
        try{
@@ -109,7 +111,8 @@ function atlasSelection(port){
 
  function preview(request){
    if(request.proposal)return reviewProposal(request);
-   const ids=selectedRecords(),epoch=presentationEpoch,view=layoutKey();
+   if(request.scope&&request.scope!=='selection')return research.read(request);
+   const ids=selectedRecords(),epoch=presentationEpoch,view=layoutKey(),head=historyHead;
    const options=notes.map((n,i)=>'<option value="'+i+'">'+E(n.revisions.at(-1).text.slice(0,48))+'</option>').join('');
    modal('核对后仅发送一次','<b>会话 '+E(request.session)+'</b><p>'+E(request.cwd)+'</p>'+
      '<p>只发送下方展示的文字。结果将进入这次聊天，可能被模型及聊天记录保留。发送后无法撤回。</p>'+
@@ -138,7 +141,7 @@ function atlasSelection(port){
    for(const id of ['share-note','share-records'])if($(id))$(id).onchange=update;
    update();
    send.onclick=()=>{
-     if(epoch!==presentationEpoch||view!==layoutKey()||JSON.stringify(ids)!==JSON.stringify(selectedRecords())||
+     if(importing||presentationBusy||head!==historyHead||epoch!==presentationEpoch||view!==layoutKey()||JSON.stringify(ids)!==JSON.stringify(selectedRecords())||
         reviewed!==JSON.stringify(selection())||request.expires<=Date.now()){
        send.disabled=true;output.textContent='请求已失效或选择有变化，请重新核对。';return;
      }

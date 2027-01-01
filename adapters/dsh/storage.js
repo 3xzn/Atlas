@@ -40,7 +40,7 @@ export function archiveService(ctx){
    if(!okText(text))return failed('size');
    if(fresh&&!okName(name))return failed('name');
    const file=JSON.parse(text);
-   if(!/^atlas-workspace\/[123456]$/.test(file.schema)||!Array.isArray(file.sources)||
+   if(!/^atlas-workspace\/[1-7]$/.test(file.schema)||!Array.isArray(file.sources)||
      !file.presentation||typeof file.checksum!=='string')return failed('invalid');
    if(!fresh&&text===row.text)return {ok:true,board:meta(id,row)};
    const key=fresh?randomUUID():id;

@@ -4,6 +4,11 @@ const markNames={highlight:'高亮',circle:'圈画'};
 const markColors={amber:'琥珀',mint:'薄荷',rose:'玫红',blue:'蓝色'};
 const markLayer=document.getElementById('mark-layer');
 const latestMark=m=>m.revisions.at(-1);
+const markBy=r=>r.by==='agent'?'Agent 标记':'本地标记';
+const markByline=r=>r.by==='agent'?'Agent · '+E(r.preset)+' · '+E(r.session):'本地填写';
+function localMarkRevision(shape){
+ return {by:'local',at:Date.now(),kind:shape.kind,color:shape.color,x:shape.x,y:shape.y,w:shape.w,h:shape.h};
+}
 function markPoint(m,r=latestMark(m)){
  const p=m.anchor&&map.point(m.anchor);
  return {x:r.x+(p?.x||0),y:r.y+(p?.y||0)};
@@ -11,8 +16,8 @@ function markPoint(m,r=latestMark(m)){
 function markRows(){
  return marks.map((m,i)=>{
    const r=latestMark(m);
-   return '<button class="note-row" data-mark-index="'+i+'">'+markColors[r.color]+' · '+markNames[r.kind]+
-     '<small>'+E(m.lost?'失去锚点':m.anchor?V.byId.get(m.anchor)?.title:'画布标记')+' · '+m.revisions.length+' 版</small></button>';
+   return '<button class="note-row" data-mark-index="'+i+'">'+markBy(r)+' · '+markColors[r.color]+' · '+markNames[r.kind]+
+      '<small>'+E(m.lost?'失去锚点':m.anchor?V.byId.get(m.anchor)?.title:'画布标记')+' · '+m.revisions.length+' 版</small></button>';
  }).join('');
 }
 function resetMarkGesture(){
@@ -67,7 +72,9 @@ function showMarks(){
  }
 }
 function commitMark(m,shape){
- const r={...shape,by:'local',at:Date.now()};
+ // Local edits keep only geometry and style. Never inherit Agent attribution,
+ // proposal text, session, preset, ticket or an older timestamp.
+ const r=localMarkRevision(shape);
  const fresh=!marks.includes(m);
  if(fresh&&marks.length>=AtlasMarks.MAX_MARKS){toast('标记已达上限，请先移除部分标记');return}
  if(m.revisions.length>=AtlasMarks.MAX_REVISIONS){toast('已达 100 次修订，请新建标记');return}
@@ -76,22 +83,30 @@ function commitMark(m,shape){
  m.revisions.push(r);
  selectTool('select');showNotes();persist();
 }
-function newMark(box,anchor=null){
+function markGeometry(box,anchor){
  const {cx,cy,scale}=map.camera(),p=anchor&&map.point(anchor);
  const x=(box.x-markLayer.clientWidth/2)/scale+cx-(p?.x||0);
  const y=(box.y-markLayer.clientHeight/2)/scale+cy-(p?.y||0);
- commitMark({id:'mark-'+crypto.randomUUID(),anchor,lost:null,revisions:[]},
-   {kind:markKind,color:markColor,x,y,w:box.w/scale,h:box.h/scale});
+ return {x,y,w:box.w/scale,h:box.h/scale};
 }
-function markSelected(id=S.focus){
+function newMark(box,anchor=null){
+ commitMark({id:'mark-'+crypto.randomUUID(),anchor,lost:null,revisions:[]},
+   {kind:markKind,color:markColor,...markGeometry(box,anchor)});
+}
+function nodeMarkBox(id,style){
  const node=[...$('net').querySelectorAll('.node')].find(el=>el.dataset.id===id);
- if(!node||!included().has(id)){toast('请选择画布中的节点，或拖动划出范围');return}
+ if(!node||!included().has(id))return null;
  const b=node.getBoundingClientRect(),base=markLayer.getBoundingClientRect();
  // Widen a ring around a long title only slightly, so it doesn't also
  // enclose the adjacent node. Leave more room above and below the text.
- const dx=markKind==='circle'?Math.max(7,Math.min(b.width*.12,b.height*.2)):5;
- const dy=markKind==='circle'?Math.max(9,Math.min(b.width*.065,b.height*.5)):3;
- newMark({x:b.x-base.x-dx,y:b.y-base.y-dy,w:b.width+2*dx,h:b.height+2*dy},id);
+ const dx=style==='circle'?Math.max(7,Math.min(b.width*.12,b.height*.2)):5;
+ const dy=style==='circle'?Math.max(9,Math.min(b.width*.065,b.height*.5)):3;
+ return {x:b.x-base.x-dx,y:b.y-base.y-dy,w:b.width+2*dx,h:b.height+2*dy};
+}
+function markSelected(id=S.focus){
+ const box=nodeMarkBox(id,markKind);
+ if(!box){toast('请选择画布中的节点，或拖动划出范围');return}
+ newMark(box,id);
 }
 function markBox(d,e){
  const rect=markLayer.getBoundingClientRect();
@@ -127,7 +142,7 @@ markLayer.onpointerup=e=>{
  }else if(tap)editMark(d.item);
  else{
    const r=latestMark(d.item),s=map.camera().scale;
-   commitMark(d.item,{...r,x:r.x+dx/s,y:r.y+dy/s});
+   commitMark(d.item,{kind:r.kind,color:r.color,x:r.x+dx/s,y:r.y+dy/s,w:r.w,h:r.h});
  }
 };
 markLayer.onlostpointercapture=markLayer.onpointercancel=e=>{
@@ -141,14 +156,18 @@ function editMark(m){
  selectTool('select');
  const r=latestMark(m);
  const choices=(items,value)=>Object.entries(items).map(([k,v])=>'<option value="'+k+'"'+(k===value?' selected':'')+'>'+v+'</option>').join('');
+ const history=m.revisions.slice().reverse().map((v,i)=>
+   '<p>'+markByline(v)+' · '+E(new Date(v.at).toLocaleString())+' · '+markNames[v.kind]+' / '+markColors[v.color]+
+   (i?' <button data-mark-revert="'+(m.revisions.length-i-1)+'">恢复此版</button>':' · 当前')+'</p>'+
+   (v.by==='agent'?'<p class="note-revision">'+E(v.text)+'</p>':'')).join('');
  modal('编辑标记','<p>'+E(m.lost?'失去锚点 · '+m.lost:m.anchor?'跟随 · '+V.byId.get(m.anchor)?.title:'自由画布 · 独立标记')+'</p>'+
    '<label>样式<select id="mark-kind">'+choices(markNames,r.kind)+'</select></label>'+
    '<label>颜色<select id="mark-color">'+choices(markColors,r.color)+'</select></label>'+
    '<label>大小<select id="mark-size">'+choices({'0.8':'缩小 20%','1':'保持原大小','1.25':'放大 25%'},'1')+'</select></label>'+
    '<div class="actions"><button id="mark-save">保存标记</button><button id="mark-find">定位</button><button id="mark-delete">移除</button></div>'+
-   '<details><summary>标记修订 · '+m.revisions.length+'</summary>'+m.revisions.slice().reverse().map((v,i)=>
-     '<p>本地填写 · '+E(new Date(v.at).toLocaleString())+' · '+markNames[v.kind]+' / '+markColors[v.color]+
-     (i?' <button data-mark-revert="'+(m.revisions.length-i-1)+'">恢复此版</button>':' · 当前')+'</p>').join('')+'</details>');
+   '<details><summary>标记修订 · '+m.revisions.length+'</summary>'+
+   (m.revisions.some(v=>v.by==='agent')?'<small>Agent 署名记录提交会话。随档导入的署名未经独立验证。</small>':'')+
+   history+'</details>');
  const close=()=>$('dialog').close();
  $('mark-find').onclick=()=>{close();const p=markPoint(m);map.resumeCamera({cx:p.x+r.w/2,cy:p.y+r.h/2,scale:map.camera().scale});persistCamera()};
  $('mark-delete').onclick=()=>{close();marks=marks.filter(v=>v!==m);showNotes();persist();

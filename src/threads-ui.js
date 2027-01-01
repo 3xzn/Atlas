@@ -2,10 +2,16 @@
 let threads=[];
 const threadTitle=(t,id)=>t.lost.includes(id)?'已失效 · '+id:V.byId.get(id)?.title||id;
 const threadPair=t=>[t.from,t.to].map(id=>threadTitle(t,id)).join(' ↔ ');
+const threadBy=r=>r.by==='agent'?'Agent 连线':'本地临时连线';
+const threadByline=r=>r.by==='agent'?'Agent · '+E(r.preset)+' · '+E(r.session):'本地填写';
+const localThreadRevision=text=>({by:'local',at:Date.now(),text});
 function threadRows(){
- return threads.map((t,i)=>'<button class="note-row" data-thread="'+i+'">临时连线'+
-  (t.lost.length?' · 失去端点':'')+' · '+E(t.revisions.at(-1).text)+
-  '<small>'+E(threadPair(t))+' · '+t.revisions.length+' 版</small></button>').join('');
+ return threads.map((t,i)=>{
+   const r=t.revisions.at(-1);
+   return '<button class="note-row" data-thread="'+i+'">'+threadBy(r)+
+   (t.lost.length?' · 失去端点':'')+' · '+E(r.text)+
+   '<small>'+E(threadPair(t))+' · '+t.revisions.length+' 版</small></button>';
+ }).join('');
 }
 function showThreads(){
  const layer=$('thread-layer');layer.replaceChildren();
@@ -48,24 +54,29 @@ function editThread(item,ids){
  }
  const t=item||{id:'thread-'+crypto.randomUUID(),from:ids[0],to:ids[1],lost:[],revisions:[]};
  const currentText=t.revisions.at(-1)?.text||'';
+ const history=item?t.revisions.map((r,i)=>
+   '<p>'+threadByline(r)+' · '+E(new Date(r.at).toLocaleString())+' · '+E(r.text)+(i<t.revisions.length-1?
+   ' <button data-thread-revert="'+i+'">恢复此版</button>':' · 当前')+'</p>').reverse().join(''):'';
  modal(item?'编辑临时连线':'新建临时连线','<p>'+E(threadPair(t))+'</p><p>'+
   (t.lost.length?'失去端点，保留说明和修订。重新加入同名节点也不会自动连接。':'个人批注 · 不改变原始关系。请保存私人工作区以保留修订。')+
   '</p><label>连线说明<textarea id="thread-text" rows="3" maxlength="300" placeholder="例如，两种解释是否用了同一条证据？">'+E(currentText)+'</textarea></label>'+
   '<div class="actions"><button class="primary" id="thread-save">保存连线</button>'+
   (item?'<button id="thread-delete">移除</button>':'')+'</div><p id="thread-error" role="alert"></p>'+
-  (item?'<details><summary>说明修订 · '+t.revisions.length+'</summary>'+t.revisions.map((r,i)=>
-    '<p>本地填写 · '+E(new Date(r.at).toLocaleString())+' · '+E(r.text)+(i<t.revisions.length-1?
-    ' <button data-thread-revert="'+i+'">恢复此版</button>':' · 当前')+'</p>').reverse().join('')+'</details>':''));
+  (item?'<details><summary>说明修订 · '+t.revisions.length+'</summary>'+
+    (t.revisions.some(r=>r.by==='agent')?'<small>Agent 署名记录提交会话。随档导入的署名未经独立验证。</small>':'')+
+    history+'</details>':''));
  const finish=()=>{$('dialog').close();showNotes();persist()};
  function commit(text){
-   if(!text.trim())return $('thread-error').textContent='请填写连线说明';
-   if(text===currentText)return $('dialog').close();
-   const revision={by:'local',at:Date.now(),text};
-   if(!item&&threads.length>=200||t.revisions.length>=100)return $('thread-error').textContent='最多 200 条连线，每条最多 100 版';
-   try{AtlasThreads.validate([{...t,revisions:[revision]}],included())}
-   catch{return $('thread-error').textContent='无法保存，请检查端点或说明'}
-   if(!item){beginPrivateCanvas();threads.push(t)}
-   t.revisions.push(revision);finish();
+  if(!text.trim())return $('thread-error').textContent='请填写连线说明';
+  if(text===currentText)return $('dialog').close();
+  // Editing and restoring an old version (including an Agent version) always
+  // creates a new local revision, never a copy of the old attribution.
+  const revision=localThreadRevision(text);
+  if(!item&&threads.length>=200||t.revisions.length>=100)return $('thread-error').textContent='最多 200 条连线，每条最多 100 版';
+  try{AtlasThreads.validate([{...t,revisions:[revision]}],included())}
+  catch{return $('thread-error').textContent='无法保存，请检查端点或说明'}
+  if(!item){beginPrivateCanvas();threads.push(t)}
+  t.revisions.push(revision);finish();
  }
  $('thread-save').onclick=()=>commit($('thread-text').value.trim());
  if(item)$('thread-delete').onclick=()=>{threads=threads.filter(v=>v!==t);finish()};

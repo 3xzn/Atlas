@@ -9,7 +9,7 @@ const read = file => fs.readFileSync(file,'utf8');
 const manifest = JSON.parse(read(path.join(adapter,'package.json')));
 const target = path.join(out,'client.js');
 const html = read(path.join(root,'dist','Atlas-自由画布.html'));
-const bridge = ['selection.js','archive-ui.js','frame.js'].map(f=>read(path.join(adapter,f))).join('\n').replaceAll('</script','<\\/script');
+const bridge = ['research.js','selection.js','archive-ui.js','frame.js'].map(f=>read(path.join(adapter,f))).join('\n').replaceAll('</script','<\\/script');
 const document = html.replace('/*ATLAS_STANDALONE*/true','false').replace(/<\/body>(?=<\/html>\s*$)/, () => '<script>'+bridge+'</script></body>');
 const client = read(path.join(adapter,'client.template.js'))
   .replace('/*ATLAS_TRANSPORT*/', () => read(path.join(adapter,'transport.js')))

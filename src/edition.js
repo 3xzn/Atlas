@@ -58,16 +58,19 @@ function previewEdition(all=false){
  }
  for(const m of marks){
    const i=ids.indexOf(m.anchor),r=latestMark(m);
-   if(i>=0)options[i].push({type:'mark',text:'本地标记 · '+markColors[r.color]+markNames[r.kind]});
+   if(i>=0)options[i].push(r.by==='agent'?
+     {type:'mark',text:'Agent 标记 · '+markColors[r.color]+markNames[r.kind]+' · '+r.text}:
+     {type:'mark',text:'本地标记 · '+markColors[r.color]+markNames[r.kind]});
  }
  for(const t of threads){
-   const a=ids.indexOf(t.from),b=ids.indexOf(t.to);
-   if(!t.lost.length&&a>=0&&b>=0)options[a].push({type:'thread',target:b,text:t.revisions.at(-1).text});
+   const a=ids.indexOf(t.from),b=ids.indexOf(t.to),r=t.revisions.at(-1);
+   if(!t.lost.length&&a>=0&&b>=0)options[a].push({type:'thread',target:b,text:r.text,agent:r.by==='agent'});
  }
  const optionText=(i,opt,active)=>{
    if(opt.type!=='thread')return opt.text;
    const target=active.get(opt.target);
-   return target===undefined?'临时连线（目标未带出） · '+opt.text:'临时连线 ↔ 第 '+target+' 项 · '+opt.text;
+   const label=opt.agent?'Agent 连线':'临时连线';
+   return target===undefined?label+'（目标未带出） · '+opt.text:label+' ↔ 第 '+target+' 项 · '+opt.text;
  };
  const validOption=(i,opt,active)=>active.has(i)&&(opt.type!=='thread'||active.has(opt.target));
  const initial=new Map(rows.map((_,i)=>[i,i+1]));

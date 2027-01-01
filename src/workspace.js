@@ -2,6 +2,7 @@
 // The only accepted data sources are JSON snapshots re-parsed by the normal importers.
 (function(root){
 'use strict';
+const ATTESTED='atlas-workspace/7';
 const LINKED='atlas-workspace/6';
 const MARKED='atlas-workspace/5';
 const AUTHORED='atlas-workspace/4',WRITING='atlas-workspace/3',SCHEMA='atlas-workspace/2',LEGACY='atlas-workspace/1',MAX_BYTES=24*1024*1024;
@@ -38,9 +39,11 @@ async function create(D,layouts,active,camera,view){
  const notes=layouts.composition?.notes||[];
  const marks=layouts.composition?.marks||[];
  const threads=layouts.composition?.threads||[];
- const schema=threads.length?LINKED:marks.length?MARKED:notes.some(n=>n.revisions.some(r=>r.by==='agent'))?AUTHORED:
-   !sources.length||notes.some(n=>n.kind==='text')?WRITING:notes.length?SCHEMA:LEGACY;
- const payload={schema,sources,presentation,labels,view,...(schema!==LEGACY?{notes}:{}),...(threads.length?{threads}:{}),...(marks.length||threads.length?{marks}:{})};
+ const attested=marks.some(m=>Array.isArray(m?.revisions)&&m.revisions.some(r=>r?.by==='agent'))||
+   threads.some(t=>Array.isArray(t?.revisions)&&t.revisions.some(r=>r?.by==='agent'));
+ const schema=attested?ATTESTED:threads.length?LINKED:marks.length?MARKED:notes.some(n=>n.revisions.some(r=>r.by==='agent'))?AUTHORED:
+    !sources.length||notes.some(n=>n.kind==='text')?WRITING:notes.length?SCHEMA:LEGACY;
+ const payload={schema,sources,presentation,labels,view,...(schema!==LEGACY?{notes}:{}),...(attested||threads.length?{threads}:{}),...(attested||marks.length||threads.length?{marks}:{})};
  const text=JSON.stringify({...payload,checksum:await checksum(payload)});
  await parse(text,D);
  return text;
@@ -48,7 +51,7 @@ async function create(D,layouts,active,camera,view){
 async function parse(text,D){
  check(bytes(text).length<=MAX_BYTES,'工作区超过 24 MiB');
  const file=JSON.parse(text.replace(/^\uFEFF/,''));
- const linked=file?.schema===LINKED,marked=linked||file?.schema===MARKED;
+ const attested=file?.schema===ATTESTED,linked=file?.schema===LINKED||attested,marked=linked||file?.schema===MARKED;
  check(fields(file,['schema','sources','presentation','labels','view','checksum',...(file?.schema!==LEGACY?['notes']:[]),...(marked?['marks']:[]),...(linked?['threads']:[])])&&accepts(file.schema));
  const {checksum:sum,...payload}=file;
  check(await checksum(payload)===sum,'工作区校验失败，内容可能已损坏或改动');
@@ -86,13 +89,13 @@ async function parse(text,D){
    check(layouts.composition,'便签缺少所属画布');
    const ids=new Set(layouts.composition.blocks.flatMap(b=>b.ids));
    layouts.composition.notes=AtlasNotes.validate(file.notes,ids,marked||file.schema===AUTHORED);
-   if(linked)layouts.composition.threads=AtlasThreads.validate(file.threads,ids);
-   if(marked)layouts.composition.marks=AtlasMarks.validate(file.marks,ids);
+   if(linked)layouts.composition.threads=AtlasThreads.validate(file.threads,ids,attested);
+   if(marked)layouts.composition.marks=AtlasMarks.validate(file.marks,ids,attested);
  }
  const members=active.composing?layouts.composition.blocks.flatMap(b=>b.ids):all[active.dataset].nodes.map(n=>n.id);
  check(focus===null||members.includes(focus),'选中项不在当前工作区');
  return {imports,layouts,active,view,count};
 }
-const accepts=s=>s===LINKED||s===MARKED||s===AUTHORED||s===WRITING||s===SCHEMA||s===LEGACY;
+const accepts=s=>s===ATTESTED||s===LINKED||s===MARKED||s===AUTHORED||s===WRITING||s===SCHEMA||s===LEGACY;
 root.AtlasWorkspace={SCHEMA,accepts,MAX_BYTES,source,create,parse};
 })(globalThis);

@@ -295,6 +295,9 @@ async function test(){
    assert.deepEqual(await frame.evaluate(()=>marks),shapes);
    assert.deepEqual(errors,[]);
    console.log('PASS DSH 临时连线 v6 读回和上一版 v5');
+   await require('./research-cases.cjs')({tool,writer,exec,call,list,deny,submit,review,frame,click,el,boards,
+     setOwner:value=>owner=value,remount:async()=>{frame=await mount(root);return frame}});
+   assert.deepEqual(errors,[]);
    const e=tool.execute({},exec('E'));
    const now=Date.now;
    try{

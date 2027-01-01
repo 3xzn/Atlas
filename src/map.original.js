@@ -996,7 +996,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     lock(ids,name){ids=[...new Set(ids)].filter(id=>byId.has(id));if(ids.length<2||ids.some(id=>stamps.some(s=>s.members.includes(id))))return false;
       const id='stamp-'+Date.now()+'-'+Math.floor(Math.random()*9999);stamps.push({id,name,members:ids});for(const k of ids){const p=byId.get(k);pins.set(k,{x:p.x,y:p.y})}highlight();changed();return id},
     release(id){const stamp=stamps.find(s=>s.id===id);if(!stamp)return false;for(const k of stamp.members)pins.delete(k);stamps=stamps.filter(s=>s.id!==id);highlight();changed();return true},
-    arrange(ids){ids=[...new Set(ids)].filter(id=>byId.has(id));if(ids.length<2||ids.some(id=>stamps.some(s=>s.members.includes(id))))return false;
+    arrange(ids,preview=false){ids=[...new Set(ids)].filter(id=>byId.has(id));if(ids.length<2||ids.some(id=>stamps.some(s=>s.members.includes(id))))return false;
       const anchor=byId.get(ids[0]),start={x:anchor.x,y:anchor.y};
       const outsiders=nodes.filter(p=>!ids.includes(p.id)),members=ids.map(id=>byId.get(id));
       const width=Math.max(135,...members.map(p=>p.explicit?p.bounds?.w||135:(p.w*2+p.r+20))),height=Math.max(90,...members.map(p=>p.explicit?p.bounds?.h||90:45));
@@ -1009,6 +1009,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
         candidates.push({cost,proposed})
       }
       const best=candidates.reduce((a,b)=>a.cost<=b.cost?a:b);
+      if(preview)return best.proposed;
       for(const pos of best.proposed){const p=byId.get(pos.id);p.x=pos.x;p.y=pos.y;locations.set(p.id,{x:p.x,y:p.y});if(pins.has(p.id))pins.set(p.id,{x:p.x,y:p.y})}
       remember();routeEdges();placeCards();draw();highlight();changed();return true},
     snapshot(){remember();return {camera:stableCamera&&viewReady?camera():null,locations:[...locations],pins:[...pins],cardOffsets:[...cardOffsets],stamps:stamps.map(s=>({...s,members:[...s.members]}))}},
