@@ -22,7 +22,7 @@ function combinedView(){const vs=Object.values(D).map(d=>M.read(d,{through:d.max
 // History is for the composition's presentation state, not camera movement
 // or source records. One completed pointer gesture is one transaction.
 function historyString(snapshot=map.snapshot()){
- const {camera,...layout}=snapshot;return JSON.stringify({map:layout,blocks,...(privateSession&&notes.length?{notes}:{}),cards:[...cards],blocked:[...blockedAuto],autoPreview});
+ const {camera,...layout}=snapshot;return JSON.stringify({map:layout,blocks,...(privateSession&&marks.length?{marks}:{}),...(privateSession&&notes.length?{notes}:{}),cards:[...cards],blocked:[...blockedAuto],autoPreview});
 }
 function historyButtons(){
  for(const [id,stack] of [['undo-layout',historyPast],['redo-layout',historyFuture]]){const el=$(id);if(!el)continue;el.hidden=!composing;el.disabled=!stack.length;el.setAttribute('aria-disabled',!stack.length)}
@@ -48,7 +48,7 @@ function historyStep(redo=false){
  const c=map.camera();to.push(historyHead);historyReplay=true;
  try{
    cancelPlacement();S.focus=null;multi.clear();multiMode=false;readingD=false;traceFrom=null;backstack=[];tabs=[];$('drawer').hidden=true;
-   notes=privateSession?(state.notes||[]):[];blocks=state.blocks;cards=new Set(state.cards);blockedAuto=new Set(state.blocked);autoPreview=!!state.autoPreview;
+   marks=privateSession?(state.marks||[]):[];notes=privateSession?(state.notes||[]):[];blocks=state.blocks;cards=new Set(state.cards);blockedAuto=new Set(state.blocked);autoPreview=!!state.autoPreview;
    map.restore(state.map,{stable:true,storedCamera:c});map.setAuto(autoPreview);
    renderBlocks();renderMap();historyHead=historyString();
  }finally{historyReplay=false;historyButtons();historySave()}
@@ -56,11 +56,11 @@ function historyStep(redo=false){
 }
 function persistCamera(){window.AtlasWindow?.dirty();window.AtlasWindow?.notify();if(!composing)return;if(privateSession){privateCamera=map.camera();return}try{localStorage.setItem('atlas-composer-camera-v2',JSON.stringify(map.camera()))}catch{}}
 function storedCamera(){if(privateSession)return privateCamera;try{return JSON.parse(localStorage.getItem('atlas-composer-camera-v2')||'null')}catch{return null}}
-function persist(){if(!V)return;const snapshot=map.snapshot(),target=layouts();target[layoutKey()]={map:snapshot,cards:[...cards],blocked:[...blockedAuto],autoPreview,...(composing?{blocks}: {}),...(composing&&privateSession&&notes.length?{notes}: {})};
+function persist(){if(!V)return;const snapshot=map.snapshot(),target=layouts();target[layoutKey()]={map:snapshot,cards:[...cards],blocked:[...blockedAuto],autoPreview,...(composing?{blocks}: {}),...(composing&&privateSession&&marks.length?{marks}:{}),...(composing&&privateSession&&notes.length?{notes}: {})};
  if(!privateSession){try{localStorage.setItem('atlas-composer-v1',JSON.stringify(savedLayouts));localStorage.setItem('atlas-composer-active',composing?'1':'0')}catch{}}
  if(composing&&target[layoutKey()].map.camera)persistCamera();historyRecord(snapshot);window.AtlasWindow?.dirty();window.AtlasWindow?.notify(true)
 }
-function restoreLayout(){if(composing){historyHead=null;historyPast=[];historyFuture=[];if(privateSession)pendingHistory=privateHistory;else try{pendingHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'null')}catch{pendingHistory=null}}else historyButtons();let saved=layouts()[layoutKey()];notes=privateSession&&composing?saved?.notes||[]:[];map.restore(saved?.map,{stable:composing,storedCamera:composing?storedCamera():null});if(composing)blocks=Array.isArray(saved?.blocks)?saved.blocks.filter(b=>Array.isArray(b.ids)&&typeof b.name==="string"):[];cards=new Set(saved?.cards||[]);blockedAuto=new Set(saved?.blocked||[]);autoPreview=saved?.autoPreview===true;map.setAuto(autoPreview);multi.clear();multiMode=false;readingD=false;}
+function restoreLayout(){if(composing){historyHead=null;historyPast=[];historyFuture=[];if(privateSession)pendingHistory=privateHistory;else try{pendingHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'null')}catch{pendingHistory=null}}else historyButtons();let saved=layouts()[layoutKey()];marks=privateSession&&composing?saved?.marks||[]:[];notes=privateSession&&composing?saved?.notes||[]:[];map.restore(saved?.map,{stable:composing,storedCamera:composing?storedCamera():null});if(composing)blocks=Array.isArray(saved?.blocks)?saved.blocks.filter(b=>Array.isArray(b.ids)&&typeof b.name==="string"):[];cards=new Set(saved?.cards||[]);blockedAuto=new Set(saved?.blocked||[]);autoPreview=saved?.autoPreview===true;map.setAuto(autoPreview);multi.clear();multiMode=false;readingD=false;}
 let S={layout:'a',dataset:'personal',group:'',sourceId:null,focus:null,local:false,localRoot:null,expanded:false,layers:['recorded','derived'],depth:2,through:80,query:'',status:'',extras:[],page:0},V,allEdges,visible=[],nav=true,backstack=[],tabs=[],traceFrom=null,timer=null;
 const palette=['#e69a35','#4b72e5','#229b86','#8056db','#d34f84','#3c97b9','#778d42','#d27c46','#66738a','#ae8273'];
 const groups=()=>[...new Set(V.nodes.map(n=>n.topic))].sort((a,b)=>a.localeCompare(b,'zh'));
@@ -265,8 +265,9 @@ function addBlock(ids,name,manual=false){
 function toggleBlockSize(id){const block=blocks.find(b=>b.id===id),region=regionProjection().find(r=>r.id===id);if(!block||!region?.members.length)return;const factor=block.compact?1/.38:.38;if(!map.scaleRegion(region.members,factor)){toast('该范围包含固定图章。解除图章后才能压缩，避免破坏相对位置。');return}block.compact=!block.compact;renderBlocks();renderMap();persist();}
 function pruneComposition(){
  const remain=included();map.pruneStamps(remain);
- const removed=new Set(notes.map(n=>n.anchor).filter(id=>id&&!remain.has(id)));
- AtlasNotes.detach(notes,removed,new Map(map.snapshot().locations));
+ const removed=new Set([...notes,...marks].map(n=>n.anchor).filter(id=>id&&!remain.has(id)));
+ const positions=new Map(map.snapshot().locations);
+ AtlasNotes.detach(notes,removed,positions);AtlasMarks.detach(marks,removed,positions);
 }
 function removeBlock(id){cancelPlacement();blocks=blocks.filter(b=>b.id!==id);pruneComposition();if(!included().has(S.focus)){S.focus=null;readingD=false;closeDetail()}multi.clear();renderBlocks();renderMap();persist();toast('范围已移除，资料记录未修改')}
 function pickScope(){const key=$('picker-source').value,t=$('picker-domain').value;return V.nodes.filter(n=>(key==='all'||origins.get(n.id)===key)&&(!t||n.topic===t))}
@@ -388,7 +389,7 @@ async function previewUpdate(file){
      report('同编号但身份不符，不继承位置',plan.conflicts)+report('缺失',plan.removed)+
      report('新增',plan.added)+report('匹配项中字段有变化',plan.edited)+
      '<p>关系结构'+(plan.relationsChanged?'有变化':'一致')+'。移除 '+losses.positions+
-     ' 个位置，解除 '+losses.stamps+' 个图章，移除 '+losses.ranges+' 个空范围。失去锚点的便签 '+losses.notes+' 张，仍保留文字。</p>'+
+     ' 个位置，解除 '+losses.stamps+' 个图章，移除 '+losses.ranges+' 个空范围。失去锚点的便签 '+losses.notes+' 张、标记 '+losses.marks+' 个，仍保留在画布上。</p>'+
      '<p>请核实文件来自同一资料库。确认后保留匹配位置与自定义名称，新增对象不加入旧选编。清空搜索、局部视图与编辑历史，不能撤销。原文件不变。</p>'+
      '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="apply-update">确认更新</button></div>');
  }catch(error){
@@ -478,7 +479,7 @@ async function preparePresentationSave(){
   const file=await AtlasPresentation.create({...D},structuredClone(privateLayouts),activePresentation(),structuredClone(privateCamera));
   if(!privateSession||epoch!==presentationEpoch)return;
   pendingPresentationExport=file;
-  modal('保存呈现方案','<p><b>下载布局 JSON</b> 只含记录键、结构校验指纹、坐标、固定与图章成员、画布范围、密度、展开及偏好。不会包含疑问正文、原话、解释、根据全文、源文件名、便签或撤销历史。</p><p>为避免把原文意外带出，自定义图章/范围名称也不保存；恢复时使用编号。记录键与布局仍可能反映私人研究，请自行保管。重开 Atlas 后先导入原快照，再恢复方案。</p><p>本方案 '+file.sources.length+' 个资料源、'+file.workspaces.length+' 个工作区；经典图谱视野重新适应，自由画布镜头保留。</p><p>若需恢复便签、资料和布局，请另存含所有快照原文及便签修订的私人工作区。</p><div class="actions"><button data-act="download-presentation">下载布局 JSON</button><button data-act="preview-workspace">另存私人工作区（含全文）…</button></div>');
+  modal('保存呈现方案','<p><b>下载布局 JSON</b> 只含记录键、结构校验指纹、坐标、固定与图章成员、画布范围、密度、展开及偏好。不会包含疑问正文、原话、解释、根据全文、源文件名、便签、标记或撤销历史。</p><p>为避免把原文意外带出，自定义图章/范围名称也不保存；恢复时使用编号。记录键与布局仍可能反映私人研究，请自行保管。重开 Atlas 后先导入原快照，再恢复方案。</p><p>本方案 '+file.sources.length+' 个资料源、'+file.workspaces.length+' 个工作区；经典图谱视野重新适应，自由画布镜头保留。</p><p>若需恢复便签、资料和布局，请另存含所有快照原文及便签修订的私人工作区。</p><div class="actions"><button data-act="download-presentation">下载布局 JSON</button><button data-act="preview-workspace">另存私人工作区（含全文）…</button></div>');
  }catch(e){if(privateSession&&epoch===presentationEpoch)toast('未保存：'+String(e.message||'方案编码错误').slice(0,130))}
  finally{presentationBusy=false}
 }
@@ -489,7 +490,7 @@ function previewWorkspaceSave(){
  const rows=Object.values(D).filter(d=>d.localImport).map(d=>
    '<li>'+E(d.title)+' · '+d.nodes.length+' 个对象</li>').join('');
  modal('另存私人工作区',(!rows?'<p>此明文文件含演示画布的布局、便签、文本和文字修订。重开时点“导入”恢复。</p>':'<p><b>此文件是明文，包含下列所有快照的完整 JSON。</b> 即使是未展示、未选中、隐藏的字段也会一起保存。含所有便签及文字修订历史。请先核对来源，勿上传或公开分享。</p><ul>'+rows+'</ul>')+
-  '<p>同时保留布局、图章与范围名称、画布选中项和镜头。不会打包撤销历史或搜索词。重开后用“导入”选择此文件。</p>'+
+  '<p>同时保留画布标记及全部修订、布局、图章与范围名称、画布选中项和镜头。不会打包撤销历史或搜索词。重开后用“导入”选择此文件。</p>'+
   '<label><input type="checkbox" id="workspace-consent"> 我确认保存上述完整资料到本机</label>'+
   '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="download-workspace" disabled>下载私人工作区</button></div>');
  $('workspace-consent').onchange=e=>document.querySelector('[data-act="download-workspace"]').disabled=!e.target.checked;
@@ -515,7 +516,7 @@ async function previewWorkspaceOpen(text,epoch,onOpen){
  if(epoch!==presentationEpoch||privateSession||$('dialog').open)return;
  pendingWorkspace={epoch,plan,onOpen};
  modal('打开私人工作区','<p>将载入 '+plan.imports.length+' 份完整快照、'+plan.count+' 个对象和 '+
-   (plan.layouts.composition?.blocks.length||0)+' 个画布范围，'+(plan.layouts.composition?.notes?.length||0)+' 张便签。仅打开可信文件。文件校验无法证明来源。</p>'+
+   (plan.layouts.composition?.blocks.length||0)+' 个画布范围，'+(plan.layouts.composition?.notes?.length||0)+' 张便签，'+(plan.layouts.composition?.marks?.length||0)+' 个标记。仅打开可信文件。文件校验无法证明来源。</p>'+
    '<ul>'+plan.imports.map(d=>'<li>'+E(d.version)+' · '+d.nodes.length+' 个对象</li>').join('')+'</ul>'+
    '<p>原记录保持只读。'+(window.AtlasWindow?'资料在本窗口跨聊天保留，换人前请清除。':'资料仅保留在当前页面内存中。')+'</p>'+
    '<div class="actions"><button data-act="dismiss-local">取消</button><button data-act="apply-workspace">确认打开</button></div>');
@@ -581,10 +582,11 @@ function applyPresentation(){
  // rollback until rendering completes; nothing touches the demonstration store.
  const backup={layouts:privateLayouts,camera:privateCamera,history:privateHistory,active:activePresentation()};
  try{
-  if(plan.layouts.composition&&privateLayouts.composition?.notes?.length){
+  if(plan.layouts.composition&&privateLayouts.composition){
     const old=privateLayouts.composition,next=plan.layouts.composition;
-    next.notes=structuredClone(old.notes);
+    next.notes=structuredClone(old.notes||[]);next.marks=structuredClone(old.marks||[]);
     const ids=new Set(next.blocks.flatMap(b=>b.ids));
+    AtlasMarks.detach(next.marks,new Set(next.marks.map(m=>m.anchor).filter(id=>id&&!ids.has(id))),new Map(old.map.locations));
     AtlasNotes.detach(next.notes,new Set(next.notes.map(n=>n.anchor).filter(id=>id&&!ids.has(id))),new Map(old.map.locations));
   }
   privateLayouts={...privateLayouts,...plan.layouts};
@@ -641,7 +643,7 @@ $('dialog').addEventListener('close',()=>{
  $('dialog-body').replaceChildren();
 });$('import-local').onclick=()=>$('local-file').click();$('local-file').onchange=e=>importLocal(e.target.files[0]);$('close-local').onclick=()=>modal('清除本地会话？','<p>本次导入的所有本地资料、混排布局和编辑历史都将从页面内存清除。'+(window.AtlasWindow?'已保存的 DSH 存档仍保留，可从“存档”重新打开。':'')+'不修改任何原文件。原来的合成演示布局保留。</p><button data-act="confirm-close-local">清除并返回演示</button>');
  $('undo-layout').onclick=()=>historyStep(false);$('redo-layout').onclick=()=>historyStep(true);$('cancel-placement').onclick=cancelPlacement;$('compose').onclick=toggleCompose;$('add-block').onclick=picker;$('select-mode').onclick=()=>setMultiMode(!multiMode);$('nav-toggle').onclick=()=>setNav(!nav);$('close-nav').onclick=()=>setNav(false);$('scope').onclick=()=>{if(S.local){leaveLocal();return}if(!S.focus){toast('先选择一个节点再看局部');return}enterLocal()};$('catalog-back').onclick=()=>{if(S.local){S.local=false;S.localRoot=null;S.focus=null;readingD=false;refresh()}else if(S.sourceId){openTopic(S.group)}else openTopic('')};$('expand').onclick=()=>{S.expanded=!S.expanded;renderMap()};$('layers').onclick=settings;$('fit').onclick=()=>{map.fit();persistCamera()};$('plus').onclick=()=>map.zoom(1.25);$('minus').onclick=()=>map.zoom(.8);$('close').onclick=closeDetail;$('back').onclick=()=>{const last=backstack.pop();if(last){S.focus=last;renderMap();renderDetail()}};$('pin-read').onclick=()=>{if(S.focus&&!tabs.includes(S.focus)){tabs.push(S.focus);renderTabs()}else toast('已保留在阅读标签')};$('dialog-close').onclick=()=>$('dialog').close();
-$('help').onclick=()=>modal('Atlas · 空间编排','<h3>写便签和文本</h3><p>点击底部的便签或文本，再双击自由画布空白处。按 Enter 可在中央新建。Esc 取消，Ctrl + Enter 保存。列表中可查阅和关联记录。关闭前另存私人工作区以保留文字。</p><h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；再次收起不移动任何节点。阅读全文按需浮出。拖节点固定，拖空白平移。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片不因为视窗大小而自动换位；若碰撞可主动局部整理或拖动。卡片就是节点展开的形态，拖动它即移动节点或所属图章；不独立漂移。</p><h3>空间图章</h3><p>Shift+点击多个节点，或打开多选；可先局部排布，再组成图章。拖动任一成员，所有成员同步平移。选中图章后可解除，解除不重新布局。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。' + (window.AtlasWindow?'切换聊天时，本窗口仍保留导入资料。用底部 Agent 核对请求，确认后才会发送本次预览。可在底栏审核署名提案，关闭前请存档或下载私人工作区。':'合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。') + '导入后可下载仅含布局的呈现方案。另存私人工作区会保存所有快照的完整正文和未展示字段。请妥善保管，重开时通过“导入”恢复。两者均不自动写盘。候选线索默认关闭。可在图谱设置重置当前布局。</p>');
+$('help').onclick=()=>modal('Atlas · 空间编排','<h3>写便签和文本</h3><p>点击底部的便签或文本，再双击自由画布空白处。按 Enter 可在中央新建。Esc 取消，Ctrl + Enter 保存。列表中可查阅和关联记录。关闭前另存私人工作区以保留文字。</p><h3>高亮与圈画</h3><p>点底部“标记”，选择样式和颜色。按住拖动画出范围，或点节点让标记跟随它。拖动边缘可移动，点击边缘或从列表中编辑、定位和恢复旧版。标记仅保存在私人工作区或 DSH 存档里。</p><h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；再次收起不移动任何节点。阅读全文按需浮出。拖节点固定，拖空白平移。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片不因为视窗大小而自动换位；若碰撞可主动局部整理或拖动。卡片就是节点展开的形态，拖动它即移动节点或所属图章；不独立漂移。</p><h3>空间图章</h3><p>Shift+点击多个节点，或打开多选；可先局部排布，再组成图章。拖动任一成员，所有成员同步平移。选中图章后可解除，解除不重新布局。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。' + (window.AtlasWindow?'切换聊天时，本窗口仍保留导入资料。用底部 Agent 核对请求，确认后才会发送本次预览。可在底栏审核署名提案，关闭前请存档或下载私人工作区。':'合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。') + '导入后可下载仅含布局的呈现方案。另存私人工作区会保存所有快照的完整正文和未展示字段。请妥善保管，重开时通过“导入”恢复。两者均不自动写盘。候选线索默认关闭。可在图谱设置重置当前布局。</p>');
 function query(input){S.query=input.value;const other=input===$('search')?$('quick-search'):$('search');other.value=S.query;renderSearch()}
 $('search').oninput=e=>query(e.target);$('quick-search').oninput=e=>query(e.target);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.revealLines&&composing){

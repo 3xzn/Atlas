@@ -62,7 +62,7 @@ function atlasArchives(rpc,restored){
  function chooseSave(fresh){
    modal('保存到 DSH','<p>仅当前 DSH 配置的所有者可从 Atlas 管理存档。此配置内跨聊天、跨项目可见。以明文存入宿主，保留当前和上一版。</p>'+
      (fresh?'<label>存档名称<input id="vault-name" maxlength="60" placeholder="我的研究画布"></label>':'<p>'+E(board.name)+' · 基于 v'+board.revision+'</p>')+
-     '<p>包含 '+sourcesNow()+' 份完整快照、未展示字段、便签、文本及其修订。不会发送给模型。清除画布不会移除存档。</p>'+
+     '<p>包含 '+sourcesNow()+' 份完整快照、未展示字段、便签、文本、标记及其修订。不会发送给模型。清除画布不会移除存档。</p>'+
      '<label><input type="checkbox" id="vault-auto"> 本次打开期间自动保存编辑和视野，来源变化时暂停</label>'+
      '<label><input type="checkbox" id="vault-consent"> 确认将上述内容存入 DSH</label><p role="alert" id="vault-error"></p>'+
      '<div class="actions"><button data-act="dismiss-local">取消</button><button id="vault-confirm" disabled>保存到宿主</button></div>');

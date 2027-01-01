@@ -14,7 +14,7 @@ async function test(browser){
  };
  const line='只允许显式保存的文字 English';
  await page.goto(htmlURL());
- assert.deepEqual(await page.locator('#create-dock button').allTextContents(),['选择','便签','文本','列表']);
+ assert.deepEqual(await page.locator('#create-dock button').allTextContents(),['选择','便签','文本','标记','列表']);
  await click('#tool-note');
  assert.ok(await page.evaluate(()=>composing&&!privateSession));
  await page.mouse.move(620,308);await page.mouse.down();await page.mouse.move(650,335,{steps:5});await page.mouse.up();

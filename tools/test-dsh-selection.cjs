@@ -261,6 +261,24 @@ async function test(){
      assert.deepEqual(errors,[]);
      console.log('PASS DSH 客户端存档往返',version(previous),version(root),version(previous));
    }
+   frame=await mount(root);
+   await click('#vault');await click('[data-load="0"]');await click('[data-act=apply-workspace]');
+   const prior=[...boards.values()][0];
+   await click('#tool-mark');await click('[data-mark-kind=circle]');
+   await page.mouse.move(490,235);await page.mouse.down();await page.mouse.move(760,360);await page.mouse.up();
+   const shapes=await frame.evaluate(()=>marks);
+   assert.equal(shapes.length,1);
+   await click('#vault');await click('#vault-save');await el('#vault-consent').check();
+   await click('#vault-confirm');await el('#vault').filter({hasText:'v'+(prior.revision+1)}).waitFor();
+   const marked=[...boards.values()][0];
+   assert.equal(JSON.parse(marked.text).schema,'atlas-workspace/5');
+   assert.equal(marked.previous.text,prior.text);
+   frame=await mount(root);
+   await click('#vault');await click('[data-load="0"]');await click('[data-act=apply-workspace]');
+   assert.deepEqual(await frame.evaluate(()=>marks),shapes);
+   assert.deepEqual(await frame.evaluate(()=>notes),JSON.parse(prior.text).notes);
+   assert.deepEqual(errors,[]);
+   console.log('PASS DSH 标记存档 v5 重开保留全部修订及上一版 v4');
    const e=tool.execute({},exec('E'));
    const now=Date.now;
    try{

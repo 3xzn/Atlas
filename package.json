@@ -1,13 +1,13 @@
 {
   "name": "atlas-free-canvas-demo",
   "private": true,
-  "version": "0.10.0-dev.10",
+  "version": "0.11.0-dev.1",
   "scripts": {
     "build": "node build.mjs",
     "build:dsh": "node tools/build-dsh.mjs",
     "bench:load": "node tools/build-dsh.mjs && node tools/benchmark-loading.cjs",
     "test:dsh": "node tools/build-dsh.mjs && node tools/test-dsh-frame.cjs && node tools/test-dsh-selection.cjs && node tools/test-dsh-reuse.cjs",
-    "test": "node build.mjs && node test.cjs && node composition-test.cjs && node stress.cjs && node memory-test.cjs && node semantic-test.cjs && node history-test.cjs && node hierarchy-test.cjs && node import-test.cjs && node scale-test.cjs && node density-test.cjs && node density-overlap-test.cjs && node presentation-test.cjs && node review-test.cjs && node reading-test.cjs && node refresh-test.cjs && node workspace-test.cjs && node notes-test.cjs && node creation-test.cjs"
+    "test": "node build.mjs && node test.cjs && node composition-test.cjs && node stress.cjs && node memory-test.cjs && node semantic-test.cjs && node history-test.cjs && node hierarchy-test.cjs && node import-test.cjs && node scale-test.cjs && node density-test.cjs && node density-overlap-test.cjs && node presentation-test.cjs && node review-test.cjs && node reading-test.cjs && node refresh-test.cjs && node workspace-test.cjs && node notes-test.cjs && node creation-test.cjs && node marks-model-test.cjs && node marks-test.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

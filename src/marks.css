@@ -1,0 +1,30 @@
+#mark-layer{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;touch-action:none}
+#mark-layer.drawing{pointer-events:all;cursor:crosshair;z-index:2}
+#plot:has(#placement-banner:not([hidden])) #mark-layer{visibility:hidden}
+[data-mark-color=amber]{--mark:#e49a0c}
+[data-mark-color=mint]{--mark:#15a687}
+[data-mark-color=rose]{--mark:#db4168}
+[data-mark-color=blue]{--mark:#467af1}
+.atlas-mark{fill:none;stroke:var(--mark);stroke-width:2.5;cursor:move;pointer-events:stroke}
+.atlas-mark.highlight{fill:var(--mark);fill-opacity:.26;stroke-width:2;stroke-opacity:.48}
+.atlas-mark:is(:hover,:focus-visible){stroke-width:4;stroke-opacity:1}
+#plot.writing .atlas-mark{pointer-events:none}
+#create-tip:has(.mark-controls){pointer-events:auto;padding:6px 10px;text-align:center}
+.mark-controls{display:flex;align-items:center;justify-content:center;gap:5px}
+.mark-controls button{font-size:12px;border-radius:7px;min-height:30px;padding:3px 7px}
+.mark-controls [data-mark-kind][aria-pressed=true]{background:#365fd5;color:white}
+.mark-controls [data-mark-color]{background:var(--mark);border-radius:50%;width:21px;height:21px;min-height:0;border:2px solid var(--paper)}
+.mark-controls [data-mark-color][aria-pressed=true]{outline:1.5px solid var(--mark)}
+.mark-controls+small{display:block;margin:4px 0 0;font-size:11px;color:var(--muted)}
+@container(max-width:600px){
+ #create-dock:has(#agent-selection) button{padding-inline:5px}
+ #create-dock:has(#agent-selection) svg{display:none}
+}
+@container(max-width:420px){
+ #create-dock svg{display:none}
+ #create-dock button{padding-inline:5px}
+}
+@container(max-width:350px){
+ #create-dock:has(#agent-selection) button{padding-inline:3px;font-size:11px}
+ .mark-controls{gap:3px}
+}

@@ -3,13 +3,14 @@ let notes=[],noteDrag=null;
 // Creation tools stay in the same place on the map and the free canvas.
 let createTool='select',lastBlank=null;
 function selectTool(next){
- createTool=next;lastBlank=null;
- for(const key of ['select','note','text'])$('tool-'+key).setAttribute('aria-pressed',String(next===key));
+ resetMarkGesture();createTool=next;lastBlank=null;
+ for(const key of ['select','note','text','mark'])$('tool-'+key).setAttribute('aria-pressed',String(next===key));
  const active=next!=='select';
  $('plot').classList.toggle('writing',active);
  $('create-tip').hidden=!active;
  $('create-tip').textContent=active?'双击空白处写'+(next==='note'?'便签':'文本')+' · Enter 居中创建 · Esc 取消':'';
- if(composing&&!visible.length&&!notes.length)$('empty').textContent=active?
+ if(next==='mark')showMarkTools();
+ if(composing&&!visible.length&&!notes.length&&!marks.length)$('empty').textContent=active?
    '双击这里或画布任意空白处':'空白画布 · 选下方的便签或文本，双击空白处创建';
 }
 function startWriting(tool){
@@ -37,6 +38,7 @@ function createAt(point){
  editNote(null,null,point,type);
 }
 function writingTap(e,blank){
+ if(createTool==='mark')return true;
  if(createTool==='select'||!composing)return false;
  if(!blank){lastBlank=null;return false}
  const prev=lastBlank;
@@ -55,7 +57,7 @@ document.addEventListener('keydown',e=>{
  if(createTool==='select'||$('dialog').open||e.isComposing||e.target.matches('input,textarea,select,[contenteditable=true]'))return;
  if(e.key==='Escape'||(e.key==='Enter'&&(e.target===document.body||e.target.id==='tool-'+createTool))){
    e.preventDefault();e.stopImmediatePropagation();
-   if(e.key==='Escape')selectTool('select');else createAt(null);
+   if(e.key==='Escape')selectTool('select');else if(createTool==='mark')markSelected();else createAt(null);
  }
 },true);
 function notePoint(n){
@@ -101,6 +103,7 @@ function noteStart(anchor){
  return {x:(best.x-ax)/scale+(anchor?0:cx),y:(best.y-ay)/scale+(anchor?0:cy)};
 }
 function positionNotes(){
+ positionMarks();
  if(!composing||!privateSession||!notes.length)return;
  const {cx,cy,scale}=map.camera(),layer=$('note-layer');
  const w=layer.clientWidth,h=layer.clientHeight;
@@ -129,9 +132,10 @@ function showNotes(){
  const layer=$('note-layer'),enabled=composing&&privateSession;
  noteDrag=null;layer.replaceChildren();$('note-links').replaceChildren();
  if(!composing&&createTool!=='select')selectTool('select');
- $('notes').querySelector('span').textContent='列表'+(enabled&&notes.length?' '+notes.length:'');
+ $('notes').querySelector('span').textContent='列表'+(enabled&&(notes.length+marks.length)?' '+(notes.length+marks.length):'');
+ showMarks();
  if(!enabled)return;
- if(notes.length)$('empty').hidden=true;
+ if(notes.length||marks.length)$('empty').hidden=true;
  for(const n of notes){
    const el=document.createElement('button');
    el.className='atlas-note'+(n.kind==='text'?' plain-text':'');el.dataset.note=n.id;
@@ -171,14 +175,15 @@ function noteMenu(){
  selectTool('select');$('toast').hidden=true;
  cancelPlacement();
  const target=included().has(S.focus)?S.focus:null;
- modal('便签与文本','<div class="actions"><button id="new-note">写空白便签</button><button id="new-text">写文本</button>'+
+ modal('便签、文本与标记','<div class="actions"><button id="new-note">写空白便签</button><button id="new-text">写文本</button>'+
    (target?'<button id="anchor-note">关联选中项</button>':'')+'</div>'+
-   '<p>拖动便签可移动，点击可编辑。另存私人工作区才保留便签、文本及修订。布局 JSON 不含便签。</p>'+
-   notes.map((n,i)=>'<button class="note-row" data-note-index="'+i+'">'+E(n.revisions.at(-1).text.slice(0,54))+
+   '<p>拖动便签或标记边缘可移动，点击可编辑。另存私人工作区可保留文字、标记和修订。呈现方案不含这些内容。</p>'+
+   markRows()+notes.map((n,i)=>'<button class="note-row" data-note-index="'+i+'">'+E(n.revisions.at(-1).text.slice(0,54))+
    '<small>'+E(n.lost?'失去锚点':n.anchor?V.byId.get(n.anchor)?.title:n.kind==='text'?'文本':'空白便签')+'</small></button>').join(''));
  $('new-note').onclick=()=>editNote(null);$('new-text').onclick=()=>editNote(null,null,null,'text');
  if(target)$('anchor-note').onclick=()=>editNote(null,target);
- for(const btn of $('dialog-body').querySelectorAll('.note-row'))btn.onclick=()=>editNote(notes[+btn.dataset.noteIndex]);
+ for(const btn of $('dialog-body').querySelectorAll('[data-mark-index]'))btn.onclick=()=>editMark(marks[+btn.dataset.markIndex]);
+ for(const btn of $('dialog-body').querySelectorAll('[data-note-index]'))btn.onclick=()=>editNote(notes[+btn.dataset.noteIndex]);
 }
 function editNote(n,anchor=n?.anchor??null,point=null,type=n?.kind||'note'){
  if(!composing)return;
@@ -218,7 +223,7 @@ function editNote(n,anchor=n?.anchor??null,point=null,type=n?.kind||'note'){
  };
  if(!n)return;
  $('delete-note').onclick=()=>{notes=notes.filter(item=>item!==n);finish();
-   if(!notes.length&&!visible.length){$('empty').hidden=false;selectTool('select')}};
+   if(!notes.length&&!marks.length&&!visible.length){$('empty').hidden=false;selectTool('select')}};
  $('find-note').onclick=()=>{
    $('dialog').close();const p=notePoint(n),scale=Math.max(1,map.camera().scale);
    map.resumeCamera({cx:p.x+92/scale,cy:p.y+40/scale,scale});persistCamera();

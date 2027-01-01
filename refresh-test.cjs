@@ -50,6 +50,9 @@ async function test(browser){
  const choose=async(i,key)=>el('.node[data-id$="::'+source.questions[i].id+'"]').press(key);
  await choose(0,'Enter');await choose(1,'Shift+Enter');await act('lock');
  await el('#stamp-name').fill('测试图章');await act('confirm-lock');
+ const anchor='local-2::'+source.questions[0].id;
+ await page.evaluate(id=>markSelected(id),anchor);
+ const originalMark=await page.evaluate(()=>markPoint(marks[0]));
  const before=await state();
  for(const data of [core,other,{version:9,questions:[]}]){
    assert.equal(await update(data),'未更新快照');
@@ -68,12 +71,15 @@ async function test(browser){
  const preview=await el('#dialog-body').textContent();
  assert.ok(preview.includes(removed.id)&&preview.includes('new-question')&&preview.includes(next.questions[1].id));
  assert.match(preview,/解除 1 个图章/);
+ assert.match(preview,/标记 1 个/);
  assert.equal(await state(),before);
  await act('dismiss-local');
  assert.equal(await state(),before);
  console.log('PASS 更新前预览缺失、身份冲突、新增和图章损失，取消保留全部状态');
  await update(next);await act('apply-update');
  const old=JSON.parse(before),now=JSON.parse(await state());
+ assert.equal(now.layouts.composition.marks[0].lost,anchor);
+ assert.deepEqual(await page.evaluate(()=>markPoint(marks[0])),originalMark);
  assert.equal(now.blocks[0].name,old.blocks[0].name);
  assert.equal(now.blocks[0].ids.length,3);
  assert.deepEqual(now.cam,old.cam);
