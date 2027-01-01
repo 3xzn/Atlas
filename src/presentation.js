@@ -43,6 +43,9 @@ function manifest(d){
     // No library UUID exists in graph-data v1. Stable record IDs and their
     // role/owner/source fingerprint are the conservative continuity anchor.
     proof=[fmt,k,n.kind,n.rawKind,n.kind==='question'?n.sourceKind:null,n.kind==='account'?(owners.get(n.id)||null):null,n.kind==='account'?n.source?.loc||null:null,n.kind==='ground'?n.source?.title||null:null]
+   }else if(fmt==='sr.reading/1'){
+    // Do not reattach an excerpt to another edition or a re-used paragraph ID.
+    proof=[fmt,k,n.kind,n.text,n.source?.loc??null,n.fields];
    }else proof=[fmt,k,n.kind];
    return [k,n.kind,await hash(proof)]
   }));
@@ -96,7 +99,7 @@ async function validate(f,allowDemo=false){
  ok(list(f.sources,MAX_SOURCES)&&f.sources.length>0&&list(f.workspaces,MAX_SOURCES+1)&&f.workspaces.length>0,'方案资料源或工作区数量不符');
  const sources=new Map(),refSet=new Set();let count=0;
  for(const s of f.sources){
-  ok(fields(s,['key','format','synthetic','records','relations','fingerprint'])&&alias(s.key)&&!sources.has(s.key)&&typeof s.format==='string'&&/^(DSH Atlas v1|Core 0\.6|demo:[a-z0-9-]+:[A-Za-z0-9_.:-]+)$/.test(s.format)&&bool(s.synthetic)&&hex(s.relations)&&hex(s.fingerprint)&&list(s.records)&&s.records.length>0,'资料源标识不合法');
+  ok(fields(s,['key','format','synthetic','records','relations','fingerprint'])&&alias(s.key)&&!sources.has(s.key)&&typeof s.format==='string'&&/^(DSH Atlas v1|Core 0\.6|sr\.reading\/1|demo:[a-z0-9-]+:[A-Za-z0-9_.:-]+)$/.test(s.format)&&bool(s.synthetic)&&hex(s.relations)&&hex(s.fingerprint)&&list(s.records)&&s.records.length>0,'资料源标识不合法');
   const keys=new Set();for(const r of s.records){ok(Array.isArray(r)&&r.length===3&&identifier(r[0])&&identifier(r[1])&&hex(r[2])&&!keys.has(r[0]),'资料源记录索引无效或重复');keys.add(r[0]);refSet.add(s.key+'::'+r[0])}
   count+=s.records.length;ok(count<=MAX_RECORDS,'记录索引超过限制');
   const {key,fingerprint,...sig}=s;ok(await hash(sig)===fingerprint,'资料源结构指纹不一致');

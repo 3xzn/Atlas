@@ -1,6 +1,6 @@
 {
   "name": "dsh-atlas",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Atlas question graph for DeepSeek Harness",
   "private": true,
   "license": "Apache-2.0",

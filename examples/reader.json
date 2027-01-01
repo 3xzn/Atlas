@@ -1,0 +1,56 @@
+{
+  "format": "sr.reading/1",
+  "title": "合成演示 · 两扇窗",
+  "id": "atlas-window",
+  "books": [
+    {
+      "id": "window",
+      "title": "观察札记（合成）",
+      "blocks": [
+        {
+          "id": "window/b001-01",
+          "page": 1,
+          "text": "走廊里有两扇窗。早晨，东窗旁的桌面先亮起来。午后，西窗旁的桌面才亮。"
+        },
+        {
+          "id": "window/b002-01",
+          "page": 2,
+          "text": "第二天，两扇窗都拉上了帘子。同一张桌上的纸，仍然能在灯下读清。"
+        }
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "id": "c0",
+      "block": "window/b001-01",
+      "quote": "东窗旁的桌面先亮起来。",
+      "source": "ir:v1:window/b001-01@ae559673959b4aa1cf7a3eff7d9e1720f89562a3:11-22"
+    },
+    {
+      "id": "c1",
+      "block": "window/b002-01",
+      "quote": "同一张桌上的纸，仍然能在灯下读清。",
+      "source": "ir:v1:window/b002-01@e8f76725a2aa39b2d22484939b230ed861706b51:14-31"
+    }
+  ],
+  "paragraphs": [
+    {
+      "id": "p1",
+      "revision": "1",
+      "text": "东窗旁的桌面先亮，能否说明东窗是阅读的必要条件？",
+      "refs": [
+        "c0"
+      ]
+    },
+    {
+      "id": "p2",
+      "revision": "1",
+      "text": "把两天的观察放在一起，先区分日照的次序与读清纸面所需要的条件。",
+      "refs": [
+        "c0",
+        "c1"
+      ]
+    }
+  ]
+}

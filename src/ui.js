@@ -313,7 +313,7 @@ function renderSourcePaths(n){
  const entries=paths.map(({node,path})=>{
    const s=node.source;
    const label=node.rawKind==='pin'?'原件登记 · 未导入全文':
-    node.importFormat==='Core 0.6'?'原话出处':node.kind==='account'?'回答编号 · 未导出全文':
+    node.citation?'第二读者引文':node.importFormat==='Core 0.6'?'原话出处':node.kind==='account'?'回答编号 · 未导出全文':
     node.kind==='question'?'原话摘录':'根据来源';
    const via=path.map(step=>M.ROLE[step.role]||step.role);
    const fields=[s.resource,s.edition,s.loc].filter(Boolean).map(E).join(' · ');
@@ -334,9 +334,9 @@ function renderDetail(){const n=selected();if(!readingD){$('drawer').hidden=true
  }).join(''):'';
  const judgments=judges.length?judges.map(judgmentRow).join('') :imported(n)&&n.importFormat==='DSH Atlas v1'?'<small>该导出未包含独立的本人判断事件；状态不能替代判断。</small>':'<small>未有获准明确判断；不等于否定。</small>';
  const source=n.source?'<div class="source"><b>'+E(n.source.title)+'</b><br>'+E(n.source.edition)+' · '+E(n.source.loc)+'<br>'+E(n.source.excerpt)+'</div>':'';
- const localFacts=imported(n)?'<div class="local-provenance"><b>'+E(sourceNames[origins.get(n.id)])+'</b><br>原记录 ID：<span class="local-id">'+E(n.recordId)+'</span><br>'+E(roleName(n))+' · '+E(n.author)+'<br>'+(n.importFormat==='DSH Atlas v1'?'紧凑摘录；未导出全文、独立判断与版本时不得推断。':'Core 0.6 固定上界记录；登记引用不等于拥有原件全文。')+'</div>'+fold('源字段（原值）',(n.fields||[]).map(f=>'<div class="local-field"><small>'+E(f.label)+'</small><p>'+E(f.value)+'</p></div>').join('')):'';
+ const localFacts=imported(n)?'<div class="local-provenance"><b>'+E(sourceNames[origins.get(n.id)])+'</b><br>原记录 ID：<span class="local-id">'+E(n.recordId)+'</span><br>'+E(roleName(n))+' · '+E(n.author)+'<br>'+(n.importFormat==='DSH Atlas v1'?'紧凑摘录；未导出全文、独立判断与版本时不得推断。':n.importFormat==='sr.reading/1'?'第二读者 · 选据关系不代表本人认可。':'Core 0.6 固定上界记录；登记引用不等于拥有原件全文。')+'</div>'+fold('源字段（原值）',(n.fields||[]).map(f=>'<div class="local-field"><small>'+E(f.label)+'</small><p>'+E(f.value)+'</p></div>').join('')):'';
  const dossier=n.kind==='question'&&d?.accounts.length?d.accounts.map(compareAccount).join(''):'';
- $('details').innerHTML='<div class="eyebrow"><i style="--tone:'+color(n)+'"></i>'+E(n.topic)+' · '+(composing?E(sourceNames[origins.get(n.id)])+' · ':'')+E(n.entry)+(imported(n)&&n.seq===0?' · 无序号':' · #'+n.seq)+'</div><h1>'+E(n.title)+'</h1>'+ (status(n).length?'<div class="record-state '+(state(n).resolved?'resolved':'')+'">'+E(status(n).join(' · '))+'</div>':'')+'<p>'+E(n.text)+'</p>'+source+localFacts+renderSourcePaths(n)+
+ $('details').innerHTML='<div class="eyebrow"><i style="--tone:'+color(n)+'"></i>'+E(n.topic)+' · '+(composing?E(sourceNames[origins.get(n.id)])+' · ':'')+E(n.entry)+(imported(n)&&n.seq===0?' · 无序号':' · #'+n.seq)+'</div><h1>'+E(n.title)+'</h1>'+ (status(n).length?'<div class="record-state '+(state(n).resolved?'resolved':'')+'">'+E(status(n).join(' · '))+'</div>':'')+'<p>'+E(n.text)+'</p>'+source+originalControls(n)+localFacts+renderSourcePaths(n)+
    section('解释',linklist(a))+section('根据与材料',linklist(grounds))+section('关联',linklist(others))+fold('理解线关系 · 回查原端点',projectedLinks)+
    fold('展开解释全文与比较',dossier)+fold('本人判断',judgments)+fold('来源与发生记录','<p>'+E(n.author)+' · '+E(n.role)+' · '+E(n.entry)+' · #'+n.seq+'</p>'+source+events.map(j=>'<div class="judge-row"><span>#'+j.seq+' · '+E(j.type==='amend'?'修订':j.axis)+'</span><b>'+E(j.type==='amend'?'修订记录':j.value)+'</b></div>').join(''))+
    (composing?'<button class="inline-action" data-act="add-single">＋ 加入此对象</button><button class="inline-action" data-act="local">＋ 加入附近关系</button>' :'<button class="inline-action" data-act="local">◎ 只看附近</button>'+(imported(n)?'<button class="inline-action" data-act="add-to-canvas">＋ 加入自由画布</button>':''))+'<button class="inline-action" data-act="handoff">整理求索草稿</button><details><summary>更多</summary><button class="inline-action" data-act="trace">从此寻路</button><button class="inline-action" data-act="annotation">添加编注关联</button></details>';
@@ -604,6 +604,7 @@ function applyPresentation(){
 function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000)}
 function act(a){let n=selected();switch(a){
  case 'dismiss-local':$('dialog').close();break;
+ case 'inspect-original':if(n)inspectOriginal(n);break;
  case 'edition-ranges':chooseEditionRanges();break;
  case 'edition-all':previewEdition(true);break;
  case 'edition':previewEdition();break;

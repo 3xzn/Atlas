@@ -124,6 +124,16 @@ async function test(browser) {
  await load();
  await mount(true);
  assert.deepEqual((await state()).entries,['personal','catalog','corefixture']);
+ const reading=require('../ecosystem-test.cjs').book();
+ await frame.locator('#local-file').setInputFiles({name:'book.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(reading))});
+ await act('dismiss-local');
+ await frame.evaluate(()=>choose(V.nodes.find(n=>n.citation).id,{action:'read'}));
+ const priorCamera=(await state()).camera;
+ await act('inspect-original');
+ assert.equal(await frame.locator('#original-body mark').innerText(),reading.citations[0].quote);
+ await act('dismiss-local');
+ assert.deepEqual((await state()).camera,priorCamera);
+ console.log('PASS DSH 沙箱核对第二读者引文，关闭保留镜头');
  assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
  console.log('PASS 清除与停用后不恢复私人来源，无外部请求');
 }

@@ -95,13 +95,55 @@ function dsh(data,keyName,title){
  }
  return b.finish(null,!!data.more,'DSH Atlas v1 紧凑导出。只包含导出范围内疑问、理解线和根据；摘录非完整会话，缺失署名、版本、独立判断事件及其他未导出对象不补造。');
 }
+// Only the interpretation and its explicit references become graph records.
+// Original blocks stay in the private snapshot, outside the graph and editions.
+function reader(data,keyName,label){
+ const text=v=>str(v)&&v.trim()&&v.isWellFormed();
+ const unique=(xs,what)=>{
+   check(list(xs,LIMIT_NODES)&&xs.every(x=>obj(x)&&text(x.id)),what+'编号无效');
+   const ids=new Set(xs.map(x=>x.id));
+   check(ids.size===xs.length,what+'编号重复');
+   return ids;
+ };
+ check(text(data.id)&&text(data.title)&&data.books?.length&&data.paragraphs?.length,'读解包缺少书版或读解');
+ unique(data.books,'书版');unique(data.paragraphs,'段落');
+ const refs=unique(data.citations,'引文'),blocks=new Set();
+ for(const book of data.books){
+   check(text(book.title)&&list(book.blocks),'书版结构错误');
+   for(const block of book.blocks){
+     check(text(block?.id)&&text(block.text)&&!blocks.has(block.id),'原文块无效或跨书重复');
+     blocks.add(block.id);
+   }
+ }
+ const id=(type,value)=>{
+   const bytes=new TextEncoder().encode(JSON.stringify([data.id,value]));
+   check(bytes.length<=93,'读解包和条目编号合计过长');
+   return type+'.'+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ };
+ const b=build(keyName,'第二读者 · '+label,'sr.reading/1');
+ for(const p of data.paragraphs){
+   check(text(p.text)&&text(p.revision)&&list(p.refs)&&p.refs.every(k=>refs.has(k)),'段落或其引文引用无效');
+   b.node(id('p',p.id),{kind:'claim',title:Array.from(p.text).slice(0,28).join(''),text:p.text,topic:data.title,
+     rawKind:'paragraph',fields:fields(['读解段落',p.id],['修订',p.revision])});
+ }
+ for(const c of data.citations){
+   check(text(c.quote)&&text(c.block)&&(c.source==null||str(c.source))&&(c.translation==null||text(c.translation)),'引文结构错误');
+   b.node(id('c',c.id),{kind:'ground',title:Array.from(c.quote).slice(0,28).join(''),text:c.quote,topic:data.title,
+     rawKind:'citation',citation:c.id,fields:fields(['引文',c.id],['原文块',c.block],['译文',c.translation]),
+     source:{title:data.title,edition:'原文位置待核对',loc:c.source||c.block,excerpt:c.quote}});
+ }
+ for(const p of data.paragraphs)for(const ref of new Set(p.refs))
+   b.edge(id('p',p.id),id('c',ref),'evidence','读解在此处选用的引文');
+ return b.finish(null,false,'第二读者读解包。原文块随私人工作区保留，打开引文可核对版本与字句。选据不代表认可。');
+}
 function parse(text,keyName,fileLabel){
  check(typeof text==='string'&&text.length<=LIMIT_BYTES,'文件超过本轮 8 MiB 限制');
  let data;try{data=JSON.parse(text.replace(/^\uFEFF/,''))}catch{bad('JSON 无效；只接受用户选择的 JSON 快照')}
  check(obj(data),'快照必须是 JSON 对象');check(/^local-[0-9]+$/.test(keyName),'内部资料源编号错误');
+ if(data.format==='sr.reading/1')return reader(data,keyName,fileLabel);
  if(Object.hasOwn(data,'items')||Object.hasOwn(data,'statements'))return core(data,keyName,'本地 · Core 0.6 · '+fileLabel);
  if(Object.hasOwn(data,'questions'))return dsh(data,keyName,'本地 · '+(data.sample===true?'合成示例 · ':'')+'DSH v1 · '+fileLabel);
- bad('未识别的文件结构。请选择 DSH graph-data.json 或 Core 0.6 snapshot(port) 返回值；不支持 SQLite、HTML 或内部 demo 格式。')
+ bad('未识别的文件结构。请选择第二读者 sr.reading/1、DSH graph-data.json 或 Core 0.6 snapshot(port) 返回值；不支持 SQLite、HTML 或内部 demo 格式。')
 }
 root.AtlasImport={parse,LIMIT_BYTES,LIMIT_NODES,LIMIT_EDGES};
 })(globalThis);
