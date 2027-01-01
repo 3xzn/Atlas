@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Atlas knowledge map",
+    "title": "Atlas question graph",
     "description": "Open Atlas in the sidebar to compare explanations and arrange a canvas. The map UI is in Chinese. Imported snapshots stay in this window across panel switches. To keep notes, save a private workspace including source text before clearing, reloading or disabling. Save workspaces in DSH. Review each Agent read or attributed annotation before approving."
   }
 }
