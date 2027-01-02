@@ -47,7 +47,7 @@ function historyStep(redo=false){
  const target=from.pop();let state;try{state=JSON.parse(target)}catch{historyButtons();return}
  const c=map.camera();to.push(historyHead);historyReplay=true;
  try{
-   cancelPlacement();S.focus=null;multi.clear();multiMode=false;readingD=false;traceFrom=null;backstack=[];tabs=[];$('drawer').hidden=true;
+   cancelPlacement();S.focus=null;multi.clear();annotationMulti.clear();multiMode=false;readingD=false;traceFrom=null;backstack=[];tabs=[];$('drawer').hidden=true;
    threads=privateSession?(state.threads||[]):[];marks=privateSession?(state.marks||[]):[];notes=privateSession?(state.notes||[]):[];blocks=state.blocks;cards=new Set(state.cards);blockedAuto=new Set(state.blocked);autoPreview=!!state.autoPreview;
    map.restore(state.map,{stable:true,storedCamera:c});map.setAuto(autoPreview);
    renderBlocks();renderMap();historyHead=historyString();
@@ -60,17 +60,102 @@ function persist(){if(!V)return;const snapshot=map.snapshot(),target=layouts();t
  if(!privateSession){try{localStorage.setItem('atlas-composer-v1',JSON.stringify(savedLayouts));localStorage.setItem('atlas-composer-active',composing?'1':'0')}catch{}}
  if(composing&&target[layoutKey()].map.camera)persistCamera();historyRecord(snapshot);window.AtlasWindow?.dirty();window.AtlasWindow?.notify(true)
 }
-function restoreLayout(){if(composing){historyHead=null;historyPast=[];historyFuture=[];if(privateSession)pendingHistory=privateHistory;else try{pendingHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'null')}catch{pendingHistory=null}}else historyButtons();let saved=layouts()[layoutKey()];threads=privateSession&&composing?saved?.threads||[]:[];marks=privateSession&&composing?saved?.marks||[]:[];notes=privateSession&&composing?saved?.notes||[]:[];map.restore(saved?.map,{stable:composing,storedCamera:composing?storedCamera():null});if(composing)blocks=Array.isArray(saved?.blocks)?saved.blocks.filter(b=>Array.isArray(b.ids)&&typeof b.name==="string"):[];cards=new Set(saved?.cards||[]);blockedAuto=new Set(saved?.blocked||[]);autoPreview=saved?.autoPreview===true;map.setAuto(autoPreview);multi.clear();multiMode=false;readingD=false;}
+function restoreLayout(){if(composing){historyHead=null;historyPast=[];historyFuture=[];if(privateSession)pendingHistory=privateHistory;else try{pendingHistory=JSON.parse(localStorage.getItem(HISTORY_KEY)||'null')}catch{pendingHistory=null}}else historyButtons();let saved=layouts()[layoutKey()];threads=privateSession&&composing?saved?.threads||[]:[];marks=privateSession&&composing?saved?.marks||[]:[];notes=privateSession&&composing?saved?.notes||[]:[];map.restore(saved?.map,{stable:composing,storedCamera:composing?storedCamera():null});if(composing)blocks=Array.isArray(saved?.blocks)?saved.blocks.filter(b=>Array.isArray(b.ids)&&typeof b.name==="string"):[];cards=new Set(saved?.cards||[]);blockedAuto=new Set(saved?.blocked||[]);autoPreview=saved?.autoPreview===true;map.setAuto(autoPreview);multi.clear();annotationMulti.clear();multiMode=false;readingD=false;}
 let S={layout:'a',dataset:'personal',group:'',sourceId:null,focus:null,local:false,localRoot:null,expanded:false,layers:['recorded','derived'],depth:2,through:80,query:'',status:'',extras:[],page:0},V,allEdges,visible=[],nav=true,backstack=[],tabs=[],traceFrom=null,timer=null;
 const palette=['#e69a35','#4b72e5','#229b86','#8056db','#d34f84','#3c97b9','#778d42','#d27c46','#66738a','#ae8273'];
 const groups=()=>[...new Set(V.nodes.map(n=>n.topic))].sort((a,b)=>a.localeCompare(b,'zh'));
 const fullGroups=()=>[...new Set((composing?V.nodes:current().nodes).map(n=>n.topic))].sort((a,b)=>a.localeCompare(b,'zh'));
 let topicColors=new Map();const color=n=>topicColors.get(n.topic)||palette[0];
-const kind=n=>M.KIND[n.kind]||n.kind;
+const kind=n=>atlasVisualLabel(n,M.KIND[n.kind]||n.kind);
 const state=n=>V.state.get(n.id)||{};
 const label=n=>n.title.length>17?n.title.slice(0,17)+'…':n.title;
 const roleName=n=>({owner:'本人',agent:'Agent',provider:'资料提供者',reader:'读者',unknown:'署名未导出'}[n.role]||n.role||'');
-const relName=e=>M.ROLE[e.role]||e.role;
+// Visual grammar only. Never changes endpoint, data, role, event or provenance.
+const EDGE_CORE_LABELS=Object.freeze({
+ responds:'回应',basis:'引作根据',connection:'引作连接',result:'引作结果',
+ from:'主张起点',to:'主张终点',adopts:'采纳',occasion:'应用场合',uses:'采用',
+ settles:'报告解开',content:'引作内容',condition:'引作条件',intervention:'引作介入',
+ response:'引作反应',outcome:'引作结果',scope:'适用范围',action:'拟采取行动',
+ about:'谈及',evidence:'引用出处',limit:'列其为限制',challenges:'质疑',promptedBy:'由此引发',
+ by:'经由应用',dependsOn:'依赖',requiresJudgment:'依赖判断',
+ judgeTarget:'判断对象',judgeAspect:'判断方面',judgePrev:'前次判断',
+ amends:'修订原记录',replacement:'替代记录',amendPrev:'前次修订'
+});
+const EDGE_DSH_DIRECTION=Object.freeze({
+ follows:'接续自',supersedes:'修订自',depends_on:'依赖',refines:'细化',
+ subsumes:'涵盖',explains:'回应',uses:'采用根据',
+});
+const EDGE_DSH_SYMMETRIC=Object.freeze({contrasts_with:'对照',contrasts:'对照'});
+const EDGE_DEMO_NEUTRAL=new Set(['sameQuestion','sharedBasis','related','contrasts','contrasts_with','editorial','agent_hint','candidate','via_answer']);
+const EDGE_RELATIONS=new Set(['sameQuestion','continues','reopens','reframes','precedes']);
+function atlasEdgeMeaning(e,source,target){
+ const role=e.rawRole||e.role,fmt=source?.importFormat,old=Object.hasOwn(M.ROLE,e.role)?M.ROLE[e.role]:e.role;
+ if(e.layer==='candidate')return{kind:'candidate',label:old,rule:'候选线索 · 不声明方向'};
+ if(e.layer==='editorial')return{kind:'editorial',label:old,rule:'编注关联 · 不声明方向'};
+ if(e.projection)return{kind:'projection',label:'投影 · '+(Object.hasOwn(EDGE_DSH_DIRECTION,role)?EDGE_DSH_DIRECTION[role]:Object.hasOwn(EDGE_DSH_SYMMETRIC,role)?EDGE_DSH_SYMMETRIC[role]:old),rule:'理解线投影 · 疑问之间没有新增直接关系；回查原端点'};
+ if(e.layer==='derived')return{kind:'derived',label:old,rule:'派生关联 · 不声明方向'};
+ if(fmt==='Core 0.6'){
+   const label=source.rawKind==='sameQuestion'&&role==='from'?'同题端 A':source.rawKind==='sameQuestion'&&role==='to'?'同题端 B':EDGE_CORE_LABELS[role]||('原角色 '+role);
+   return{kind:'reference',label,rule:role.startsWith('x.')?'扩展引用 · 仅定位目标，不解释扩展语义':'原记录引用 · 箭头由引用者指向被引用对象'};
+ }
+ if(fmt==='DSH Atlas v1'){
+   if(role==='explains'||role==='uses')return{kind:'reference',label:EDGE_DSH_DIRECTION[role],rule:'DSH 引用 · 箭头由记录指向所引用对象'};
+   if(Object.hasOwn(EDGE_DSH_SYMMETRIC,role))return{kind:'neutral',label:EDGE_DSH_SYMMETRIC[role],rule:'DSH 对照 · 两端并列，不推断方向'};
+   if(Object.hasOwn(EDGE_DSH_DIRECTION,role))return{kind:'asserted',label:EDGE_DSH_DIRECTION[role],rule:'DSH 已记录方向 · from 至 to；不是因果'};
+   return{kind:'unknown',label:'原关系 '+role,rule:'DSH 关系语义未登记 · 原始 from/to 保留，不猜方向'};
+ }
+ if(fmt==='sr.reading/1')return{kind:'reference',label:'引用原文',rule:'读解引用 · 指向引文，不代表认可'};
+ if(EDGE_DEMO_NEUTRAL.has(role))return{kind:'neutral',label:old,rule:'合成关联 · 不声明方向'};
+ if(Object.hasOwn(EDGE_CORE_LABELS,role))return{kind:'reference',label:EDGE_CORE_LABELS[role],rule:'合成记录引用 · 指向被引用对象'};
+ if(role==='precedes')return{kind:'asserted',label:'活动先于',rule:'合成活动先后 · 非因果'};
+ if(['follows','supersedes','continues','reframes','reopens','revision'].includes(role))return{kind:'asserted',label:({follows:'接续自',supersedes:'修订自',revision:'修订自'})[role]||old,rule:'合成关系记录方向 · from 至 to，不推断时间或因果'};
+ return{kind:'unknown',label:'原关系 '+role,rule:'未登记方向语义 · 保留原端点'};
+}
+function atlasEdgeSense(e){return atlasEdgeMeaning(e,V.byId.get(e.from),V.byId.get(e.to))}
+// Map captions only. Full role, source, directions and explanations stay in tooltip/detail.
+const EDGE_COMPACT=Object.freeze({
+ responds:'回应',basis:'引作根据',connection:'引作连接',result:'引作结果',
+ from:'主张起点',to:'主张终点',adopts:'采纳',occasion:'应用场合',uses:'采用',
+ settles:'报告解开',content:'引作内容',condition:'引作条件',intervention:'引作介入',
+ response:'引作反应',outcome:'引作结果',scope:'适用范围',action:'拟采取',
+ about:'谈及',evidence:'引自',limit:'引作限制',challenges:'质疑',promptedBy:'缘起于',
+ by:'经由',dependsOn:'依赖',requiresJudgment:'依赖判断',judgeTarget:'判断对象',
+ judgeAspect:'判断方面',judgePrev:'前次判断',amends:'修订记录',replacement:'替代记录',amendPrev:'前次修订'
+});
+function atlasEdgeCaption(e){
+ const s=atlasEdgeSense(e),role=e.rawRole||e.role,source=V.byId.get(e.from),fmt=source?.importFormat;
+ if(s.kind==='candidate')return '候选';
+ if(s.kind==='editorial')return '编注';
+ if(s.kind==='projection')return '线投影';
+ if(s.kind==='derived')return e.note?.startsWith('同一解释：')?'同一解释':'共用根据';
+ if(s.kind==='unknown')return '未释关系';
+ if(fmt==='Core 0.6'&&source.rawKind==='sameQuestion'&&role==='from')return '同题甲端';
+ if(fmt==='Core 0.6'&&source.rawKind==='sameQuestion'&&role==='to')return '同题乙端';
+ if(fmt==='Core 0.6'&&role.startsWith('x.'))return '扩展引用';
+ if(fmt==='sr.reading/1')return '引自原文';
+ if(fmt==='DSH Atlas v1'&&role==='uses')return '引作根据';
+ if(fmt==='Core 0.6'||!fmt&&s.kind==='reference')return EDGE_COMPACT[role]||'原角色';
+ if(Array.from(s.label).length<=4)return s.label;
+ return s.kind==='asserted'?'记录关系':'关联';
+}
+function atlasEdgeDescription(e){
+ const s=atlasEdgeSense(e),a=V.byId.get(e.from),b=V.byId.get(e.to),direction=['reference','asserted'].includes(s.kind);
+ return s.rule+'\n'+(direction?'起端：':'端 A：')+(a?.title||e.from)+'\n'+s.label+' · '+(e.rawRole||e.role)+'\n'+(direction?'指向：':'端 B：')+(b?.title||e.to)+(e.note?'\n'+e.note:'');
+}
+function atlasEdgeDetail(e,id){
+ const s=atlasEdgeSense(e);
+ return (['reference','asserted'].includes(s.kind)?(e.from===id?'本条 → 对方 · ':'对方 → 本条 · '):'两端 · ')+s.label;
+}
+function atlasRelationReadout(n){
+ if(n.importFormat!=='Core 0.6'||!EDGE_RELATIONS.has(n.rawKind))return '';
+ const from=V.edges.find(e=>e.from===n.id&&e.rawRole==='from'),to=V.edges.find(e=>e.from===n.id&&e.rawRole==='to');
+ if(!from||!to)return '';
+ const a=V.byId.get(from.to),b=V.byId.get(to.to);if(!a||!b)return '';
+ const title=atlasVisualLabel(n,n.rawKind);
+ return '<div class="atlas-assertion"><small>署名主张 · '+E(n.author)+' · 记录中的 from / to</small><div>'+E(a.title)+' <b>'+E(n.rawKind==='sameQuestion'?'— 同题 —':'— '+title+' →')+'</b> '+E(b.title)+'</div><small>'+E(n.rawKind==='sameQuestion'?'同题无先后，from/to 仅供定位。':n.rawKind==='precedes'?'活动先后，不表示因果。':'方向由这条主张给出，不表示自动传递或合并。')+'</small></div>';
+}
+
+const relName=e=>atlasEdgeSense(e).label;
 const relation=(e,id)=>e.from===id?V.byId.get(e.to):V.byId.get(e.from);
 const selected=()=>V.byId.get(S.focus);
 const current=()=>D[S.dataset];
@@ -80,21 +165,48 @@ const result=n=>'<button class="result" data-open="'+E(n.id)+'"><small>'+E(kind(
 const relButton=(n,caption='')=>'<button class="rel" data-open="'+E(n.id)+'" style="--tone:'+color(n)+'"><small>'+E(caption||kind(n))+'</small>'+E(n.title)+'</button>';
 const rels=id=>allEdges.filter(e=>e.from===id||e.to===id);
 const status=n=>{const v=state(n),a=[];if(v.resolved)a.push('本人报告已解开');else if(n.status==='open')a.push('明确未决');if(v.historical)a.push('历史记录');if(v.review)a.push('依赖已变 · 需复核');if(v.unknown)a.push('依赖状态未知');if(n.kind==='question'&&!v.hasAccount)a.push('当前范围无已录解释');if(n.sourceStatus)a.push('导出状态：'+n.sourceStatus);if(n.sourceKind)a.push(n.sourceKind);return a};
-const map=atlasMap($('net'),(id,opt)=>id?choose(id,opt):clearSelection(),id=>{const n=V.byId.get(id);return n?kind(n)+' · '+n.title+'\n'+n.topic:''},ev=>{if(ev?.camera){persistCamera();return}if(ev?.cardMoved){const id=ev.cardMoved;cards.add(id);blockedAuto.delete(id);S.focus=id;renderMap()}persist();renderSelection()},()=>renderSelection(),positionNotes);
+const map=atlasMap($('net'),(id,opt)=>id?choose(id,opt):clearSelection(),id=>{const n=V.byId.get(id);return n?{kind:kind(n),title:n.title,topic:n.topic,role:roleName(n),source:privateSession?(imported(n)?(n.synthetic?'本地合成':'本地快照'):'合成演示'):(n.synthetic?'合成演示':'示例资料'),status:status(n),statusTone:state(n).review?'review':state(n).resolved?'resolved':'neutral',tone:color(n),pinned:map.isPinned(id)}:''},ev=>{if(ev?.camera){persistCamera();return}if(ev?.physicsSettled){const was=historyReplay;historyReplay=true;try{persist()}finally{historyReplay=was}return}if(ev?.cardMoved){const id=ev.cardMoved;cards.add(id);blockedAuto.delete(id);S.focus=id;renderMap()}persist();renderSelection()},()=>renderSelection(),positionNotes);
 function data(){V=composing?combinedView():M.read(current(),{through:S.through});topicColors=new Map(fullGroups().map((t,i)=>[t,palette[i%palette.length]]));if(S.localRoot&&!V.byId.has(S.localRoot)){S.local=false;S.localRoot=null}if(S.sourceId&&!V.byId.has(S.sourceId))S.sourceId=null;allEdges=V.edges.concat(M.derive(V),S.extras).filter(e=>S.layers.includes(e.layer)&&V.byId.has(e.from)&&V.byId.has(e.to));if(S.focus&&!V.byId.has(S.focus))S.focus=null;tabs=tabs.filter(id=>V.byId.has(id));}
 function setNav(show){nav=show;$('nav').hidden=!nav;$('nav-toggle').setAttribute('aria-pressed',nav)}
-function setMultiMode(on){multiMode=on;$('select-mode').setAttribute('aria-pressed',on);if(!on)multi.clear();else if(S.focus&&visible.includes(S.focus))multi.add(S.focus);map.setMulti(multi);renderSelection()}
+function syncAnnotationSelection(){
+ const live=new Set(composing?[...notes,...marks].map(n=>n.id):[]);
+ for(const id of annotationMulti)if(!live.has(id))annotationMulti.delete(id);
+ for(const el of document.querySelectorAll('.atlas-note,.mark-object'))el.classList.toggle('annotation-selected',annotationMulti.has(el.dataset.note||el.dataset.mark));
+}
+function selectAnnotationsBox(box,append){
+ if(!append)annotationMulti.clear();
+ if(!composing)return;
+ const hit=r=>r.width>0&&r.height>0&&r.right>=box.left&&r.left<=box.right&&r.bottom>=box.top&&r.top<=box.bottom;
+ for(const el of document.querySelectorAll('.atlas-note,.mark-object')){
+   const r=el.classList.contains('mark-object')?el.querySelector('.mark-outline').getBoundingClientRect():el.getBoundingClientRect();
+   if(hit(r))annotationMulti.add(el.dataset.note||el.dataset.mark)
+ }
+}
+function toggleAnnotationSelection(id){
+ if(!composing)return;
+ if(S.focus&&visible.includes(S.focus))multi.add(S.focus);
+ if(annotationMulti.has(id))annotationMulti.delete(id);else annotationMulti.add(id);
+ S.focus=null;map.setMulti(multi);map.select(null);renderSelection();
+}
+function annotationSelectionActions(){
+ const ns=notes.filter(n=>annotationMulti.has(n.id)),ms=marks.filter(m=>annotationMulti.has(m.id));
+ return (ns.length?btnA('fold-annotations',ns.every(n=>n.collapsed)?'展开所选文字':'收起所选文字'):'')+(ns.length||ms.length?btnA('delete-annotations','移除所选批注'):'');
+}
+function boxSelection(ids){multi=new Set(ids);S.focus=null;map.setMulti(multi);map.select(null);renderSelection()}
+function setMultiMode(on){multiMode=on;$('select-mode').setAttribute('aria-pressed',on);if(!on){multi.clear();annotationMulti.clear()}else if(S.focus&&visible.includes(S.focus))multi.add(S.focus);map.setMulti(multi);renderSelection()}
 function btnA(action,label,primary=false){return '<button data-act="'+action+'" class="'+(primary?'primary':'')+'">'+E(label)+'</button>'}
 function renderSelection(){
-  if(!V)return;if(directory()){$('selection-tools').hidden=true;return}const ids=[...multi].filter(id=>visible.includes(id));const n=selected();const stamp=n&&map.stampFor(n.id);let h='';
-  if(ids.length){const canLock=ids.length>=2&&!ids.some(id=>map.stampFor(id)||composing&&regionProjection().some(r=>r.compact&&r.members.includes(id)));h='<small>已选 '+ids.length+' 项</small>'+(composing&&ids.length===2?btnA('connect','临时连线',true):'')+btnA('expand-multi','展开 / 收起')+(canLock?btnA('lock','组成图章',true)+btnA('arrange','局部排布'):'')+btnA('clear-multi','清除选择')+(composing?btnA('remove-selected','移出画布'):btnA('send-selection','＋ 加入自由画布',true));}
+  if(!V)return;syncAnnotationSelection();if(directory()){$('selection-tools').hidden=true;return}const ids=[...multi].filter(id=>visible.includes(id));const n=selected();const stamp=n&&map.stampFor(n.id);let h='';
+  if(ids.length){const canLock=ids.length>=2&&!ids.some(id=>map.stampFor(id)||composing&&regionProjection().some(r=>r.compact&&r.members.includes(id)));h='<small>已选 '+ids.length+' 节点'+(annotationMulti.size?' · '+annotationMulti.size+' 批注':'')+'</small>'+(composing&&ids.length===2?btnA('connect','临时连线',true):'')+btnA('expand-multi',annotationMulti.size?'展开 / 收起节点':'展开 / 收起')+btnA('pin-selected',annotationMulti.size?'固定所选节点':'固定所选')+btnA('unpin-selected',annotationMulti.size?'解除节点固定':'解除所选')+(canLock?btnA('lock',annotationMulti.size?'组成节点图章':'组成图章',true)+btnA('arrange','局部排布'):'')+btnA('clear-multi','清除选择')+(composing?btnA('remove-selected',annotationMulti.size?'移出所选节点':'移出画布'):btnA('send-selection','＋ 加入自由画布',true));}
+  else if(annotationMulti.size){h='<small>已选 '+annotationMulti.size+' 项批注</small>'+btnA('clear-multi','清除选择')}
   else if(n&&visible.includes(n.id)){h='<small>'+E(kind(n))+'</small>'+(map.cardMode(n.id)==='explicit'?'':btnA('toggle-card',cards.has(n.id)?'收起内容':map.cardMode(n.id)==='auto'?'固定展开':'展开内容',true)+(map.cardMode(n.id)==='auto'?btnA('hide-auto','收起预览'):'')+btnA('read','阅读全文'))+(!stamp&&map.overlapping(n.id).length>1?btnA('arrange-overlap','整理重叠'):'')+(stamp?btnA('select-stamp','选中图章')+btnA('release','解除图章'):btnA('pin',map.isPinned(n.id)?'取消定点':'固定位置'))+(composing?btnA('remove-selected','移出画布'):'');}
-  else if(multiMode)h='<small>点击节点选择，至少两项可组成图章</small>'+btnA('clear-multi','取消');
+  else if(multiMode)h='<small>点击节点或批注选择</small>'+btnA('clear-multi','取消');
+  if(annotationMulti.size)h+=annotationSelectionActions();
   if(composing&&(ids.length||n&&visible.includes(n.id)))h+=btnA('edition','选编 HTML');
   $('selection-tools').hidden=!h;$('selection-tools').innerHTML=h;$('select-mode').setAttribute('aria-pressed',multiMode);map.relabel();
 }
 function toggleCard(id){if(!id||!V.byId.has(id))return;if(composing&&regionProjection().some(r=>r.compact&&r.members.includes(id))){toast('该范围处于概览。点击「细看」恢复原位摘录，或打开阅读全文。');return}if(cards.has(id)){cards.delete(id);blockedAuto.add(id)}else{cards.add(id);blockedAuto.delete(id)}renderMap();if(composing&&cards.has(id))map.ensureCard(id);persist();if(cards.has(id)&&map.tier()==='far')toast('已记住展开：放大后恢复摘录')}
-function clearSelection(){S.focus=null;multi.clear();readingD=false;traceFrom=null;$('drawer').hidden=true;map.setMulti(multi);map.select(null);if(current().localImport&&!composing&&!S.local)renderMap();else renderSelection()}
+function clearSelection(){S.focus=null;multi.clear();annotationMulti.clear();readingD=false;traceFrom=null;$('drawer').hidden=true;map.setMulti(multi);map.select(null);if(current().localImport&&!composing&&!S.local)renderMap();else renderSelection()}
 function renderBlocks(){
  const rs=regionProjection(),union=included();
  $('composition-nav').innerHTML='<div class="section-label"><span>画布范围 · '+union.size+' 项</span><button data-act="picker">＋ 添加</button></div>'+
@@ -124,7 +236,7 @@ function directory(){return !composing&&S.dataset==='catalog'&&!S.local&&!S.sour
 function renderDirectory(){
  const host=$('directory'),q=V.nodes.filter(n=>n.kind==='question'),materials=catalogSources(S.group);const inTopic=S.group?q.filter(n=>n.topic===S.group):q;
  host.hidden=false;$('net').style.visibility='hidden';$('selection-tools').hidden=true;$('empty').hidden=true;
- $('scope').hidden=true;$('expand').hidden=true;$('select-mode').hidden=true;$('catalog-back').hidden=!S.group;
+ $('scope').hidden=true;$('expand').hidden=true;$('select-mode').hidden=true;$('tool-pin').disabled=true;$('catalog-back').hidden=!S.group;
  $('count').textContent=inTopic.length.toLocaleString('zh')+' 问 · '+materials.length+' 材料版本';
  $('view-label').textContent='学术问题库'+(S.group?' / '+S.group:'');$('space-name').textContent='学术问题库';$('time-label').textContent=S.through<max()?'· 记录 #'+S.through:'';
  $('zoom-tier').textContent='目录';document.querySelector('.zoom-group').hidden=true;$('hint').textContent='选择领域 → 材料版本 → 问题图谱';$('minus').disabled=$('plus').disabled=$('fit').disabled=true;
@@ -187,7 +299,7 @@ function renderMap(){return map.batch(paintMap)}
 function paintMap(){
  if(!composing)showNotes();
  if(directory()){renderDirectory();return}
- $('directory').hidden=true;document.querySelector('.zoom-group').hidden=false;$('hint').textContent='点击展开 · 拖动节点 · Shift 多选 · 滚轮缩放';$('net').style.visibility='visible';$('scope').hidden=$('expand').hidden=$('select-mode').hidden=false;$('catalog-back').hidden=S.dataset!=='catalog';$('minus').disabled=$('plus').disabled=$('fit').disabled=false;
+ $('directory').hidden=true;$('tool-pin').disabled=false;document.querySelector('.zoom-group').hidden=false;$('hint').textContent='点击展开 · 滚轮缩放 · Shift 追加选择';$('net').style.visibility='visible';$('scope').hidden=$('expand').hidden=$('select-mode').hidden=false;$('catalog-back').hidden=S.dataset!=='catalog';$('minus').disabled=$('plus').disabled=$('fit').disabled=false;
  let nodes,edges,total,scopeLabel,localInfo;let ns=composing?[]:M.search(V,{topic:S.group,status:S.status});let subset=S.expanded?ns:ns.filter(contentObjects);
  if(composing){const ids=included();nodes=V.nodes.filter(n=>ids.has(n.id));edges=visibleEdges(ids);scopeLabel='自由画布';map.setRegions(regionProjection().map(r=>({...r,semantic:M.semanticRegion(V,r.members)})));}
  else if(S.local&&S.localRoot){const g=M.neighborhood(V,S.localRoot,{layers:S.layers,depth:S.depth,limit:60,extra:M.derive(V).concat(S.extras)});nodes=g.nodes;edges=g.edges.filter(e=>S.layers.includes(e.layer));scopeLabel='附近 · '+V.byId.get(S.localRoot)?.title+(g.truncated?' · 部分':'');}
@@ -195,26 +307,35 @@ function paintMap(){
  else if(current().localImport){localInfo=localGlobal(ns);({nodes,edges,total}=localInfo);scopeLabel=S.group||'本地快照 · '+current().version;}
  else{nodes=subset.slice(0,80);if(S.focus&&!nodes.some(n=>n.id===S.focus))nodes.unshift(selected());let ids=new Set(nodes.map(n=>n.id));edges=allEdges.filter(e=>ids.has(e.from)&&ids.has(e.to));total=subset.length;scopeLabel=S.group||(current().localImport?'本地快照 · '+current().version:'个人求索');}
  nodes=nodes.filter(Boolean);visible=nodes.map(n=>n.id);$('empty').hidden=nodes.length>0;$('empty').textContent=composing?'空白画布 · 选下方的便签或文本，双击空白处创建':'没有匹配内容';
- $('scope').textContent=S.local?'局部':S.dataset==='catalog'?'来源':'全局';$('scope').setAttribute('aria-pressed',S.local);
- $('expand').hidden=S.dataset==='catalog'||(composing&&!!current().localImport);$('expand').textContent=S.expanded?'－ 内容对象':'＋ 内容对象';$('expand').setAttribute('aria-pressed',S.expanded);
+ $('scope').textContent=S.local?'局部':S.dataset==='catalog'?'来源':'全局';$('scope').setAttribute('aria-pressed',S.local);$('scope').title=S.local?'返回全局图谱':'切换到所选问题附近的关系图谱';
+ $('expand').hidden=S.dataset==='catalog'||composing;
+ const coreView=!!current().localImport&&current().version!=='DSH Atlas v1';
+ const expandLabel=coreView?(S.expanded?'恢复常规范围':'显示更多记录'):(S.expanded?'隐藏根据等':'显示根据等');
+ $('expand').textContent=expandLabel;$('expand').title=coreView?'扩大可见记录上限至 300（包含根据、尝试等），保持当前视野与缩放。':'切换根据、材料、尝试等次级对象的可见性；保持当前视野与缩放。';$('expand').setAttribute('aria-label',expandLabel);$('expand').setAttribute('aria-pressed',S.expanded);
  $('count').textContent=nodes.length+' 节点 · '+edges.length+' 关系'+((localInfo?localInfo.omitted>0:total>nodes.length)?' · 部分范围':'')+(localInfo?.partial?' · 快照部分导出':'')+(localInfo?.hidden?' · '+localInfo.hidden+' 内容可展开':'');
  const projectedCount=edges.filter(e=>e.projection).length;
  if(composing&&projectedCount)$('count').textContent+=' · 其中 '+projectedCount+' 条理解线投影';
  if(localInfo?.onlyQuestions)$('hint').textContent='疑问主图 · 理解线关系按所属疑问投影 · 灰色标题引线非关系';
- $('view-label').textContent=S.dataset==='catalog'?'学术问题库 / '+scopeLabel:scopeLabel;$('space-name').textContent=current().localImport?current().version:S.dataset==='catalog'?'学术问题库':S.dataset==='corefixture'?'Core 合成快照':'个人求索';$('time-label').textContent=S.through<max()?'· 记录 #'+S.through:'';if(composing){$('view-label').textContent='自由画布 · '+blocks.length+' 个范围';$('space-name').textContent='自由画布';$('time-label').textContent='';$('hint').textContent='拖动标题移动 · Ctrl+Z 撤销 · 滚轮缩放';}
+ $('view-label').textContent=S.dataset==='catalog'?'学术问题库 / '+scopeLabel:scopeLabel;$('space-name').textContent=current().localImport?current().version:S.dataset==='catalog'?'学术问题库':S.dataset==='corefixture'?'Core 合成快照':'个人求索';$('time-label').textContent=S.through<max()?'· 记录 #'+S.through:'';if(composing){$('view-label').textContent='自由画布 · '+blocks.length+' 个范围';$('space-name').textContent='自由画布';$('time-label').textContent='';$('hint').textContent='拖动标题 · Ctrl+Z 撤销 · 滚轮缩放';}
  const compactIds=new Set(composing?regionProjection().filter(r=>r.compact).flatMap(r=>r.members):[]);map.show(nodes.map(n=>{const st=state(n),statusParts=status(n);const statusMark=st.review?'!':st.historical?'↶':st.resolved?'✓':n.status==='open'&&n.kind!=='question'?'?':'';
  const preview={kind:kind(n),role:(privateSession?(imported(n)?(n.synthetic?'本地合成 · ':'本地 · '):'演示 · '):'')+roleName(n),title:n.title,text:n.text,status:statusParts[0]||n.entry,statusMark,statusClass:st.review?'review-mark':st.historical?'historical-mark':st.resolved?'resolved-mark':''};
- return {id:n.id,compact:compactIds.has(n.id),title:label(n),group:n.topic,objKind:n.kind,ground:['ground','use','material'].includes(n.kind),color:color(n),pending:n.kind==='question'&&!st.resolved&&['open','candidate'].includes(n.status),description:kind(n)+'：'+n.title,preview,noAuto:blockedAuto.has(n.id),card:cards.has(n.id)?preview:null}
- }),edges.map(e=>({from:e.from,to:e.to,kind:e.layer==='candidate'?'candidate_hint':e.role,name:e.projection?'线关系 · '+relName(e):relName(e),recordId:e.id,projection:!!e.projection,layer:e.layer,style:e.layer==='candidate'?'clue':e.layer==='derived'?'via':e.layer==='editorial'?'lineLink':e.role==='revision'?'lineLink':e.role==='evidence'?'source':e.role==='uses'?'use':'',description:M.LAYERS[e.layer]+' · '+(e.projection?'理解线投影 · ':'')+relName(e)+'\n'+e.note})),S.focus,{dense:composing?nodes.some(imported):!!current().localImport});map.setMulti(multi);renderSearch();renderSelection();showNotes();persist();
+ return {id:n.id,compact:compactIds.has(n.id),title:label(n),group:n.topic,objKind:n.kind,visualKey:atlasVisualIdentity(n).key,visualOrigin:atlasVisualIdentity(n).origin,ground:['ground','use','material'].includes(n.kind),color:color(n),pending:n.kind==='question'&&!st.resolved&&['open','candidate'].includes(n.status),description:kind(n)+'：'+n.title,preview,noAuto:blockedAuto.has(n.id),card:cards.has(n.id)?preview:null}
+ }),edges.map(e=>({from:e.from,to:e.to,kind:e.layer==='candidate'?'candidate_hint':e.role,rawRole:e.rawRole||e.role,name:atlasEdgeCaption(e),fullName:relName(e),sense:atlasEdgeSense(e).kind,recordId:e.id,projection:!!e.projection,layer:e.layer,style:e.layer==='candidate'?'clue':e.layer==='derived'?'via':e.layer==='editorial'?'lineLink':e.role==='revision'?'lineLink':e.role==='evidence'?'source':e.role==='uses'?'use':'',description:atlasEdgeDescription(e)})),S.focus,{dense:composing?nodes.some(imported):!!current().localImport});map.setMulti(multi);renderSearch();renderSelection();showNotes();persist();
+}
+function collapseGraphCard(id){
+ if(!V.byId.has(id)||!map.cardMode(id))return false;
+ cards.delete(id);blockedAuto.add(id);
+ map.preserveView(()=>renderMap());persist();return true;
 }
 function choose(id,opt={}){
  if(!V.byId.has(id))return;
+ if(opt.action==='collapse'){collapseGraphCard(id);return}
+ if(createTool==='pin'&&(opt.pointer||opt.pinTool)){if(map.stampFor(id)){$('create-tip').textContent='此节点属于图章 · 请先解除图章 · Esc 退出';return}map.pin(id);$('create-tip').textContent=map.isPinned(id)?'已固定 · 点击其他节点继续 · Esc 退出':'已解除 · 点击其他节点继续 · Esc 退出';return}
  if(opt.multi||multiMode){if(!multi.size&&!multiMode&&S.focus&&S.focus!==id)multi.add(S.focus);if(multi.has(id))multi.delete(id);else multi.add(id);S.focus=id;map.setMulti(multi);map.select(id);renderSelection();return}
- if(S.focus&&S.focus!==id)backstack.push(S.focus);S.focus=id;multi.clear();map.setMulti(multi);
+ if(S.focus&&S.focus!==id)backstack.push(S.focus);S.focus=id;multi.clear();annotationMulti.clear();map.setMulti(multi);
  $('float-search').hidden=true;
  if(!visible.includes(id)&&!composing){if(S.dataset==='catalog'||S.local||current().localImport&&V.byId.get(id).kind!=='question'){S.local=true;S.localRoot=id}else if(S.group!==V.byId.get(id).topic)S.group='';renderMap()}else if(current().localImport&&!composing&&!S.local){renderMap()}else map.select(id);
  if(opt.action==='read'){readingD=true;renderDetail();return}
- if(opt.action==='collapse'){cards.delete(id);blockedAuto.add(id);renderMap();persist();return}
  if(opt.expand){toggleCard(id);return}
  if(readingD)renderDetail();if(innerWidth<=800)setNav(false);renderSelection();
 }
@@ -227,9 +348,9 @@ function open(id){if(!V.byId.has(id))return;
  choose(id);readingD=true;renderDetail()
 }
 function enterLocal(){if(!S.focus)return;if(composing){const g=M.neighborhood(V,S.focus,{layers:S.layers,depth:S.depth,limit:Infinity,extra:M.derive(V)});addBlock(g.nodes.map(n=>n.id),'附近 · '+selected().title);return}S.local=true;S.localRoot=S.focus;renderMap()}
-function leaveLocal(){S.local=false;S.localRoot=null;S.focus=null;multi.clear();readingD=false;closeDetail();renderMap()}
-function openTopic(t){S.group=t;S.sourceId=null;S.local=false;S.localRoot=null;S.focus=null;multi.clear();multiMode=false;readingD=false;refresh()}
-function openSource(id){S.sourceId=id;S.local=false;S.localRoot=null;S.focus=null;S.group=V.byId.get(id)?.topic||S.group;multi.clear();readingD=false;refresh()}
+function leaveLocal(){S.local=false;S.localRoot=null;S.focus=null;multi.clear();annotationMulti.clear();readingD=false;closeDetail();renderMap()}
+function openTopic(t){S.group=t;S.sourceId=null;S.local=false;S.localRoot=null;S.focus=null;multi.clear();annotationMulti.clear();multiMode=false;readingD=false;refresh()}
+function openSource(id){S.sourceId=id;S.local=false;S.localRoot=null;S.focus=null;S.group=V.byId.get(id)?.topic||S.group;multi.clear();annotationMulti.clear();readingD=false;refresh()}
 function sendToCanvas(ids,label){
  if(composing)return;
  const onScreen=new Set(visible);
@@ -256,7 +377,7 @@ function addBlock(ids,name,manual=false){
  const commit=at=>{
    $('placement-banner').hidden=true;map.placeBlock(plan,at);
    blocks.push({id:'range-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:name.trim().slice(0,42)||'自定义范围',ids:wanted});
-   S.focus=null;multi.clear();readingD=false;closeDetail();renderBlocks();renderMap();persist();
+   S.focus=null;multi.clear();annotationMulti.clear();readingD=false;closeDetail();renderBlocks();renderMap();persist();
    toast('已加入 '+fresh.length+' 个新对象'+(wanted.length>fresh.length?' · '+(wanted.length-fresh.length)+' 个共享对象保留原位置':'')+(existing.size&&!at?' · 点击范围名称聚焦，或「适应」看全图':''));
  };
  if(manual){closeDetail();$('toast').hidden=true;if(innerWidth<=800)setNav(false);$('placement-banner').hidden=false;map.beginPlacement(plan,commit)}
@@ -270,7 +391,7 @@ function pruneComposition(){
  const positions=new Map(map.snapshot().locations);
  AtlasThreads.reconcile(threads,remain);AtlasNotes.detach(notes,removed,positions);AtlasMarks.detach(marks,removed,positions);
 }
-function removeBlock(id){cancelPlacement();blocks=blocks.filter(b=>b.id!==id);pruneComposition();if(!included().has(S.focus)){S.focus=null;readingD=false;closeDetail()}multi.clear();renderBlocks();renderMap();persist();toast('范围已移除，资料记录未修改')}
+function removeBlock(id){cancelPlacement();blocks=blocks.filter(b=>b.id!==id);pruneComposition();if(!included().has(S.focus)){S.focus=null;readingD=false;closeDetail()}multi.clear();annotationMulti.clear();renderBlocks();renderMap();persist();toast('范围已移除，资料记录未修改')}
 function pickScope(){const key=$('picker-source').value,t=$('picker-domain').value;return V.nodes.filter(n=>(key==='all'||origins.get(n.id)===key)&&(!t||n.topic===t))}
 function pickDomains(){const key=$('picker-source').value;const topics=[...new Set(V.nodes.filter(n=>key==='all'||origins.get(n.id)===key).map(n=>n.topic))].sort((a,b)=>a.localeCompare(b,'zh'));$('picker-domain').innerHTML='<option value="">全部领域</option>'+topics.map(t=>'<option value="'+E(t)+'">'+E(t)+'</option>').join('');}
 function pickResults(){const ids=new Set(M.search(V,{query:$('picker-query').value}).map(n=>n.id));return pickScope().filter(n=>ids.has(n.id))}
@@ -325,7 +446,7 @@ function renderSourcePaths(n){
 }
 function renderDetail(){const n=selected();if(!readingD){$('drawer').hidden=true;return}if(!n){$('drawer').hidden=true;return}$('drawer').hidden=false;$('drawer-label').textContent=kind(n);$('pin-read').hidden=S.layout!=='c';$('back').disabled=!backstack.length;renderTabs();
  const rr=rels(n.id),a=rr.filter(e=>e.role==='responds'&&e.to===n.id),grounds=rr.filter(e=>['basis','evidence','uses','dependsOn'].includes(e.role)&&e.from===n.id),others=rr.filter(e=>!a.includes(e)&&!grounds.includes(e)),d=M.dossier(V,n.id),judges=Object.values(V.heads).filter(j=>j.target===n.id),events=V.events.filter(j=>j.target===n.id||j.replacement===n.id);
- const linklist=es=>es.map(e=>{const x=relation(e,n.id);return x?relButton(x,relName(e)+' · '+M.LAYERS[e.layer]+(imported(n)&&e.rawRole?' · 原关系 '+e.rawRole:''))+(imported(n)&&e.note?'<small class="local-link-note">'+E(e.note)+'</small>':''):''}).join('');
+ const linklist=es=>es.map(e=>{const x=relation(e,n.id);return x?relButton(x,atlasEdgeDetail(e,n.id)+' · '+M.LAYERS[e.layer]+(imported(n)&&e.rawRole?' · 原关系 '+e.rawRole:''))+(imported(n)&&e.note?'<small class="local-link-note">'+E(e.note)+'</small>':''):''}).join('');
  const projectedLinks=n.kind==='question'&&n.importFormat==='DSH Atlas v1'?allEdges.filter(e=>e.questionFrom===n.id||e.questionTo===n.id).map(e=>{
  const other=V.byId.get(e.questionFrom===n.id?e.questionTo:e.questionFrom),from=V.byId.get(e.from),to=V.byId.get(e.to);
  const showLines=composing&&(!visible.includes(e.from)||!visible.includes(e.to));
@@ -336,16 +457,16 @@ function renderDetail(){const n=selected();if(!readingD){$('drawer').hidden=true
  const source=n.source?'<div class="source"><b>'+E(n.source.title)+'</b><br>'+E(n.source.edition)+' · '+E(n.source.loc)+'<br>'+E(n.source.excerpt)+'</div>':'';
  const localFacts=imported(n)?'<div class="local-provenance"><b>'+E(sourceNames[origins.get(n.id)])+'</b><br>原记录 ID：<span class="local-id">'+E(n.recordId)+'</span><br>'+E(roleName(n))+' · '+E(n.author)+'<br>'+(n.importFormat==='DSH Atlas v1'?'紧凑摘录；未导出全文、独立判断与版本时不得推断。':n.importFormat==='sr.reading/1'?'第二读者 · 选据关系不代表本人认可。':'Core 0.6 固定上界记录；登记引用不等于拥有原件全文。')+'</div>'+fold('源字段（原值）',(n.fields||[]).map(f=>'<div class="local-field"><small>'+E(f.label)+'</small><p>'+E(f.value)+'</p></div>').join('')):'';
  const dossier=n.kind==='question'&&d?.accounts.length?d.accounts.map(compareAccount).join(''):'';
- $('details').innerHTML='<div class="eyebrow"><i style="--tone:'+color(n)+'"></i>'+E(n.topic)+' · '+(composing?E(sourceNames[origins.get(n.id)])+' · ':'')+E(n.entry)+(imported(n)&&n.seq===0?' · 无序号':' · #'+n.seq)+'</div><h1>'+E(n.title)+'</h1>'+ (status(n).length?'<div class="record-state '+(state(n).resolved?'resolved':'')+'">'+E(status(n).join(' · '))+'</div>':'')+'<p>'+E(n.text)+'</p>'+source+originalControls(n)+localFacts+renderSourcePaths(n)+
+ $('details').innerHTML='<div class="eyebrow"><i style="--tone:'+color(n)+'"></i>'+E(n.topic)+' · '+(composing?E(sourceNames[origins.get(n.id)])+' · ':'')+E(n.entry)+(imported(n)&&n.seq===0?' · 无序号':' · #'+n.seq)+'</div><h1>'+E(n.title)+'</h1>'+ (status(n).length?'<div class="record-state '+(state(n).resolved?'resolved':'')+'">'+E(status(n).join(' · '))+'</div>':'')+'<p>'+E(n.text)+'</p>'+atlasRelationReadout(n)+source+originalControls(n)+localFacts+renderSourcePaths(n)+
    section('解释',linklist(a))+section('根据与材料',linklist(grounds))+section('关联',linklist(others))+fold('理解线关系 · 回查原端点',projectedLinks)+
    fold('展开解释全文与比较',dossier)+fold('本人判断',judgments)+fold('来源与发生记录','<p>'+E(n.author)+' · '+E(n.role)+' · '+E(n.entry)+' · #'+n.seq+'</p>'+source+events.map(j=>'<div class="judge-row"><span>#'+j.seq+' · '+E(j.type==='amend'?'修订':j.axis)+'</span><b>'+E(j.type==='amend'?'修订记录':j.value)+'</b></div>').join(''))+
    (composing?'<button class="inline-action" data-act="add-single">＋ 加入此对象</button><button class="inline-action" data-act="local">＋ 加入附近关系</button>' :'<button class="inline-action" data-act="local">◎ 只看附近</button>'+(imported(n)?'<button class="inline-action" data-act="add-to-canvas">＋ 加入自由画布</button>':''))+'<button class="inline-action" data-act="handoff">整理求索草稿</button><details><summary>更多</summary><button class="inline-action" data-act="trace">从此寻路</button><button class="inline-action" data-act="annotation">添加编注关联</button></details>';
  $('details').scrollTop=0;
- if(traceFrom&&traceFrom!==n.id){const p=M.path(V,traceFrom,n.id,{layers:S.layers,extra:M.derive(V).concat(S.extras)});$('details').insertAdjacentHTML('afterbegin','<div class="source">'+(p?E(p.nodes.map(x=>V.byId.get(x).title).join(' → ')):'当前关系层中没有路径')+'<br><button class="inline-action" data-act="cancel-trace">清除路径</button></div>');map.trace(traceFrom,n.id)}
+ if(traceFrom&&traceFrom!==n.id){const p=M.path(V,traceFrom,n.id,{layers:S.layers,extra:M.derive(V).concat(S.extras)});$('details').insertAdjacentHTML('afterbegin','<div class="source">'+(p?E(p.nodes.map(x=>V.byId.get(x).title).join(' — ')):'当前关系层中没有路径')+'<br><button class="inline-action" data-act="cancel-trace">清除路径</button></div>');map.trace(traceFrom,n.id)}
  map.relabel();
 }
 function refresh(){map.batch(()=>{data();renderNav();renderDetail();renderMap()})}
-function modal(title,html){$('dialog-title').textContent=title;$('dialog-body').innerHTML=html;if(!$('dialog').open)$('dialog').showModal()}
+function modal(title,html){const fresh=!$('dialog').open||$('dialog-title').textContent!==title;$('dialog-title').textContent=title;$('dialog-body').innerHTML=html;if(!$('dialog').open)$('dialog').showModal();if(fresh)$('dialog-body').scrollTop=0}
 let updateRequest=null,updatePreview=null;
 function refreshControls() {
  if(!privateSession)return '';
@@ -424,7 +545,8 @@ function applyUpdate(){
    toast('更新失败，已恢复旧快照和画布');
  }
 }
-function settings(){if(!composing&&current().localImport){modal('本地只读快照',refreshControls()+'<p>只读浏览导出的对象。可将图中当前显示的内容作为一个范围加入自由画布。</p>'+ (visible.length?btnA('send-view','＋ 当前图加入画布（'+visible.length+' 项）'):'')+'<label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<div class="actions"><button data-act="apply-composition-settings">应用</button><button data-act="theme">浅色 / 深色</button></div>');return}if(composing){modal('自由画布设置',refreshControls()+'<p>各资料源相互独立。自由画布不修改记录。</p>'+btnA('edition-ranges','按范围选编…')+btnA('edition-all','选编整个画布…')+'<label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<div class="actions"><button data-act="apply-composition-settings">应用</button><button data-act="theme">浅色 / 深色</button></div>');return}modal('图谱设置','<label>资料源<select id="dataset">'+Object.entries(D).map(([k,d])=>'<option value="'+k+'"'+(S.dataset===k?' selected':'')+'>'+E(d.title)+'</option>').join('')+'</select></label><label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<label><input type="checkbox" id="show-all"'+(S.expanded?' checked':'')+'>显示根据、材料、尝试等内容对象</label><label><input type="checkbox" id="auto-preview"'+(autoPreview?' checked':'')+'>近距离自动预览焦点（可选）</label><label>局部深度<select id="depth"><option value="1"'+(S.depth===1?' selected':'')+'>1</option><option value="2"'+(S.depth===2?' selected':'')+'>2</option><option value="3"'+(S.depth===3?' selected':'')+'>3</option></select></label><label>历史记录上界 #<output id="range-out">'+S.through+'</output><input style="width:100%" id="through" type="range" min="1" max="'+max()+'" value="'+S.through+'"></label><div class="actions"><button data-act="apply-settings">应用</button><button data-act="theme">浅色 / 深色</button><button data-act="reset">重置布局</button>'+'</div><p>候选线索与明确记录分层；历史快照仅查看，不写回。</p>')}
+function layoutSetting(){return '<label><input type="checkbox" id="dynamic-layout"'+(map.dynamic()?' checked':'')+'>连续力导向（固定节点与图章不动）</label>'}
+function settings(){if(!composing&&current().localImport){modal('本地只读快照',refreshControls()+'<p>只读浏览导出的对象。可将图中当前显示的内容作为一个范围加入自由画布。</p>'+ (visible.length?btnA('send-view','＋ 当前图加入画布（'+visible.length+' 项）'):'')+layoutSetting()+'<label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<div class="actions"><button data-act="apply-composition-settings">应用</button><button data-act="theme">浅色 / 深色</button></div>');return}if(composing){modal('自由画布设置',refreshControls()+'<p>各资料源相互独立。自由画布不修改记录。</p>'+btnA('edition-ranges','按范围选编…')+btnA('edition-all','选编整个画布…')+layoutSetting()+'<label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<div class="actions"><button data-act="apply-composition-settings">应用</button><button data-act="theme">浅色 / 深色</button></div>');return}modal('图谱设置','<label>资料源<select id="dataset">'+Object.entries(D).map(([k,d])=>'<option value="'+k+'"'+(S.dataset===k?' selected':'')+'>'+E(d.title)+'</option>').join('')+'</select></label>'+layoutSetting()+'<label>关系层</label>'+Object.entries(M.LAYERS).map(([k,v])=>'<label><input type="checkbox" data-layer="'+k+'"'+(S.layers.includes(k)?' checked':'')+'>'+E(v)+'</label>').join('')+'<label><input type="checkbox" id="show-all"'+(S.expanded?' checked':'')+'>显示根据、材料、尝试等记录</label><label><input type="checkbox" id="auto-preview"'+(autoPreview?' checked':'')+'>近距离自动预览焦点（可选）</label><label>局部深度<select id="depth"><option value="1"'+(S.depth===1?' selected':'')+'>1</option><option value="2"'+(S.depth===2?' selected':'')+'>2</option><option value="3"'+(S.depth===3?' selected':'')+'>3</option></select></label><label>历史记录上界 #<output id="range-out">'+S.through+'</output><input style="width:100%" id="through" type="range" min="1" max="'+max()+'" value="'+S.through+'"></label><div class="actions"><button data-act="apply-settings">应用</button><button data-act="theme">浅色 / 深色</button><button data-act="reset">重置布局</button>'+'</div><p>候选线索与明确记录分层；历史快照仅查看，不写回。</p>')}
 function switchDataset(k){persist();const wasLocal=current().localImport;S.dataset=k;S.group='';S.sourceId=null;S.status='';S.focus=null;S.local=false;S.localRoot=null;if(wasLocal||current().localImport)S.expanded=false;S.through=max();S.page=0;S.query='';S.extras=[];traceFrom=null;backstack=[];tabs=[];$('search').value=$('quick-search').value='';restoreLayout();refresh()}
 function setComposition(on){composing=on;document.body.classList.toggle('composing',on);$('compose').setAttribute('aria-pressed',on);$('compose').textContent=on?'返回浏览':'自由画布';$('add-block').hidden=!on}
 function resetScope(k){S.dataset=k;S.group='';S.sourceId=null;S.status='';S.focus=null;S.local=false;S.localRoot=null;S.through=D[k].maxThrough??M.MAX_SEQ;S.page=0;S.query='';S.extras=[];S.expanded=false;traceFrom=null;backstack=[];tabs=[];readingD=false;$('drawer').hidden=true;$('details').replaceChildren();$('search').value=$('quick-search').value=''}
@@ -462,7 +584,7 @@ function closeLocalSession(){
  // Discard private source and all private layout/history state before returning
  // to the original persisted demo. No private content is ever serialized.
  for(const [key,d] of Object.entries(D))if(d.localImport){for(const n of d.nodes)origins.delete(n.id);delete D[key];delete sourceNames[key]}
- privateLayouts={};privateHistory=null;privateCamera=null;historyPast=[];historyFuture=[];historyHead=null;pendingHistory=null;blocks=[];cards.clear();blockedAuto.clear();multi.clear();pickerChosen.clear();privateSession=false;demoBefore=null;
+ privateLayouts={};privateHistory=null;privateCamera=null;historyPast=[];historyFuture=[];historyHead=null;pendingHistory=null;blocks=[];cards.clear();blockedAuto.clear();multi.clear();annotationMulti.clear();pickerChosen.clear();privateSession=false;demoBefore=null;
  map.restore(null);
  clearLocalPanels();
  $('toast').hidden=true;S.depth=original.depth??2;
@@ -627,11 +749,15 @@ function act(a){let n=selected();switch(a){
  case 'pick-domain':pickFinish(true);break;
  case 'pick-add':pickFinish(false);break;
  case 'add-single':if(n)addBlock([n.id],n.title);break;
- case 'apply-composition-settings':S.layers=[...document.querySelectorAll('[data-layer]:checked')].map(x=>x.dataset.layer);$('dialog').close();refresh();break;
+ case 'apply-composition-settings':if($('dynamic-layout'))map.setDynamic($('dynamic-layout').checked);S.layers=[...document.querySelectorAll('[data-layer]:checked')].map(x=>x.dataset.layer);$('dialog').close();refresh();break;
  case 'toggle-card':toggleCard(n?.id);break;case 'hide-auto':if(n){blockedAuto.add(n.id);renderMap();persist()}break;
  case 'read':if(n){readingD=true;renderDetail()}break;
+ case 'pin-selected':map.pinMany([...multi],true);renderSelection();break;
+ case 'unpin-selected':map.pinMany([...multi],false);renderSelection();break;
  case 'pin':if(n){map.pin(n.id);renderSelection()}break;
  case 'clear-multi':setMultiMode(false);renderSelection();break;
+ case 'fold-annotations':{const ns=notes.filter(n=>annotationMulti.has(n.id)),expand=ns.every(n=>n.collapsed);for(const n of ns){if(expand)delete n.collapsed;else n.collapsed=true}showNotes();renderSelection();persist();break}
+ case 'delete-annotations':{notes=notes.filter(n=>!annotationMulti.has(n.id));marks=marks.filter(m=>!annotationMulti.has(m.id));annotationMulti.clear();showNotes();renderSelection();persist();break}
  case 'expand-multi':{const ids=[...multi].filter(id=>visible.includes(id));const collapse=ids.every(id=>cards.has(id));for(const id of ids){if(collapse){cards.delete(id);blockedAuto.add(id)}else{cards.add(id);blockedAuto.delete(id)}}renderMap();break}
  case 'lock':modal('组成图章','<p>图章只保存节点之间的空间位置。它不是新的求索关系。</p><label>图章名称<input id="stamp-name" value="问题与理解" maxlength="32"></label><div class="actions"><button data-act="confirm-lock">固定相对位置</button></div>');break;
  case 'confirm-lock':{const name=$('stamp-name').value.trim()||'未命名图章';if(map.lock([...multi],name)){setMultiMode(false);$('dialog').close();toast('图章已固定；拖动任一成员可整体移动')}else toast('请选择未成组的两个以上节点');renderSelection();break}
@@ -641,16 +767,16 @@ function act(a){let n=selected();switch(a){
  case 'arrange':{if(map.arrange([...multi])){toast('仅移动已选节点；确认后可固定成图章');renderMap()}break}
  case 'settings':settings();break;case 'local':enterLocal();break;case 'trace':traceFrom=n.id;toast('选择另一项，即可查看关系路径');break;case 'cancel-trace':traceFrom=null;map.trace();renderDetail();break;case 'handoff':modal('求索草稿 · 手动复制','<p>交给 DSH、Codex 或第二读者前可编辑草稿。此处不会发送。</p><label>目标<select id="handoff-target"><option>DSH</option><option>Codex</option><option>第二读者</option></select></label><textarea id="draft">'+E('继续追究：'+n.title+'\n'+n.text+'\n来源：'+(n.source?.title||n.entry)+' · '+(n.source?.loc||'#'+n.seq))+'</textarea><p>选中草稿后可自行复制。此处不会把内容发给 Agent。</p>');break;
  case 'annotation':if(privateSession){toast('本地会话只读：本轮不创建额外编注关系。');break}modal('编注关联 · 不修改原记录','<label>关联另一内容<select id="ann-to">'+V.nodes.filter(x=>x.id!==n.id).slice(0,150).map(x=>'<option value="'+E(x.id)+'">'+E(x.title)+'</option>').join('')+'</select></label><label>编注<textarea id="ann-note" placeholder="说明为什么连接"></textarea></label><button data-act="save-annotation">保存本次演示编注</button>');break;case 'save-annotation':S.extras.push({id:'a'+Date.now(),from:n.id,to:$('ann-to').value,role:'editorial',layer:'editorial',note:$('ann-note').value,seq:S.through});if(!S.layers.includes('editorial'))S.layers.push('editorial');$('dialog').close();refresh();break;
- case 'apply-settings':{const key=$('dataset').value;S.layers=[...document.querySelectorAll('[data-layer]:checked')].map(x=>x.dataset.layer);S.depth=+$('depth').value;S.expanded=$('show-all').checked;autoPreview=$('auto-preview').checked;map.setAuto(autoPreview);S.through=+$('through').value;$('dialog').close();if(key!==S.dataset)switchDataset(key);else refresh();break}
- case 'theme':document.body.classList.toggle('dark');break;case 'reset':modal('重置本资料源布局？','<p>释放定点、图章和手动布置，清除展开卡片。不修改内核记录。</p><button data-act=confirm-reset>确认重置</button>');break;case 'confirm-reset':cards.clear();blockedAuto.clear();multi.clear();readingD=false;map.reset();setMultiMode(false);$('dialog').close();renderMap();break;}}
+ case 'apply-settings':if($('dynamic-layout'))map.setDynamic($('dynamic-layout').checked);{const key=$('dataset').value;const visibilityOnly=key===S.dataset&&S.expanded!==$('show-all').checked&&S.depth===+$('depth').value&&S.through===+$('through').value&&JSON.stringify(S.layers)===JSON.stringify([...document.querySelectorAll('[data-layer]:checked')].map(x=>x.dataset.layer));S.layers=[...document.querySelectorAll('[data-layer]:checked')].map(x=>x.dataset.layer);S.depth=+$('depth').value;S.expanded=$('show-all').checked;autoPreview=$('auto-preview').checked;map.setAuto(autoPreview);S.through=+$('through').value;$('dialog').close();if(key!==S.dataset)switchDataset(key);else if(visibilityOnly)map.preserveView(refresh);else refresh();break}
+ case 'theme':document.body.classList.toggle('dark');break;case 'reset':modal('重置本资料源布局？','<p>释放定点、图章和手动布置，清除展开卡片。不修改内核记录。</p><button data-act=confirm-reset>确认重置</button>');break;case 'confirm-reset':cards.clear();blockedAuto.clear();multi.clear();annotationMulti.clear();readingD=false;map.reset();setMultiMode(false);$('dialog').close();renderMap();break;}}
 document.addEventListener('dragover',e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()});document.addEventListener('drop',e=>{if(!e.dataTransfer?.types.includes('Files'))return;e.preventDefault();if(e.dataTransfer.files.length!==1){toast('一次请选择一个 JSON 快照');return}importLocal(e.dataTransfer.files[0])});$('save-presentation').onclick=preparePresentationSave;$('restore-presentation').onclick=()=>$('presentation-file').click();$('presentation-file').onchange=e=>preparePresentationRestore(e.target.files[0]);$('update-file').onchange=e=>previewUpdate(e.target.files[0]);
 $('dialog').addEventListener('close',()=>{
  if($('dialog').open)return;
  pendingWorkspace=null;updateRequest=null;updatePreview=null;pendingPresentation=null;pendingPresentationExport=null;
  $('dialog-body').replaceChildren();
 });$('import-local').onclick=()=>$('local-file').click();$('local-file').onchange=e=>importLocal(e.target.files[0]);$('close-local').onclick=()=>modal('清除本地会话？','<p>本次导入的所有本地资料、混排布局和编辑历史都将从页面内存清除。'+(window.AtlasWindow?'已保存的 DSH 存档仍保留，可从“存档”重新打开。':'')+'不修改任何原文件。原来的合成演示布局保留。</p><button data-act="confirm-close-local">清除并返回演示</button>');
- $('undo-layout').onclick=()=>historyStep(false);$('redo-layout').onclick=()=>historyStep(true);$('cancel-placement').onclick=cancelPlacement;$('compose').onclick=toggleCompose;$('add-block').onclick=picker;$('select-mode').onclick=()=>setMultiMode(!multiMode);$('nav-toggle').onclick=()=>setNav(!nav);$('close-nav').onclick=()=>setNav(false);$('scope').onclick=()=>{if(S.local){leaveLocal();return}if(!S.focus){toast('先选择一个节点再看局部');return}enterLocal()};$('catalog-back').onclick=()=>{if(S.local){S.local=false;S.localRoot=null;S.focus=null;readingD=false;refresh()}else if(S.sourceId){openTopic(S.group)}else openTopic('')};$('expand').onclick=()=>{S.expanded=!S.expanded;renderMap()};$('layers').onclick=settings;$('fit').onclick=()=>{map.fit();persistCamera()};$('plus').onclick=()=>map.zoom(1.25);$('minus').onclick=()=>map.zoom(.8);$('close').onclick=closeDetail;$('back').onclick=()=>{const last=backstack.pop();if(last){S.focus=last;renderMap();renderDetail()}};$('pin-read').onclick=()=>{if(S.focus&&!tabs.includes(S.focus)){tabs.push(S.focus);renderTabs()}else toast('已保留在阅读标签')};$('dialog-close').onclick=()=>$('dialog').close();
-$('help').onclick=()=>modal('Atlas · 空间编排','<h3>写便签和文本</h3><p>点击底部的便签或文本，再双击自由画布空白处。按 Enter 可在中央新建。Esc 取消，Ctrl + Enter 保存。列表中可查阅和关联记录。关闭前另存私人工作区以保留文字。</p><h3>高亮与圈画</h3><p>点底部“标记”，选择样式和颜色。按住拖动画出范围，或点节点让标记跟随它。拖动边缘可移动，点击边缘或从列表中编辑、定位和恢复旧版。标记仅保存在私人工作区或 DSH 存档里。</p><h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；再次收起不移动任何节点。阅读全文按需浮出。拖节点固定，拖空白平移。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片不因为视窗大小而自动换位；若碰撞可主动局部整理或拖动。卡片就是节点展开的形态，拖动它即移动节点或所属图章；不独立漂移。</p><h3>空间图章</h3><p>Shift+点击多个节点，或打开多选；可先局部排布，再组成图章。拖动任一成员，所有成员同步平移。选中图章后可解除，解除不重新布局。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。' + (window.AtlasWindow?'切换聊天时，本窗口仍保留导入资料。用底部 Agent 核对请求，确认后才会发送本次预览。可在底栏审核署名提案，关闭前请存档或下载私人工作区。':'合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。') + '导入后可下载仅含布局的呈现方案。另存私人工作区会保存所有快照的完整正文和未展示字段。请妥善保管，重开时通过“导入”恢复。两者均不自动写盘。候选线索默认关闭。可在图谱设置重置当前布局。</p>');
+ $('undo-layout').onclick=()=>historyStep(false);$('redo-layout').onclick=()=>historyStep(true);$('cancel-placement').onclick=cancelPlacement;$('compose').onclick=toggleCompose;$('add-block').onclick=picker;$('select-mode').onclick=()=>setMultiMode(!multiMode);$('nav-toggle').onclick=()=>setNav(!nav);$('close-nav').onclick=()=>setNav(false);$('scope').onclick=()=>{if(S.local){leaveLocal();return}if(!S.focus){toast('先选择一个节点再看局部');return}enterLocal()};$('catalog-back').onclick=()=>{if(S.local){S.local=false;S.localRoot=null;S.focus=null;readingD=false;refresh()}else if(S.sourceId){openTopic(S.group)}else openTopic('')};$('expand').onclick=()=>map.preserveView(()=>{S.expanded=!S.expanded;renderMap()});$('layers').onclick=settings;$('fit').onclick=()=>{map.fit();persistCamera()};$('plus').onclick=()=>map.zoom(1.25);$('minus').onclick=()=>map.zoom(.8);$('close').onclick=closeDetail;$('back').onclick=()=>{const last=backstack.pop();if(last){S.focus=last;renderMap();renderDetail()}};$('pin-read').onclick=()=>{if(S.focus&&!tabs.includes(S.focus)){tabs.push(S.focus);renderTabs()}else toast('已保留在阅读标签')};$('dialog-close').onclick=()=>$('dialog').close();
+$('help').onclick=()=>modal('Atlas · 空间编排','<h3>写便签和文本</h3><p>点击底部的便签或文本，再双击自由画布空白处。按 Enter 可在中央新建。Esc 取消，Ctrl + Enter 保存。列表中可查阅和关联记录。关闭前另存私人工作区以保留文字。</p><h3>高亮与圈画</h3><p>点底部“标记”，选择样式和颜色。按住拖动画出范围，或点节点让标记跟随它。拖动边缘可移动，点击边缘或从列表中编辑、定位和恢复旧版。标记仅保存在私人工作区或 DSH 存档里。</p><h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；卡片和节点参与连续力导向；标题在下方，不作为碰撞实体。拖动卡片边缘或四角调整大小，+/− 改文字与类型图标，正文可滚动。WASD / 方向键或中键拖动画布，左键拖空白框选、左键拖节点（不自动固定）。固定工具也可直接框选批量固定或解除。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片是节点的展开形态，新增、展开、缩放卡片或解除固定时启动连续力导向，逐帧自然收敛；已有范围、固定点与图章保留。遇到固定对象相叠，可解除固定或手动移动；在设置里可关闭动态排布。</p><h3>空间图章</h3><p>左键框选多个节点，Shift+框选追加，或打开多选；可先局部排布，再组成图章。左键拖动任一成员，所有成员同步平移。选中图章后可解除，解除后保留当前位置，邻近内容可重新排布。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。' + (window.AtlasWindow?'切换聊天时，本窗口仍保留导入资料。用底部 Agent 核对请求，确认后才会发送本次预览。可在底栏审核署名提案，关闭前请存档或下载私人工作区。':'合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。') + '导入后可下载仅含布局的呈现方案。另存私人工作区会保存所有快照的完整正文和未展示字段。请妥善保管，重开时通过“导入”恢复。两者均不自动写盘。候选线索默认关闭。可在图谱设置重置当前布局。</p>');
 function query(input){S.query=input.value;const other=input===$('search')?$('quick-search'):$('search');other.value=S.query;renderSearch()}
 $('search').oninput=e=>query(e.target);$('quick-search').oninput=e=>query(e.target);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.revealLines&&composing){

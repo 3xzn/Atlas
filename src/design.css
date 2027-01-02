@@ -1,0 +1,447 @@
+
+/* Map-first visual experiment. No reserved tool strips in #plot. */
+body{font-family:"Segoe UI","Microsoft YaHei UI","Noto Sans CJK SC",system-ui,sans-serif;--bg:#f7f9fc;--grid:#dfe6ef;--ink:#23334b;--border:#dce3ed;--paper:#fff;--muted:#64748a;--blue:#3764bb;--soft:#edf3fc;--shadow:0 1px 5px #23364e10;--nav-w:184px;--reader-w:296px}
+body.dark{--bg:#151f31;--grid:#2a394d;--paper:#202e44;--ink:#e6eef9;--muted:#b4c3d8;--border:#3a4960;--blue:#a0c1ff;--soft:#2d405f}
+.top{height:40px;min-height:40px;padding:0 10px;gap:10px;justify-content:flex-start}
+.brand{gap:6px;flex:none}.brand svg{width:25px;height:25px}.brand b{font-size:17px;letter-spacing:-.4px;display:block}.brand-sep,#space-name,.edition{display:none}
+.top-right{margin-left:auto;min-width:42px;flex:0 1 auto;gap:4px;overflow-x:auto;scrollbar-width:thin;align-self:stretch}.top-right>*{flex:none}.top-right button{font-size:11px;min-width:28px;width:auto;height:27px;padding:3px 7px;border-radius:5px;font-weight:500}
+#sample-label{font-size:10px;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+#primary-nav{display:flex;align-items:center;gap:3px;flex:0 0 auto;min-width:0}
+#primary-nav button{border:1px solid transparent;background:none;color:var(--muted);font-size:12px;padding:4px 7px;min-height:28px;border-radius:5px;display:inline-flex;align-items:center;gap:4px;box-shadow:none}
+#primary-nav button:hover,#primary-nav button[aria-pressed=true]{background:var(--soft);color:var(--blue)}
+#primary-nav .mini-icon{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app #nav{position:relative!important;inset:auto!important;width:var(--nav-w)!important;max-width:none;flex:0 0 auto;box-shadow:none!important;border-right:0;padding:11px 10px;gap:10px}
+.navtop strong{font-size:11px}.group{padding:6px;font-size:12px}.group small{font-size:10px}.secondary summary,.secondary label{font-size:11px}.secondary{padding-top:8px}
+#workspace{flex-direction:row!important;min-height:0}
+body[data-layout] #drawer{position:relative!important;inset:auto!important;width:var(--reader-w);min-width:0!important;max-width:none!important;height:100%!important;max-height:none!important;flex:0 0 auto;border:0;border-radius:0;box-shadow:none}
+.drawer-head{height:36px;padding:4px 8px;font-size:11px}.drawer-head button{min-width:25px}.drawer-head span{min-width:0}
+#details{padding:13px 15px}#details h1{font-size:18px;line-height:1.55}#details h2{font-size:12px}#details p{font-size:14px;line-height:1.85}
+.splitter{position:relative;width:5px;flex:0 0 5px;height:100%;cursor:col-resize;background:transparent;touch-action:none;z-index:5;outline-offset:-2px}
+.splitter:after{content:"";position:absolute;inset:0 2px;background:var(--border)}
+.splitter:is(:hover,:focus-visible,.dragging):after{inset:0 1px;background:var(--blue)}
+#nav[hidden]+#resize-nav,#resize-reader[hidden]{display:none!important}
+#canvas-tools{top:9px;left:10px;right:10px;gap:4px;flex-wrap:wrap;align-content:flex-start}
+#canvas-tools button{font-size:11px;min-height:28px;padding:4px 7px;border-radius:6px;font-weight:500}
+#canvas-tools #undo-layout,#canvas-tools #redo-layout{min-width:25px;min-height:28px;padding:4px 6px;font-size:14px}
+#count{font-size:10px;padding:3px 6px;line-height:1.4;white-space:nowrap;background:color-mix(in srgb,var(--paper) 88%,transparent)}
+#view-pill{top:44px;left:10px;font-size:11px;gap:4px;max-width:calc(100% - 20px);flex-wrap:wrap}
+#selection-tools{top:66px;right:10px;max-width:calc(100% - 20px);padding:3px;gap:3px;border-radius:7px}
+#selection-tools button{font-size:11px;padding:4px 6px}
+#float-search{top:42px;left:10px}#placement-banner{top:70px;left:10px}
+#plot{background:radial-gradient(var(--grid) .8px,transparent 1.2px) 0 0/27px 27px,var(--bg)}
+#create-dock{padding:3px;gap:2px;bottom:9px;border-radius:10px}
+#create-dock button{min-height:30px;padding:4px 8px;font-size:11px;border-radius:6px;gap:4px}
+#create-dock svg{width:15px;height:15px}
+#create-tip{bottom:50px}
+.map-bottom{bottom:9px;left:9px;right:9px}.map-bottom button{min-height:28px;height:28px;font-size:11px;padding:4px 7px}
+#hint{font-size:10px;max-width:32%}#zoom-tier{font-size:10px;padding:3px 6px}.zoom-group{gap:4px}
+#toast{pointer-events:none;font-size:12px}
+#plot{container-type:inline-size}
+@container(max-width:800px){#hint{visibility:hidden}}
+@container(max-width:580px){
+ #create-dock{bottom:45px;max-width:calc(100% - 14px);flex-wrap:wrap;justify-content:center}
+ #create-dock button{padding:3px 6px;font-size:11px;min-height:28px}
+ #create-tip{bottom:88px;max-width:calc(100% - 12px);white-space:normal}
+ #canvas-tools{left:7px;right:7px;gap:3px;top:7px}#canvas-tools button{padding:4px 5px}
+ #count{display:none}#view-pill{left:7px;top:72px}#selection-tools{top:94px;right:7px;max-width:calc(100% - 14px)}
+ #placement-banner{top:94px}#float-search{top:76px}
+}
+@container(max-width:270px){#create-dock button{font-size:10px;padding:3px 5px;min-height:25px}#create-dock svg{display:none}#view-pill{top:98px}#selection-tools{top:120px}#placement-banner{top:120px}#canvas-tools button{font-size:10px;min-height:25px}#float-search{top:105px}#semantic-legend{display:none}}
+@media(max-width:800px){
+ .top{gap:5px;padding:0 6px}.brand b{font-size:15px}
+ .top-right{flex:1 1 auto}.top-right #sample-label{display:none}
+ #primary-nav{gap:1px}#primary-nav button{font-size:11px;padding:3px 5px}
+ #primary-nav .mini-icon{width:13px;height:13px}
+ .app #nav{padding:8px}
+ body[data-layout] #drawer{width:var(--reader-w)}
+}
+@media(max-width:470px){.brand b{display:none}.top-right button{font-size:10px;padding:3px 5px}#primary-nav button{padding:3px 4px;font-size:10px}}
+/* B: a short floating vertical palette, not a side column; graph remains beneath. */
+body.map-rail{--bg:#f7f5ef;--paper:#fffdf8;--grid:#ded9ce;--ink:#363b38;--muted:#646b64;--border:#deded3;--blue:#416d5c;--soft:#e7eee6}
+body.map-rail.dark{--bg:#252c29;--paper:#303a34;--grid:#414d44;--ink:#eef1e8;--muted:#c0cec3;--border:#4e5a51;--blue:#b8d8c4;--soft:#3d594c}
+body.map-rail #create-dock{top:116px;bottom:auto;left:8px;transform:none;flex-direction:column;align-items:stretch;gap:3px;border:0;background:transparent;box-shadow:none;padding:0;width:35px;max-width:none}
+body.map-rail #create-dock button{font-size:0;min-height:32px;width:35px;padding:5px;display:flex;justify-content:center;background:var(--paper);border:1px solid var(--border);box-shadow:var(--shadow)}
+body.map-rail #create-dock button[aria-pressed=true]{color:var(--blue);background:var(--soft);border-color:var(--blue)}
+body.map-rail #create-dock button svg{width:18px;height:18px;display:block!important}
+body.map-rail #create-dock button:not(:has(svg)){font-size:10px;white-space:normal;overflow-wrap:anywhere}
+body.map-rail #create-tip{left:49px;top:116px;bottom:auto;transform:none;max-width:calc(100% - 56px);white-space:normal}
+body.map-rail #create-tip .mark-controls{flex-wrap:wrap}
+body.map-rail .node .name{font-weight:550}
+body.map-rail #details h1{font-family:"Noto Serif CJK SC","SimSun",serif;font-weight:700}
+@container(max-width:450px){body.map-rail #create-dock{top:148px;left:5px;width:30px}body.map-rail #create-dock button{width:30px;min-height:29px}body.map-rail #create-dock button svg{width:16px;height:16px}body.map-rail #create-tip{left:39px;top:148px}}
+@media(max-height:440px){body.map-rail #create-dock{top:auto;bottom:42px;flex-direction:row;width:auto;max-width:calc(100% - 16px);flex-wrap:wrap}body.map-rail #create-tip{top:auto;bottom:78px;left:8px}}
+@container(max-width:800px){#plot .map-bottom #hint{display:none!important}.map-bottom{justify-content:flex-end}}
+@container(max-width:320px){#create-dock{bottom:51px!important}.map-bottom{right:5px;left:5px}.map-bottom .controls button{padding:3px 5px}.zoom-group{gap:2px;min-width:0}#zoom-tier{padding:2px 4px;white-space:nowrap;font-size:9px}}
+@container(max-width:240px){#zoom-tier{display:none}#create-dock{bottom:49px!important}body.map-rail #create-dock{bottom:auto!important}}
+/* In a genuinely narrow remaining graph, use a bottom island instead of
+   letting the vertical palette collide with the selected-record controls. */
+@container(max-width:260px){
+ body.map-rail #create-dock{top:auto;bottom:50px!important;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px;background:var(--paper);border:1px solid var(--border);border-radius:9px;padding:3px}
+ body.map-rail #create-dock button{width:auto;min-height:25px;padding:3px 5px;font-size:10px;border:0;box-shadow:none}
+ body.map-rail #create-dock button svg{display:none!important}
+ body.map-rail #create-tip{top:auto;bottom:100px;left:50%;transform:translateX(-50%);max-width:calc(100% - 12px)}
+}
+/* Measure the actual top controls so the floating rail never collides with
+   a multi-select action island or a long message, even in the DSH iframe. */
+body.map-rail #create-dock{top:var(--rail-y,116px);width:38px}
+body.map-rail #create-dock button{width:38px;padding:3px;white-space:nowrap}
+body.map-rail #create-dock button:not(:has(svg)){font-size:10px;white-space:nowrap;overflow-wrap:normal}
+body.map-rail #create-tip{top:var(--rail-y,116px);left:52px}
+body:not(.map-rail) #create-dock{width:max-content;max-width:calc(100% - 14px)}
+@container(max-width:450px){body.map-rail #create-dock{width:36px}body.map-rail #create-dock button{width:36px}body.map-rail #create-tip{left:47px}}
+@container(max-width:260px){
+ body.map-rail #create-dock{top:auto;bottom:50px!important;width:max-content;max-width:calc(100% - 12px)}
+ body.map-rail #create-dock button{width:auto;font-size:10px;padding:3px 5px}body.map-rail #create-tip{top:auto;left:50%}
+}
+body.map-rail.rail-short #create-dock{top:auto;bottom:50px!important;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px;background:var(--paper);border:1px solid var(--border);border-radius:9px;padding:3px}
+body.map-rail.rail-short #create-dock button{width:auto;min-height:25px;padding:3px 5px;font-size:10px;border:0;box-shadow:none}
+body.map-rail.rail-short #create-dock button svg{display:none!important}
+body.map-rail.rail-short #create-tip{top:auto;bottom:100px;left:50%;transform:translateX(-50%);max-width:calc(100% - 12px)}
+
+
+/* The category palette and silhouettes are inherited from the accepted A.
+   The internal mark never receives pointer events and is hidden when tiny. */
+.atlas-type-mark{pointer-events:none;fill:none}
+.atlas-type-mark .atlas-mark-stroke{stroke:var(--mark-ink);stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.atlas-type-mark .atlas-mark-point{fill:var(--mark-ink);stroke:none}
+.atlas-type-mark[data-icon-kind="sameQuestion"] .atlas-mark-stroke,.atlas-type-mark[data-icon-kind="reframes"] .atlas-mark-stroke{stroke-width:1.12}
+
+#net .atlas-type-mark[display=none]{display:none}
+#net[data-tier=far] .node-glyph .atlas-type-mark,#net .compact-node .node-glyph .atlas-type-mark{display:none!important}
+.node .atlas-card-type{pointer-events:none}
+.node .morph-kind{font-size:10px;font-weight:570}
+.node .morph-card{stroke-opacity:.71}
+.node.active .morph-card,.node.multi-selected .morph-card{stroke-opacity:1}
+.node .morph-card-accent{opacity:.94}
+.atlas-legend-grid{display:grid;grid-template-columns:1fr;gap:2px;margin:4px 0 7px}
+.atlas-legend-row{display:flex;align-items:center;gap:5px;min-height:23px}
+.atlas-legend-row svg{width:19px;height:19px;flex:none}
+.atlas-legend-row span{font-size:11px;line-height:1.4}
+.compact-legend p{font-size:10px;line-height:1.45;color:var(--muted);margin:5px 0}
+.atlas-legend-more{margin:5px 0}.atlas-legend-more summary{font-size:11px;color:var(--muted)}
+/* No large drop shadows, new edge styles, or any change to the placement grid. */
+/* Local reading: soft domain-colored enamel with a true-color border and an
+   ink-mixed interior. Far and compressed views keep the original flat marks. */
+.atlas-type-mark{--mark-ink:color-mix(in srgb,var(--mark-tone) 46%,var(--ink) 54%)}
+.atlas-type-mark.atlas-pending-mark{--mark-ink:var(--mark-tone)}
+#net .node.atlas-detailed:not(.pending) .node-glyph>.dot{
+ fill:color-mix(in srgb,var(--tone) 20%,var(--paper));stroke:var(--tone);stroke-width:1.65
+}
+#net .node.atlas-detailed.active:not(.pending) .node-glyph>.dot,
+#net .node.atlas-detailed.multi-selected:not(.pending) .node-glyph>.dot{
+ fill:color-mix(in srgb,var(--tone) 28%,var(--paper))
+}
+.atlas-mini-shape:not(.atlas-pending-shape){fill:color-mix(in srgb,var(--mark-tone) 20%,var(--paper));stroke:var(--mark-tone)}
+.atlas-pending-shape{fill:var(--paper);stroke:var(--mark-tone)}
+/* Reading focus: keep the surrounding network discoverable but don't fill it
+   with competing icons. Original faded domain silhouettes remain visible. */
+#net .node.atlas-detailed.fade:not(.pending):not(.expanded-node) .node-glyph>.dot,
+#net .node.atlas-detailed.reading-dim:not(.pending):not(.expanded-node) .node-glyph>.dot{
+ fill:var(--tone);stroke:var(--paper);stroke-width:1.8
+}
+#net .node.fade .node-glyph>.atlas-type-mark,#net .node.reading-dim .node-glyph>.atlas-type-mark{display:none!important}
+#net .node.pending .question{fill:color-mix(in srgb,var(--tone) 46%,var(--ink) 54%)}
+.atlas-type-mark.atlas-pending-mark{--mark-ink:color-mix(in srgb,var(--mark-tone) 46%,var(--ink) 54%)}
+/* Pair-shaped records are actual say events, not generated direct edges.
+   The narrow horizontal capsule marks their paired endpoints. */
+.node[data-visual-family=relation]>.node-glyph>.dot{stroke-linejoin:round}
+/* Distinct visual vocabulary for source-specific records without status-like dashed borders. */
+.node[data-visual-origin=dsh]>.node-glyph>.atlas-type-mark,.node[data-visual-origin=second-reader]>.node-glyph>.atlas-type-mark{opacity:.94}
+.atlas-legend-more{border-top:1px solid var(--border);padding-top:5px}
+.atlas-legend-more[open]>summary{font-weight:650;color:var(--ink)}
+
+/* No new toolbar or canvas chrome. Reference arrows are hollow, recorded
+   directional claims have filled arrows, all other lines lack arrowheads. */
+#net .edge[data-edge-sense="projection"]{stroke-dasharray:7 4;stroke-linecap:round}
+#net .edge[data-edge-sense="derived"]{stroke-dasharray:2 5}
+#net .edge[data-edge-sense="editorial"]{stroke-dasharray:8 4 2 4;stroke:#159789}
+#net .edge[data-edge-sense="neutral"],#net .edge[data-edge-sense="unknown"]{stroke-dasharray:3 4}
+.atlas-assertion{border-left:2px solid #719c91;padding:8px 10px;margin:12px 0;background:color-mix(in srgb,var(--paper) 87%,#8af4c9);border-radius:0 5px 5px 0;line-height:1.6}
+.atlas-assertion small{font-size:11px;color:var(--muted);display:block}
+.atlas-assertion b{color:var(--ink);font-weight:600}
+.atlas-edge-legend{font-size:11px;line-height:1.7;margin:7px 0 0;color:var(--muted)}
+.atlas-edge-legend b{color:var(--ink)}
+
+/* Atlas A · neutral paper and Inquiry night. Only visual tokens and surfaces.
+   Blue/mint are indicators of UI focus; domain colors and record identities remain independent. */
+body:not(.dark){
+ color-scheme:light;
+ --bg:#fafbfc;--grid:#dfe3e7;--paper:#ffffff;--ink:#202933;--muted:#606b78;--border:#d2d8df;
+ --blue:#2d60bf;--soft:#e8effa;--warn:#a14f15;
+ --chrome:#e9ecef;--sidebar:#f0f2f4;--raised:#f6f7f9;--divider:#cbd1d8;
+ --graph-edge:#86919f;--graph-source:#a0aab5;--graph-clue:#8e80b8;--graph-use:#a77b39;--graph-editorial:#248c82;
+ --state-ok:#16785e;--state-review:#995c2c;--state-note:#ab7a26;--thread:#a43778;--action-ink:#ffffff;
+ --shadow:0 1px 2px #1f293712,0 3px 10px #1f29370a;--float-shadow:0 1px 3px #1f293713,0 4px 14px #1f29370e;
+ --modal-shadow:0 10px 35px #15202b26;--backdrop:#18222c66;--focus-outline:#2d60bf;
+}
+body.dark{
+ color-scheme:dark;
+ /* Derived from the actual Inquiry #102d2c / #8af4c9 / #f8fbf8 identity. */
+ --bg:#0c2221;--grid:#23403d;--paper:#142d2b;--ink:#f8fbf8;--muted:#b0c5bd;--border:#35544e;
+ --blue:#8af4c9;--soft:#22483e;--warn:#efbf83;
+ --chrome:#102d2c;--sidebar:#112b29;--raised:#1d3934;--divider:#3a5a53;
+ --graph-edge:#77958c;--graph-source:#93aba2;--graph-clue:#b9a7e4;--graph-use:#dfb77a;--graph-editorial:#70d7c4;
+ --state-ok:#8af4c9;--state-review:#efbf83;--state-note:#d6b06d;--thread:#e5a0ce;--action-ink:#102d2c;
+ --shadow:0 1px 3px #00000035,0 4px 12px #00000020;--float-shadow:0 2px 4px #00000042,0 6px 16px #00000029;
+ --modal-shadow:0 12px 40px #00000060;--backdrop:#030e0bc0;--focus-outline:#8af4c9;
+}
+body .top{background:var(--chrome);border-bottom-color:var(--divider)}
+body .app #nav{background:var(--sidebar)}
+body[data-layout] #drawer{background:var(--paper)}
+body .drawer-head,body #reading-tabs{background:var(--raised);border-bottom-color:var(--divider)}
+body .splitter:after{background:var(--divider)}
+body .splitter:is(:hover,:focus-visible,.dragging):after{background:var(--blue)}
+body .search-box,body .variants,body #modes{background:var(--paper);border-color:var(--border)}
+body .search-box:focus-within{border-color:var(--blue)}
+body .secondary{border-top-color:var(--divider)}
+body .secondary summary,body .navtop{color:var(--muted)}
+body .group:hover,body .result:hover,body .rel:hover{background:var(--raised)}
+body .group[aria-pressed=true],body .result[aria-pressed=true]{background:var(--soft);color:var(--blue);box-shadow:inset 2px 0 var(--blue)}
+body #primary-nav button[aria-pressed=true]{background:var(--soft);color:var(--blue)}
+body .top-right button{background:var(--paper)}
+body .top-right #atlas-theme-toggle{display:grid;place-items:center;width:28px;padding:0;color:var(--muted)}
+body #atlas-theme-toggle:hover{color:var(--blue)}
+#atlas-theme-toggle svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+body :focus-visible{outline-color:var(--focus-outline)}
+body #plot{background:radial-gradient(var(--grid) .75px,transparent 1.1px) 0 0/27px 27px,var(--bg)}
+body #directory{background:var(--bg)}
+body #canvas-tools button,body #float-search,body #selection-tools,body #create-dock,body #create-tip,body #toast,body .controls,body #tip{background:var(--paper);box-shadow:var(--float-shadow)}
+body #canvas-tools button[aria-pressed=true],body #selection-tools .primary{background:var(--soft);color:var(--blue);border-color:color-mix(in srgb,var(--blue) 38%,var(--border))}
+body #count,body #zoom-tier{background:var(--raised);border-color:var(--border)}
+body #hint{background:color-mix(in srgb,var(--bg) 90%,transparent)}
+body #create-dock button[aria-pressed=true],body .mark-controls [data-mark-kind][aria-pressed=true]{background:var(--blue);color:var(--action-ink)}
+body #create-dock button:not([aria-pressed=true]):hover{background:var(--raised);color:var(--blue)}
+body dialog{background:var(--paper);color:var(--ink);box-shadow:var(--modal-shadow)}
+body dialog header{background:var(--chrome);border-bottom:1px solid var(--border)}
+body dialog::backdrop{background:var(--backdrop)}
+body .tab.active,body .variants [aria-pressed=true],body #modes [aria-pressed=true]{background:var(--soft);color:var(--blue)}
+body .tab{background:var(--raised)}
+body :is(#ground,#hints)[aria-pressed=true] i{background:var(--blue)}
+body :is(#ground,#hints)[aria-pressed=true] i:before{background:var(--action-ink)}
+body #status:before,body .pill-dot{background:var(--state-ok)}
+body .resolved{color:var(--state-ok)}
+body #net .resolved-mark{fill:var(--state-ok)}
+body #net .review-mark{fill:var(--state-review)}
+body #net .stamp-mark{fill:var(--blue)}
+body #net .edge{stroke:var(--graph-edge)}
+body #net .edge.use{stroke:var(--graph-use)}
+body #net .edge.source{stroke:var(--graph-source)}
+body #net .edge.clue{stroke:var(--graph-clue)}
+body #net .edge.editorial,body #net .edge[data-edge-sense="editorial"]{stroke:var(--graph-editorial)}
+body #net .edge.lineLink{stroke:var(--muted)}
+body #net .edge.lit{stroke:var(--blue)}
+body #net marker#end0 path{fill:var(--graph-edge)}
+body #net marker#end1 path{fill:var(--blue)}
+body #net marker#end2 path{fill:var(--graph-use)}
+body #net marker#ref0 path{stroke:var(--graph-edge)}
+body #net marker#ref1 path{stroke:var(--blue)}
+body #net marker#ref2 path{stroke:var(--graph-use)}
+body #net .composition-region .region-frame{stroke:var(--graph-source)}
+body #net .stamp-border{fill:color-mix(in srgb,var(--blue) 4%,transparent);stroke:var(--graph-edge)}
+body #net .stamp-selected{fill:color-mix(in srgb,var(--blue) 9%,transparent);stroke:var(--blue)}
+body #net .placement-ghost{fill:color-mix(in srgb,var(--blue) 8%,transparent);stroke:var(--blue)}
+body #net .placement-cross{stroke:var(--blue)}
+body #net .region-title-leader{stroke:var(--graph-edge)}
+body #thread-layer path{stroke:var(--thread)}
+body #thread-layer text{fill:var(--thread);stroke:var(--bg)}
+body #note-links{stroke:var(--state-note)}
+body.dark #net .dot{fill:color-mix(in srgb,var(--tone) 80%,var(--ink))}
+body.dark #net .node.atlas-detailed:not(.pending) .node-glyph>.dot{fill:color-mix(in srgb,var(--tone) 18%,var(--paper));stroke:color-mix(in srgb,var(--tone) 72%,var(--ink))}
+body.dark #net .node.atlas-detailed.active:not(.pending) .node-glyph>.dot,body.dark #net .node.atlas-detailed.multi-selected:not(.pending) .node-glyph>.dot{fill:color-mix(in srgb,var(--tone) 28%,var(--paper))}
+body.dark #net .node.atlas-detailed.fade:not(.pending):not(.expanded-node) .node-glyph>.dot,body.dark #net .node.atlas-detailed.reading-dim:not(.pending):not(.expanded-node) .node-glyph>.dot{fill:color-mix(in srgb,var(--tone) 80%,var(--ink));stroke:var(--paper)}
+body.dark #net .node.pending .dot{fill:var(--paper);stroke:color-mix(in srgb,var(--tone) 70%,var(--ink))}
+body.dark #net .node.pending .question{fill:color-mix(in srgb,var(--tone) 30%,var(--ink))}
+body.dark .atlas-type-mark,body.dark .atlas-type-mark.atlas-pending-mark{--mark-ink:color-mix(in srgb,var(--mark-tone) 30%,var(--ink))}
+body.dark .atlas-mini-shape:not(.atlas-pending-shape){stroke:color-mix(in srgb,var(--mark-tone) 72%,var(--ink))}
+body.dark .landmark-theme text{fill:color-mix(in srgb,var(--landmark-tone) 36%,var(--ink))}
+body.dark .landmark-source text{fill:color-mix(in srgb,var(--landmark-tone) 28%,var(--ink))}
+body.dark .atlas-assertion{border-left-color:var(--graph-editorial);background:var(--raised)}
+body.dark .atlas-note small{color:inherit}
+/* Keep hover/selection, semantic ink, canvas dimensions, node geometry and storage unchanged. */
+
+/* Atlas: keep window controls outside the content scrollport.
+   No change to dialog lifecycle, graph layout, or persisted records. */
+#dialog[open] {
+  display:flex;
+  flex-direction:column;
+  max-height:85vh;
+  max-height:min(85dvh,calc(100dvh - 24px));
+  overflow:hidden;
+}
+#dialog > header {
+  flex:0 0 auto;
+  min-width:0;
+  gap:12px;
+}
+#dialog-title {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#dialog-close {
+  flex:0 0 auto;
+  min-width:32px;
+  min-height:32px;
+  border-radius:6px;
+  line-height:1;
+}
+#dialog-close:hover {background:var(--raised)}
+#dialog-close:focus-visible {outline:2px solid var(--focus-outline);outline-offset:1px}
+#dialog-body {
+  flex:1 1 auto;
+  min-height:0;
+  min-width:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scroll-padding-block:8px;
+}
+/* The reading panel already has a separate body; prevent its outer
+   container from accidentally becoming the scrollport. */
+body[data-layout] #drawer {overflow:hidden}
+#drawer #details {min-height:0;overscroll-behavior:contain}
+/* Keep navigation's existing close option accessible in the same small
+   header; use its existing sidebar color, not an extra toolbar. */
+#nav .navtop {
+  position:sticky;
+  top:0;
+  flex:0 0 auto;
+  z-index:2;
+  background:var(--sidebar);
+}
+
+/* Hover is a compact readout, not a second reading panel. */
+body #tip.atlas-hover-card{padding:0;white-space:normal;max-width:min(295px,calc(100% - 14px));max-height:min(250px,58%);overflow:hidden;line-height:1.5;border-radius:9px;text-align:left}
+#tip .hover-kind{display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--soft);color:var(--blue);font-size:11px;font-weight:650}
+#tip .hover-domain-dot{width:8px;height:8px;border-radius:50%;background:var(--hover-domain);flex:none}
+#tip .hover-title{padding:8px 10px;font-size:13px;font-weight:620;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#tip .hover-meta{padding:5px 10px;background:var(--raised);border-top:1px solid var(--divider);font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+#tip .hover-meta b{font-size:10px;color:var(--muted);font-weight:600;margin-right:5px}
+#tip .hover-status{padding:5px 10px;background:color-mix(in srgb,var(--state-review) 12%,var(--paper));border-top:1px solid var(--divider);font-size:11px;color:var(--ink)}
+#tip .hover-status span{display:block;overflow-wrap:anywhere}
+#tip .hover-status b{color:var(--warn);font-size:10px;margin-right:5px}
+#tip .hover-edge-end{padding:5px 10px;color:var(--ink);font-size:12px;overflow-wrap:anywhere}
+#tip .hover-edge-end b{display:block;font-size:10px;color:var(--muted)}
+#plot.pin-tool #net .node{cursor:crosshair}
+#plot.pin-tool #net .node.pinned{cursor:pointer}
+#plot.pin-tool #create-tip{color:var(--blue)}
+#plot.pin-tool #net .node.pinned .pin{fill:var(--blue);stroke:var(--paper);opacity:1}
+#canvas-tools #expand{white-space:nowrap}
+#tip .hover-status.neutral{background:var(--raised)}
+#tip .hover-status.neutral b{color:var(--muted)}
+#tip .hover-status.resolved{background:color-mix(in srgb,var(--state-ok) 13%,var(--paper))}
+#tip .hover-status.resolved b{color:var(--ink)}
+#tip .hover-status.review{background:color-mix(in srgb,var(--state-review) 17%,var(--paper))}
+
+#net .node .name{ text-anchor:middle; font-weight:500; font-size:12px }
+#net .node.premise .name{font-size:11px}
+#net .card-html{overflow:hidden}
+.mini-card{height:100%;width:100%;display:flex;flex-direction:column;box-sizing:border-box;color:var(--ink);line-height:1.42;background:var(--paper);overflow:hidden}
+.mini-card-header{display:flex;align-items:center;gap:.25em;padding:2px 2px 3px;border-bottom:1px solid var(--divider);flex:none;min-height:18px}
+.mini-card.compact-controls .mini-card-header{flex-wrap:wrap;align-content:flex-start;row-gap:1px;padding:1px 2px;max-height:calc(100% - 12px);overflow:auto;scrollbar-width:thin}
+.mini-card.compact-controls .mini-card-buttons{order:-1;flex:0 0 100%;justify-content:flex-end}
+.mini-card.compact-controls .mini-kind{flex:1 1 0}
+.mini-type-icon{width:1.25em;height:1.25em;flex:none}
+.mini-kind{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.87em;color:var(--muted)}
+.mini-card-buttons{display:flex;gap:.09em;flex:none;max-width:100%;margin-left:auto}
+.mini-card-buttons button{font-size:.91em;min-width:0;width:1.3em;height:1.6em;padding:0;line-height:1.4em;border:0;border-radius:.3em;background:var(--raised);color:var(--muted);flex:0 1 1.3em}
+.mini-card-buttons button:hover{color:var(--blue);background:var(--soft)}
+.mini-card-body{overflow:auto;flex:1;min-height:0;padding:3px 5px 9px;overflow-wrap:anywhere;user-select:text;scrollbar-width:thin}
+.mini-card-body b{display:block;font-weight:620;margin-bottom:3px}
+.mini-card-body div{white-space:pre-wrap}
+.mini-card-foot{color:var(--muted);display:block;margin-top:4px;font-size:.86em}
+.card-resize{stroke:var(--muted);stroke-width:2;stroke-linecap:round;cursor:nwse-resize;pointer-events:stroke;fill:none}
+#net .node.pinned .content-card{stroke-width:2}
+#net .marquee{fill:var(--blue);fill-opacity:.09;stroke:var(--blue);stroke-width:1;stroke-dasharray:4 3;pointer-events:none}
+#net.panning,#net.panning *{cursor:grabbing!important}
+#net.boxing,#net.boxing *{cursor:crosshair!important}
+#plot .graph-keys{position:absolute;left:12px;bottom:49px;max-width:calc(100% - 24px);font-size:10px;line-height:1.5;color:var(--muted);pointer-events:none;z-index:2;text-shadow:0 0 4px var(--bg);background:color-mix(in srgb,var(--bg) 82%,transparent);padding:2px 4px;border-radius:3px}
+#plot.writing .graph-keys{visibility:hidden}
+#net:focus{outline:none}
+#net:focus-visible{outline:1px solid var(--divider);outline-offset:-2px}
+
+/* Card resize affordance follows the boundary, not the scrollbar. */
+#net .card-resize-edge{fill:transparent;stroke:none;pointer-events:all}
+#net [data-card-resize=n],#net [data-card-resize=s]{cursor:ns-resize}
+#net [data-card-resize=e],#net [data-card-resize=w]{cursor:ew-resize}
+#net [data-card-resize=nw],#net [data-card-resize=se]{cursor:nwse-resize}
+#net [data-card-resize=ne],#net [data-card-resize=sw]{cursor:nesw-resize}
+#net .card-resize-edge:hover,#net .card-resize-edge:focus-visible{fill:var(--blue);fill-opacity:.24;outline:none}
+#net .mini-card-header{cursor:grab}
+#net .mini-card-header button{cursor:pointer}
+/* The hover card is a light, readable overlay, not another inspector.
+   Only surface colors are translucent: text and semantic marks stay opaque. */
+body #tip.atlas-hover-card{
+  max-width:min(238px,calc(100% - 14px));max-height:min(182px,58%);
+  padding:0;line-height:1.3;border-radius:6px;
+  background:color-mix(in srgb,var(--paper) 82%,transparent);
+  border-color:color-mix(in srgb,var(--border) 85%,transparent);
+  box-shadow:0 2px 9px #00000013;font-weight:400;
+}
+body.dark #tip.atlas-hover-card{background:color-mix(in srgb,var(--paper) 87%,transparent);box-shadow:0 2px 9px #00000025}
+#tip.atlas-hover-card .hover-kind{gap:4px;padding:3px 7px;background:color-mix(in srgb,var(--soft) 32%,transparent);font-size:10px;font-weight:650}
+#tip.atlas-hover-card .hover-domain-dot{width:6px;height:6px}
+#tip.atlas-hover-card .hover-title{padding:4px 7px;font-size:11.5px;font-weight:620;line-height:1.35;-webkit-line-clamp:3}
+#tip.atlas-hover-card .hover-meta{padding:3px 7px;background:color-mix(in srgb,var(--raised) 33%,transparent);font-size:10px;line-height:1.35;border-color:color-mix(in srgb,var(--divider) 62%,transparent)}
+#tip.atlas-hover-card .hover-meta b{font-size:10px;font-weight:600;margin-right:4px}
+#tip.atlas-hover-card .hover-status{padding:3px 7px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:5px;row-gap:0;font-size:10px;line-height:1.35;border-color:color-mix(in srgb,var(--divider) 62%,transparent);background:color-mix(in srgb,var(--state-review) 8%,transparent)}
+#tip.atlas-hover-card .hover-status b{grid-column:1;grid-row:1 / span 3;font-size:10px;font-weight:700;margin:0}
+#tip.atlas-hover-card .hover-status span{grid-column:2}
+#tip.atlas-hover-card .hover-status.neutral{background:color-mix(in srgb,var(--raised) 33%,transparent)}
+#tip.atlas-hover-card .hover-status.resolved{background:color-mix(in srgb,var(--state-ok) 8%,transparent)}
+#tip.atlas-hover-card .hover-status.review{background:color-mix(in srgb,var(--state-review) 12%,transparent)}
+#tip.atlas-hover-card .hover-edge-end{padding:3px 7px;font-size:10.5px;line-height:1.35}
+#tip.atlas-hover-card .hover-edge-end b{font-size:10px;display:inline;font-weight:500;margin-right:4px}
+#net .edge{pointer-events:none;cursor:default}
+
+/* Annotation edges: non-content hit strips, not visible resize grips. */
+#note-layer:not(.tiny) .atlas-note{width:var(--note-w,max-content);height:var(--note-h,auto);min-width:64px;max-width:var(--note-w,152px);max-height:none;padding:5px 8px;display:flex;flex-direction:column;min-height:26px;gap:2px;overflow:visible}
+#note-layer:not(.tiny) .atlas-note:not([style*="--note-h"]){max-height:132px}
+#note-layer:not(.tiny) .atlas-note small{margin:0;font-size:10px;line-height:1.2;flex:none}
+#note-layer:not(.tiny) .atlas-note .note-body{display:block;min-height:0;overflow:auto;-webkit-line-clamp:unset;white-space:pre-wrap;line-height:1.4;flex:1;scrollbar-width:thin}
+#note-layer:not(.tiny) .plain-text{width:var(--note-w,max-content);max-width:var(--note-w,240px);padding:2px 5px;min-height:26px}
+#note-layer:not(.tiny) .plain-text .note-body{font-size:16px}
+.note-resize{position:absolute;display:block;z-index:2;background:transparent;touch-action:none}
+.note-resize[data-resize=n],.note-resize[data-resize=s]{left:8px;right:8px;height:6px}
+.note-resize[data-resize=n]{top:-5px}.note-resize[data-resize=s]{bottom:-5px}
+.note-resize[data-resize=w],.note-resize[data-resize=e]{top:8px;bottom:8px;width:6px}
+.note-resize[data-resize=w]{left:-5px}.note-resize[data-resize=e]{right:-5px}
+.note-resize[data-resize=nw],.note-resize[data-resize=ne],.note-resize[data-resize=sw],.note-resize[data-resize=se]{width:9px;height:9px}
+.note-resize[data-resize=nw],.note-resize[data-resize=ne]{top:-5px}
+.note-resize[data-resize=sw],.note-resize[data-resize=se]{bottom:-5px}
+.note-resize[data-resize=nw],.note-resize[data-resize=sw]{left:-5px}
+.note-resize[data-resize=ne],.note-resize[data-resize=se]{right:-5px}
+[data-resize=n],[data-resize=s]{cursor:ns-resize}
+[data-resize=e],[data-resize=w]{cursor:ew-resize}
+[data-resize=nw],[data-resize=se]{cursor:nwse-resize}
+[data-resize=ne],[data-resize=sw]{cursor:nesw-resize}
+.mark-object{pointer-events:none}
+.mark-outline{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4;opacity:0;pointer-events:none}
+.mark-object:is(:hover,:focus-within) .mark-outline{opacity:.65}
+.mark-resize{fill:transparent;stroke:none;pointer-events:all}
+#plot.writing .mark-resize,#plot.pin-tool .mark-resize{pointer-events:none}
+#plot.writing .mark-outline{opacity:0}
+.atlas-mark.pen{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.5;pointer-events:stroke}
+#plot.writing .atlas-mark.pen{pointer-events:none}
+.mark-controls{flex-wrap:wrap}
+
+
+#note-layer .atlas-note{font-family:inherit;display:flex;align-items:stretch;user-select:none}
+#note-layer .plain-text{color:var(--ink)}
+#note-layer .atlas-note .note-fold{position:absolute;top:-21px;right:8px;width:24px;height:21px;min-width:0;padding:0;line-height:18px;font-size:17px;font-weight:600;border-radius:5px 5px 0 0;background:var(--paper);color:var(--muted);border:1px solid var(--border);opacity:0;pointer-events:none;z-index:4;transform:none;cursor:pointer}
+#note-layer .atlas-note:is(:hover,:focus-within) .note-fold{opacity:1;pointer-events:auto}
+#note-layer .atlas-note .note-fold:hover{color:var(--blue);border-color:var(--blue)}
+#note-layer .atlas-note.is-collapsed{width:24px;height:24px;min-width:24px;max-width:24px;min-height:24px;max-height:24px;padding:0;border-radius:5px;box-sizing:border-box;align-items:center;justify-content:center;border-width:1px;cursor:pointer;gap:0}
+#note-layer .atlas-note.is-collapsed .note-body,#note-layer .atlas-note.is-collapsed small,#note-layer .atlas-note.is-collapsed .note-resize{display:none}
+#note-layer .atlas-note.is-collapsed .note-mini{font-style:normal;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:650;line-height:1;pointer-events:none}
+#note-layer .plain-text.is-collapsed{background:var(--paper);color:var(--blue);border:1px solid currentColor;box-shadow:none}
+#note-layer .atlas-note.is-collapsed:hover{outline:1px solid var(--blue);outline-offset:1px}
+
+
+#note-layer .atlas-note.annotation-selected{outline:2px solid var(--blue);outline-offset:2px}
+#mark-layer .mark-object.annotation-selected .mark-outline{opacity:1;stroke:var(--blue);stroke-width:1.4}
+#mark-layer .mark-object.annotation-selected .atlas-mark{stroke-opacity:1}
+
+
+#create-dock [data-shortcut]::after{content:attr(data-shortcut);font-size:9px;font-weight:550;font-variant-numeric:tabular-nums;opacity:.60;line-height:1;margin-left:1px}
+#create-dock [aria-pressed=true][data-shortcut]::after{opacity:.78}
+@container(max-width:420px){#create-dock [data-shortcut]::after{margin-left:0;font-size:8px}}
+

@@ -1,4 +1,119 @@
 // Offline SVG renderer. The layout only uses the current projection of the snapshot.
+// Visual vocabulary only: types are read directly from existing node.kind.
+// Internal strokes are symbols inside one node, never new graph relations.
+const ATLAS_MARKS=Object.freeze({
+ question:{label:'问法',shape:'circle',line:'M-3.2 -3.2C-3.1 -6.1 3.6 -6.2 3.6 -2.8C3.6 -.6 0 0 0 2.4',points:[[0,5,1]]},
+ account:{label:'解释陈述',shape:'square',line:'M-4.8 -3.8H4.8V2H.7L-2.5 4.4V2H-4.8ZM-2.5 -1.7H2.5M-2.5 .2H1.1'},
+ 'dsh.ground':{label:'DSH 登记根据',shape:'diamond',line:'M-2.6 -3.1H2.6V-.2H-2.6ZM-4.1 -.2H0V2.5H-3.2ZM0 -.2H4.1L3.2 2.5H0Z'},
+ use:{label:'用法（含选据）',shape:'diamond',line:'M-3.4 3.4L.2 -.2Q-1.4 -3.6 2 -3.7L1.3 -1.6 3 -.5 4.2 -2.3Q4.2 .8 1.3 1.1L-2.4 4.2Z'},
+ attempt:{label:'尝试',shape:'triangle',line:'M-3.1 3.3H-1.1V1.2H.8V-.9H1.7'},
+ pin:{label:'原件定位',shape:'page',line:'M-3.4 -3.8H3.4M-1.8 -3.8V-.8L-3 1H3L1.8 -.8V-3.8M0 1V4.5'},
+ 'sr.paragraph':{label:'第二读者读解段',shape:'square',line:'M-4 -3H4M-4 0H4M-4 3H1.5'},
+ synthesis:{label:'总括',shape:'square',line:'M3.8 -4H-3.6L.4 0 -3.6 4H3.8'},
+ difficulty:{label:'受阻',shape:'circle',line:'M-3.7 -3.7L3.7 3.7M3.7 -3.7L-3.7 3.7'},
+ reason:{label:'理由',shape:'circle',line:'',points:[[-3.6,0,1.15],[0,0,1.15],[3.6,0,1.15]]},
+ experience:{label:'原话 / 经历',shape:'circle',line:'M-4 -3V0H-1V-3H-4M1 -3V0H4V-3H1M-2 0L-4 3M3 0L1 3'},
+ intent:{label:'意向',shape:'circle',line:'M-3 5V-4.5H3.8L1.5 -1.8 3.8 .2H-3'},
+ intervention:{label:'介入',shape:'circle',line:'M-2.1 2L-3.5 -.2Q-4.1 -1.5 -2.9 -1.6L-1.3 -.1V-3.7Q-1.3 -4.9 -.1 -4.9Q1 -4.9 1 -3.7V-.9L3.1 -.1Q4 .3 3.6 1.6L2.6 4.2H-.8Z'},
+ application:{label:'这次应用',shape:'circle',line:'M-2.7 -3.9V-1.5M2.7 -3.9V-1.5M-4 -1.5H4M-3.3 -1.5V.5Q-3.3 2.5 0 2.5Q3.3 2.5 3.3 .5V-1.5M0 2.5V4.7'},
+ adoption:{label:'采纳',shape:'circle',line:'M-4 0L-1 3.1 4.3 -4'},
+ judge:{label:'本人判断事件',shape:'tag',line:'M0 -4.7V3.9M-2.8 3.9H2.8M-3.8 -2H3.8M-3.8 -2L-4.8 1H-2.8ZM3.8 -2L2.8 1H4.8Z'},
+ amend:{label:'修订事件',shape:'octagon',line:'M-3.5 2.1L2.1 -3.5 4 -1.6 -1.6 4 -3.8 4.3ZM.7 -2.1L2.6 -.2'},
+ resolution:{label:'解答报告',shape:'circle',line:'M-3.4 -4.4H1.2L3.4 -2.1V4.4H-3.4ZM1.2 -4.4V-2.1H3.4M-1.6 .2H1.6M-1.6 2.4H1.6'},
+ guidance:{label:'教学要求 / 建议',shape:'circle',line:'M-4.9 -3.9H4.9V1.9H-4.9ZM-2 1.9L-3.2 4.5M2 1.9L3.2 4.5M-2.6 -.5L1.4 -2.3'},
+ case:{label:'教学案例',shape:'circle',line:'M0 -2.3Q-2 -4.3 -4.8 -3.2V3Q-2 2.2 0 4Q2 2.2 4.8 3V-3.2Q2 -4.3 0 -2.3V4'},
+ 'demo.annotation':{label:'合成编注',shape:'circle',line:'M-3.8 -4H1.4L3.8 -1.6V4H-3.8ZM1.4 -4V-1.6H3.8M-2 .1H1.6M-2 2H.4'},
+ sameQuestion:{label:'同题主张',shape:'capsule',line:'M-6.4 -1.9Q-6.4 -3.6 -4.8 -3.6Q-3.1 -3.6 -3.1 -2Q-3.1 -.9 -4.7 .1V1.1M3.1 -1.9Q3.1 -3.6 4.8 -3.6Q6.4 -3.6 6.4 -2Q6.4 -.9 4.8 .1V1.1M-1.2 -1H1.2M-1.2 .8H1.2',points:[[-4.7,3,0.7],[4.8,3,0.7]]},
+ continues:{label:'接续',shape:'capsule',line:'M-4 0H4M1 -2.8L4 0 1 2.8',points:[[-5,0,1.1]]},
+ reopens:{label:'再追究',shape:'capsule',line:'M3 -2H-3Q-5 -2 -5 0Q-5 2 -3 2H1M-1 0L1 2 -1 4'},
+ reframes:{label:'改问',shape:'capsule',line:'M-6.4 -1.9Q-6.4 -3.6 -4.8 -3.6Q-3.1 -3.6 -3.1 -2Q-3.1 -.9 -4.7 .1V1.1M3.1 -1.9Q3.1 -3.6 4.8 -3.6Q6.4 -3.6 6.4 -2Q6.4 -.9 4.8 .1V1.1M-1.75 -.1H1.65M.5 -1.55L1.65 -.1 .5 1.35',points:[[-4.7,3,0.7],[4.8,3,0.7]]},
+ precedes:{label:'活动先后',shape:'capsule',line:'M-2.6 -3.2A3.2 3.2 0 1 0 -2.6 3.2A3.2 3.2 0 1 0 -2.6 -3.2M-2.6 -2V0L-.9 .9M1.9 0H5.7M3.9 -1.7L5.7 0 3.9 1.7'},
+ other:{label:'其他陈述',shape:'circle',line:'M-4.2 -3H4.2V2H.2L-2.2 4V2H-4.2Z'},
+ 'core.extension':{label:'扩展陈述（x.*）',shape:'circle',line:'M-3.4 -3.4H-.9Q-1.6 -5 0 -5Q1.6 -5 .9 -3.4H3.4V-1Q5 -1.7 5 0Q5 1.7 3.4 1V3.4H-3.4V1Q-1.7 1.7 -1.7 0Q-1.7 -1.7 -3.4 -1Z'},
+ 'dsh.question':{label:'DSH 疑问',shape:'circle',line:'M-3.2 -3.2C-3.1 -6.1 3.6 -6.2 3.6 -2.8C3.6 -.6 0 0 0 2.4',points:[[0,5,1]]},
+ 'dsh.line':{label:'DSH 理解线',shape:'square',line:'M-4 -3H0M0 -3L4 0 0 3H-4',points:[[-4,-3,1.15],[-4,3,1.15]]},
+ 'sr.citation':{label:'第二读者引文',shape:'diamond',line:'M-3 -2V0H-1M1 -2V0H3M-1 0L-2 2M3 0L2 2'},
+ 'demo.ground':{label:'合成根据（示例）',shape:'diamond',line:'M-2.6 -3.1H2.6V-.2H-2.6ZM-4.1 -.2H0V2.5H-3.2ZM0 -.2H4.1L3.2 2.5H0Z'},
+ 'demo.claim':{label:'合成主张（示例）',shape:'hex',line:'M-4 -3H4V2.7H.3L-1.8 4.2V2.7H-4ZM-2 -1H2'},
+ 'demo.material':{label:'合成材料（示例）',shape:'page',line:'M-3.4 -1.6H2.7M-3.4 1.4H2.7M-3.4 4.3H.2'}
+});
+const atlasTypeSpec=k=>Object.hasOwn(ATLAS_MARKS,k)?ATLAS_MARKS[k]:null;
+
+const ATLAS_CORE_SAYS=Object.freeze(['experience','intent','reason','intervention','application','adoption','question','difficulty','attempt','account','use','resolution','guidance','case','synthesis','sameQuestion','continues','reopens','reframes','precedes','other']);
+const ATLAS_CORE_OPS=Object.freeze(['pin','judge','amend']);
+const ATLAS_SOURCE_KEYS=Object.freeze(['dsh.question','dsh.line','dsh.ground','sr.paragraph','sr.citation','demo.ground','demo.claim','demo.material','demo.annotation']);
+function atlasVisualIdentity(n){
+ const f=n.importFormat,k=n.kind,raw=n.rawKind;
+ if(f==='Core 0.6'){
+  if(ATLAS_CORE_OPS.includes(raw))return{key:raw,origin:'core-event'};
+  if(ATLAS_CORE_SAYS.includes(raw))return{key:raw,origin:'core-say'};
+  if(typeof raw==='string'&&raw.startsWith('x.'))return{key:'core.extension',origin:'core-extension'};
+  return{key:null,origin:'core-unknown'};
+ }
+ if(f==='DSH Atlas v1')return{key:raw==='line'?'dsh.line':k==='question'?'dsh.question':k==='ground'?'dsh.ground':null,origin:'dsh'};
+ if(f==='sr.reading/1')return{key:raw==='paragraph'?'sr.paragraph':raw==='citation'?'sr.citation':null,origin:'second-reader'};
+ const demo=({ground:'demo.ground',claim:'demo.claim',material:'demo.material',annotation:'demo.annotation',judgment:'judge',amendment:'amend'})[k]||k;
+ return{key:atlasTypeSpec(demo)?demo:null,origin:'synthetic-projection'};
+}
+function atlasVisualLabel(n,fallback){
+ const v=atlasVisualIdentity(n),spec=atlasTypeSpec(v.key);
+ if(v.origin==='core-extension')return '扩展 · '+n.rawKind;
+ if(v.origin==='synthetic-projection')return fallback; // original demo labels preserved
+ return spec?.label||fallback;
+}
+
+let atlasCardClipCounter=0;
+function atlasMarkInk(tone){
+ const color=/^#[0-9a-f]{6}$/i.test(tone)?tone:'#66738a';
+ const l=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+ const bg=l(color),dark='#101b2a',light='#ffffff';
+ return (bg+.05)/(l(dark)+.05)>(1.05)/(bg+.05)?dark:light;
+}
+function atlasDrawTypeMark(svg,parent,kind,r,tone,{pending=false}={}){
+ const spec=atlasTypeSpec(kind);if(!spec)return null;
+ const g=svg(parent,'g',{class:'atlas-type-mark','data-icon-kind':kind,transform:'scale('+r/8+')','aria-hidden':'true','pointer-events':'none'});
+ g.style.setProperty('--mark-tone',tone);if(pending)g.classList.add('atlas-pending-mark');
+ svg(g,'path',{d:spec.line,class:'atlas-mark-stroke'});
+ for(const [cx,cy,rr] of spec.points||[])svg(g,'circle',{cx,cy,r:rr,class:'atlas-mark-point'});
+ return g;
+}
+function atlasDrawTypeShape(svg,parent,kind,r,tone,{pending=false}={}){
+ const spec=atlasTypeSpec(kind),a={class:'atlas-mini-shape'+(pending?' atlas-pending-shape':''),style:'--mark-tone:'+tone,fill:pending?'var(--paper)':tone,stroke:pending?tone:'var(--paper)','stroke-width':pending?1.4:.9,'stroke-dasharray':pending?'2.5 1.8':''};
+ switch(spec?.shape){
+ case 'tag':return svg(parent,'path',{...a,d:'M-'+r+' -'+r+'H'+r+'V'+(r*.40)+'L0 '+r+' -'+r+' '+(r*.40)+'Z'});
+ case 'octagon':return svg(parent,'path',{...a,d:'M-'+(r*.55)+' -'+r+'H'+(r*.55)+'L'+r+' -'+(r*.55)+'V'+(r*.55)+'L'+(r*.55)+' '+r+'H-'+(r*.55)+'L-'+r+' '+(r*.55)+'V-'+(r*.55)+'Z'});
+ case 'capsule':return svg(parent,'rect',{...a,x:-r,y:-r*.65,width:r*2,height:r*1.30,rx:r*.65});
+ case 'square':return svg(parent,'rect',{...a,x:-r,y:-r,width:r*2,height:r*2,rx:r*.27});
+ case 'diamond':return svg(parent,'path',{...a,d:'M0 -'+r+'L'+r+' 0 0 '+r+' -'+r+' 0Z'});
+ case 'triangle':return svg(parent,'path',{...a,d:'M0 -'+r+'L'+r+' '+r+'H-'+r+'Z'});
+ case 'page':return svg(parent,'path',{...a,d:'M-'+r+' -'+r+'H'+(r*.5)+'L'+r+' -'+(r*.5)+'V'+r+'H-'+r+'Z'});
+ case 'hex':return svg(parent,'path',{...a,d:'M-'+r+' 0L-'+r*.5+' -'+r+'H'+r*.5+'L'+r+' 0 '+r*.5+' '+r+'H-'+r*.5+'Z'});
+ default:return svg(parent,'circle',{...a,r});
+ }
+}
+function atlasCardKind(svg,parent,p){
+ if(!atlasTypeSpec(p.visualKey))return null;
+ const g=svg(parent,'g',{class:'atlas-card-type','data-card-icon-kind':p.visualKey,transform:'translate(19 14.5)','aria-hidden':'true','pointer-events':'none'});
+ atlasDrawTypeShape(svg,g,p.visualKey,6.5,p.color,{pending:p.pending});atlasDrawTypeMark(svg,g,p.visualKey,5.8,p.color,{pending:p.pending});return g;
+}
+function atlasLegend(){
+ const host=document.querySelector('.compact-legend');if(!host)return;
+ const svg=(parent,tag,attrs={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.append(e);return e};
+
+ const main=['question','difficulty','reason','account','attempt','adoption','experience','intent','use'];
+ const relation=['sameQuestion','continues','reopens','reframes','precedes'];
+ const other=ATLAS_CORE_SAYS.filter(k=>!main.includes(k)&&!relation.includes(k));
+ const row=(kind,pending=false)=>{const line=document.createElement('div');line.className='atlas-legend-row';const icon=svg(line,'svg',{viewBox:'-12 -12 24 24','aria-hidden':'true'});atlasDrawTypeShape(svg,icon,kind,8,'#4b72e5',{pending});atlasDrawTypeMark(svg,icon,kind,7,'#4b72e5',{pending});const text=document.createElement('span');text.textContent=pending?'未决 / 候选问题':ATLAS_MARKS[kind].label;line.append(text);return line};
+ const group=(label,keys,open=false)=>{const d=document.createElement('details');d.className='atlas-legend-more';d.open=open;const sum=document.createElement('summary');sum.textContent=label;const content=document.createElement('div');content.className='atlas-legend-grid';keys.forEach(k=>content.append(row(k)));d.append(sum,content);return d};
+ const note=document.createElement('p');note.textContent='颜色＝领域，节点＝记录身份，线＝被采用的角色';
+ const edge=document.createElement('div');edge.className='atlas-edge-legend';edge.innerHTML='<b>──▷ 引用</b>：A ─引作根据─▷ B，表示 A 将 B 引作根据。箭头不是推论。<br><b>──▶ 已记录方向</b>：仅用于明确有方向的端点关系。<br><b>┄┄ 投影、对照、派生、候选或编注</b>：不声明直接方向；选中节点后在详情中核对原端点。<br>Core 关系型陈述以独立节点保存，从其指向两端；同题两端无先后。'
+ const old=[...host.children].filter(e=>e.textContent.includes('本人报告解开')||e.textContent.includes('需复核')||e.textContent.includes('派生')||e.textContent.includes('来源引用'));
+ const states=document.createElement('div');states.className='atlas-legend-grid';states.append(row('question',true),...old);
+ host.replaceChildren(note,group('Core 0.6 · 常见陈述（say）',main,true),group('其他原生陈述（say）',other),group('关系型陈述（say，双端点）',relation),group('事件操作（不是陈述类型）',ATLAS_CORE_OPS),group('Core 扩展（非原生解释）',['core.extension']),group('来源与合成呈现（非 Core 类型）',ATLAS_SOURCE_KEYS),edge,states);
+
+}
+atlasLegend();
+
 function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},positionExtras=()=>{}) {
   const tip=document.getElementById('tip')
   function svg(parent,tag,attributes={},text){
@@ -12,10 +127,12 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   for(const [i,color] of ['#8291ae','#4265e4','#b37d35'].entries()){
     const marker=svg(defs,'marker',{id:'end'+i,markerWidth:7,markerHeight:7,refX:6.7,refY:3.5,orient:'auto'})
     svg(marker,'path',{d:'M0 0L7 3.5L0 7Z',fill:color})
+    const reference=svg(defs,'marker',{id:'ref'+i,markerWidth:7,markerHeight:7,refX:6.5,refY:3.5,orient:'auto'})
+    svg(reference,'path',{d:'M.8 .8L6.2 3.5 .8 6.2',fill:'none',stroke:color,'stroke-width':1.35,'stroke-linecap':'round','stroke-linejoin':'round'})
   }
-  const world=svg(root,'g'),pins=new Map(),locations=new Map(),cardOffsets=new Map();let stamps=[],multi=new Set(),stampLayer=null,regionLayer=null,regions=[]
+  const world=svg(root,'g'),pins=new Map(),locations=new Map(),cardOffsets=new Map(),cardSizes=new Map();let stamps=[],multi=new Set(),stampLayer=null,regionLayer=null,regions=[]
   let nodes=[],edges=[],byId=new Map(),focus,hover,scale=1,x=0,y=0,drag,pinch,manual=false
-  let stableCamera=false,viewReady=false,lastViewport=null,placement=null,landmarkTargets=new Map();
+  let holdView=0,stableCamera=false,viewReady=false,lastViewport=null,placement=null,landmarkTargets=new Map();
   let semanticBand=0,exampleBand=false,semanticHover=null,semanticKeyboard=null,semanticPinned=null,semanticHitZones=[],hoverTimer=null,hoverCandidate='',semanticDrawing=false;
   const pointers=new Map()
   let densityMode=false,densityMatches=new Set();let lastPinTap,tier='map',autoEnabled=false,presentationSig=''
@@ -30,9 +147,20 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
   let drawingSize=null
   const size=()=>drawingSize||[root.clientWidth,root.clientHeight]
+  const layoutSize=()=>[innerWidth-(innerWidth>800&&!document.getElementById('nav').hidden?228:0),innerHeight-(innerWidth>800?49:45)]
   function camera(){const [w,h]=size();return {cx:(w/2-x)/scale,cy:(h/2-y)/scale,scale};}
   function applyCamera(c){const [w,h]=size();if(c&&Number.isFinite(c.cx)&&Number.isFinite(c.cy)&&Number.isFinite(c.scale)&&c.scale>=.025&&c.scale<=6){scale=c.scale;x=w/2-c.cx*scale;y=h/2-c.cy*scale;viewReady=true;manual=true;return true}return false}
-  function keepOrFit(){if(stableCamera&&viewReady){manual=true;move()}else fit()}
+  function keepOrFit(){if((stableCamera||holdView)&&viewReady){manual=true;move()}else fit()}
+  // A visibility-only change must never fit, even after the force simulation
+  // settles. Keep the actual camera, not merely the old zoom percentage.
+  function preserveView(fn){
+    const saved=camera();holdView++;manual=true;
+    try{return fn()}finally{
+      holdView--;const now=camera();
+      if(now.cx!==saved.cx||now.cy!==saved.cy||now.scale!==saved.scale){applyCamera(saved);move()}
+      manual=true;viewReady=true;
+    }
+  }
   function drawPlacement(){
     placementLayer.replaceChildren();if(!placement)return;
     const [w,h]=size(),q=placement.point||{x:w/2,y:h/2},b=placement.plan.bounds;
@@ -42,6 +170,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   function cancelPlacement(){placement=null;placementLayer.replaceChildren();root.classList.remove('placing')}
 
   function fit(ids){
+    if(holdView&&viewReady){manual=true;move();return}
     const targets=Array.isArray(ids)?nodes.filter(p=>ids.includes(p.id)):nodes;
     if(!targets.length)return
     const [w,h]=size()
@@ -49,8 +178,8 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     for(const p of targets){
       const box=p.explicit&&!p.compact&&p.bounds?p.bounds:null;
       const pad=regions.length?42:stamps.some(s=>s.members.includes(p.id))?15:0;
-      l=Math.min(l,p.x+(box?box.x:-24)-pad);r=Math.max(r,p.x+(box?box.x+box.w:p.compact?15:p.r+7+p.w*2+8)+pad);
-      t=Math.min(t,p.y+(box?box.y:-28)-pad-(regions.length?45:0));b=Math.max(b,p.y+(box?box.y+box.h:30)+pad);
+      l=Math.min(l,p.x+(box?box.x:-Math.max(24,p.w))-pad);r=Math.max(r,p.x+(box?box.x+box.w:p.compact?15:Math.max(24,p.w+8))+pad);
+      t=Math.min(t,p.y+(box?box.y:-28)-pad-(regions.length?45:0));b=Math.max(b,p.y+(box?box.y+box.h:Math.max(36,p.r+20))+pad);
     }
     const topInset=stableCamera?112:76,bottomInset=stableCamera?45:58;
     scale=Math.max(.025,Math.min(1.45,(w-36)/(r-l),(h-topInset-bottomInset)/(b-t)))
@@ -60,10 +189,10 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   function zoom(factor,px=root.clientWidth/2,py=root.clientHeight/2){
     const s=clamp(scale*factor,.025,6)
     x=px-(px-x)*s/scale;y=py-(py-y)*s/scale;scale=s
-    viewReady=true;manual=true;move();if(stableCamera)changed({camera:true})
+    viewReady=true;manual=true;move();if(nodes.some(p=>p.card))dynamics(nodes.filter(p=>p.card).map(p=>p.id));if(stableCamera)changed({camera:true})
   }
   function ensure(p){
-    if(!p)return
+    if(!p||holdView)return
     const [w,h]=size()
     const a=p.x*scale+x,b=p.y*scale+y
     if(a<45 || a>w-45 || b<80 || b>h-60){
@@ -130,7 +259,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     });
   }
   function layout(){
-    const [width,height]=size()
+    const [width,height]=layoutSize()
     if(densityMode&&nodes.length>120&&!pins.size&&!anchors.size&&!regions.length){
       overviewLayout(width,height);routeEdges();remember();fit();return
     }
@@ -148,7 +277,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     // On small maps swap crowded branches without moving the label boxes into one another.
     if(tries>1&&nodes.length<=30&&edges.length<45){
       const clearAt=(p,q)=>nodes.every(n=>n===p||n===q||
-        Math.abs(n.x-q.x)>=p.w+n.w+6||Math.abs(n.y-q.y)>=(p.card||n.card?170:76))
+        Math.hypot(n.x-q.x,n.y-q.y)>=p.r+n.r+22)
       function swap(p,q){
         const x=p.x,y=p.y
         p.x=q.x;p.y=q.y;q.x=x;q.y=y
@@ -174,7 +303,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       const j=Math.floor(Math.abs(Math.sin(seed*23+i*51))*(i+1))%(i+1)
       const tmp=groups[i];groups[i]=groups[j];groups[j]=tmp
     }
-    const [width,height]=size()
+    const [width,height]=layoutSize()
     const aspect=clamp(width/Math.max(1,height-90),.65,2.1)
     const unit=Math.sqrt(nodes.length)*55
     for(const [i,p] of nodes.entries()){
@@ -226,7 +355,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
               const len=Math.max(1,Math.hypot(dx,dy))
               const f=(Math.max(0,223-len)*.043-(p.group===q.group&&!p.ground?1.45:0))*heat/len
               let fx=dx*f,fy=dy*f
-              const ox=p.w+q.w+10-Math.abs(dx),oy=(p.card||q.card?170:81)-Math.abs(dy)
+              const ox=p.r+q.r+22-Math.abs(dx),oy=p.r+q.r+22-Math.abs(dy)
               if(ox>0 && oy>0){
                 const strength=pins.has(p.id)||pins.has(q.id) ? .66:.35
                 if(ox<oy*1.35)fx+=(dx<0?-1:1)*ox*strength
@@ -246,6 +375,124 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
         p.vx*=.42;p.vy*=.42
       }
     }
+  }
+  // Live, damped force simulation: only glyphs/cards exert collision forces.
+  // A weak positional memory and independent range boundaries limit drift.
+  let dynamicLayout=true,raf=0,sim=null,forceMemory=null,settledConstraint=null,externalMoving=new Set();
+  function stopPhysics(){cancelAnimationFrame(raf);raf=0;sim=null;root.dataset.physicsRunning='false'}
+  function sameSettledGeometry(){return settledConstraint&&settledConstraint.points.size===nodes.length&&nodes.every(p=>{const q=settledConstraint.points.get(p.id);return q&&p.x===q.x&&p.y===q.y})}
+  function recordConstraintBaseline(){
+    if(sim||sameSettledGeometry())return;
+    settledConstraint={points:new Map(nodes.map(p=>[p.id,{x:p.x,y:p.y}])),free:new Set(nodes.filter(p=>!pins.has(p.id)&&!p.compact).map(p=>p.id))};
+  }
+  function resumeConstraints(ids){
+    if(!ids.length||!dynamicLayout)return false;
+    // Fixing and unfixing an already stationary free vertex changes the
+    // constraint, not the energy or the stored rest positions.
+    if(!sim&&sameSettledGeometry()&&ids.every(id=>settledConstraint.free.has(id)))return false;
+    return dynamics(ids,{constraintOnly:true});
+  }
+  function dynamics(seeds,{constraintOnly=false}={}){
+    if(!dynamicLayout||!seeds.length||!nodes.length)return false;
+    const at=new Map();for(const r of regions)for(const id of r.members)if(!at.has(id))at.set(id,r.id);
+    const allowed=new Set(seeds.map(id=>at.get(id)));
+    const previous=sim,signature=JSON.stringify(nodes.map(p=>[p.id,at.get(p.id),p.compact,!!p.explicit]));
+    if(constraintOnly&&forceMemory?.signature===signature){
+      const {home,centers}=forceMemory;
+      if(previous){for(const k of allowed)previous.allowed.add(k);previous.quiet=0;return true}
+      sim={at,allowed,home,centers,age:0,quiet:0,last:0,frames:0,labels:0};
+      for(const p of nodes){p.vx=p.vy=0}
+      root.dataset.physicsRunning='true';root.dataset.physicsFrames='0';if(!raf)raf=requestAnimationFrame(physicsFrame);return true
+    }
+    settledConstraint=null;
+    const groups=new Map(),centers=new Map();
+    for(const p of nodes){const k=at.get(p.id);(groups.get(k)||groups.set(k,[]).get(k)).push(p)}
+    const quantile=(xs,q)=>{const a=xs.slice().sort((a,b)=>a-b);return a[Math.floor((a.length-1)*q)]};
+    for(const [k,ps] of groups){
+      if(ps.length<2)continue;
+      const linked=ps.filter(p=>p.near.size>0);
+      const core=linked.length>=2?linked:ps;
+      const cx=quantile(core.map(p=>p.x),.5),cy=quantile(core.map(p=>p.y),.5);
+      const radius=Math.max(140,quantile(core.map(p=>Math.hypot(p.x-cx,p.y-cy)),.65)+100,Math.sqrt(core.length)*43);
+      centers.set(k,{x:cx,y:cy,radius});
+    }
+    const home=new Map(nodes.map(p=>[p.id,{x:p.x,y:p.y}]));
+    forceMemory={signature,home,centers};
+    sim={at,allowed,home,centers,age:0,quiet:0,last:previous?.last||0,frames:previous?.frames||0,labels:previous?.labels||0};
+    if(!previous)for(const p of nodes){p.vx=0;p.vy=0}
+    root.dataset.physicsRunning='true';root.dataset.physicsFrames=String(sim.frames);
+    if(!raf)raf=requestAnimationFrame(physicsFrame);
+    return true;
+  }
+  function physicsFrame(now){
+    raf=0;if(!sim||!dynamicLayout||!nodes.length)return stopPhysics();
+    const st=sim,dt=st.last?Math.min(1.6,Math.max(.35,(now-st.last)/16.67)):1;st.last=now;st.age+=dt;
+    const frozen=p=>pins.has(p.id)||p.compact||externalMoving.has(p.id)||regions.length&&!st.allowed.has(st.at.get(p.id))||drag?.moving?.some(m=>m.id===p.id)&&drag?.movingEntity;
+    const acc=new Map(nodes.map(p=>[p.id,{x:0,y:0}]));
+    const add=(p,fx,fy)=>{if(!frozen(p)){const f=acc.get(p.id);f.x+=fx;f.y+=fy}};
+    const extent=p=>p.card&&p.bounds?{x:p.bounds.w/2,y:p.bounds.h/2}:{x:p.r*(p.glyphScale||1),y:p.r*(p.glyphScale||1)};
+    const ext=new Map(nodes.map(p=>[p.id,extent(p)]));
+    for(const p of nodes){
+      const a=st.home.get(p.id),c=st.centers.get(st.at.get(p.id));
+      // Local position memory, but do not tether an outlier to an arbitrarily
+      // distant drop point. Clamp only the spring's anchor, never the vertex.
+      if(a){
+        let hx=a.x,hy=a.y;
+        if(c){const dx=hx-c.x,dy=hy-c.y,d=Math.hypot(dx,dy);if(d>c.radius){hx=c.x+dx*c.radius/d;hy=c.y+dy*c.radius/d}}
+        add(p,(hx-p.x)*.005,(hy-p.y)*.005);
+      }
+      if(c){const dx=c.x-p.x,dy=c.y-p.y,d=Math.hypot(dx,dy)||1;
+        const f=Math.min(55,d*.0012+Math.max(0,d-c.radius)*.018);
+        add(p,dx/d*f,dy/d*f);
+      }
+    }
+    for(const {a,b} of edges){
+      if(regions.length&&st.at.get(a.id)!==st.at.get(b.id))continue;
+      const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,A=ext.get(a.id),B=ext.get(b.id);
+      const target=Math.max(a.ground||b.ground?90:126,(A.x+B.x)*Math.abs(ux)+(A.y+B.y)*Math.abs(uy)+60);
+      const f=Math.max(-7,Math.min(48,(len-target)*.032));add(a,ux*f,uy*f);add(b,-ux*f,-uy*f);
+    }
+    // Uniform grid with an influence radius, not text rectangles.
+    // At most the visible active range participates; fixed objects are obstacles.
+    const cells=new Map(),cell=270;
+    for(const p of nodes){const A=ext.get(p.id),reach=Math.max(A.x,A.y)+135;
+      for(let i=Math.floor((p.x-reach)/cell);i<=Math.floor((p.x+reach)/cell);i++)
+      for(let j=Math.floor((p.y-reach)/cell);j<=Math.floor((p.y+reach)/cell);j++){const k=i+','+j;(cells.get(k)||cells.set(k,[]).get(k)).push(p)}
+    }
+    const seen=new Set();let conflicts=0,locked=0;
+    for(const bucket of cells.values())for(let i=0;i<bucket.length;i++)for(let j=0;j<i;j++){
+      const a=bucket[j],b=bucket[i],k=a.id+'\0'+b.id;if(seen.has(k))continue;seen.add(k);
+      if(frozen(a)&&frozen(b))continue;
+      let dx=b.x-a.x,dy=b.y-a.y;if(Math.hypot(dx,dy)<.01){dx=a.id<b.id?1:-1;dy=.4}
+      const len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,A=ext.get(a.id),B=ext.get(b.id);
+      // General repulsion gives room below each glyph without treating its
+      // label as a rigid body; contact uses circle/rectangle extents only.
+      const distance=Math.max(0,len-((A.x+B.x)*Math.abs(ux)+(A.y+B.y)*Math.abs(uy)));
+      let fx=ux*Math.max(0,(150-distance)*.018),fy=uy*Math.max(0,(150-distance)*.018);
+      const ox=A.x+B.x+10-Math.abs(dx),oy=A.y+B.y+10-Math.abs(dy);
+      if(ox>0&&oy>0){
+        conflicts++;
+        if(a.card||b.card){if(ox<oy)fx+=Math.sign(dx)*Math.min(18,ox*.25);else fy+=Math.sign(dy)*Math.min(18,oy*.25)}
+        else{const overlap=Math.max(0,A.x+B.x+10-len);fx+=ux*overlap*.23;fy+=uy*overlap*.23}
+      }
+      add(a,-fx,-fy);add(b,fx,fy);
+    }
+    let speed=0,moved=0;
+    for(const p of nodes){
+      if(frozen(p)){p.vx=p.vy=0;continue}
+      const f=acc.get(p.id),damp=Math.pow(.82,dt);
+      if(Math.hypot(f.x,f.y)<.038&&Math.hypot(p.vx||0,p.vy||0)<.16){p.vx=p.vy=0;continue}
+      const ramp=Math.max(1,Math.hypot(f.x,f.y)/14);p.vx=((p.vx||0)+f.x/ramp*dt)*damp;p.vy=((p.vy||0)+f.y/ramp*dt)*damp;
+      const cap=Math.max(1,Math.hypot(p.vx,p.vy)/48);p.vx/=cap;p.vy/=cap;
+      p.x+=p.vx*dt;p.y+=p.vy*dt;const v=Math.hypot(p.vx,p.vy);speed=Math.max(speed,v);if(v>.1)moved++;
+    }
+    st.frames++;root.dataset.physicsFrames=String(st.frames);root.dataset.dynamicConflicts=String(conflicts);root.dataset.dynamicMoved=String(moved);
+    // Render motion on each animation frame; expensive label packing is
+    // throttled, then recomputed at rest. No history entry per frame.
+    draw(true);if(now-st.labels>125&&!drag){st.labels=now;drawRegions();drawSemantic();drawOverview();annotate()}
+    st.quiet=speed<.16?st.quiet+dt:0;
+    if((st.quiet>20||st.age>420)&&!(drag?.movingEntity)&&!externalMoving.size){stopPhysics();settledConstraint=null;recordConstraintBaseline();remember();routeEdges();if(!manual&&!stableCamera)fit();else{draw();annotate()}changed({physicsSettled:true});return}
+    raf=requestAnimationFrame(physicsFrame);
   }
   function routeEdges(){
     // Curve a long link around unrelated dots. Keep the chosen bend during a drag.
@@ -299,13 +546,20 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   function rect(p,full=false){const b=(p.card||full&&p.explicit)&&p.bounds?p.bounds:{x:-p.r-5,y:-p.r-5,w:(p.r+5)*2,h:(p.r+5)*2};return {x:p.x+b.x,y:p.y+b.y,w:b.w,h:b.h};}
   function intersection(a,b){return Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));}
   function placeCards(){
-    if(root.style.visibility==='hidden'||!nodes.length||!nodes.every(p=>Number.isFinite(p.x)&&p.glyphEl))return;
+    if(root.style.visibility==='hidden')return;
+    if(!nodes.length){tier=scale<.63?'far':scale>1.82?'read':'map';root.dataset.tier=tier;root.dataset.scale=scale.toFixed(3);const badge=document.getElementById('zoom-tier');if(badge)badge.textContent=({far:'远览',map:'地图',read:'阅读'}[tier])+' · '+Math.round(scale*100)+'%';return}
+    if(!nodes.every(p=>Number.isFinite(p.x)&&p.glyphEl))return;
     tier=scale<.63?'far':scale>1.82?'read':tier==='far'&&scale<.78?'far':tier==='read'&&scale>1.56?'read':'map';
     root.dataset.tier=tier;root.dataset.scale=scale.toFixed(3);
     const glyph=tier==='far'?clamp(.42/scale,1,2.8):clamp(1.25/scale,.18,1);
     root.style.setProperty('--glyph-scale',glyph);
     for(const p of nodes){
       p.glyphScale=p.compact?glyph*.64:glyph;p.glyphEl?.setAttribute('transform','scale('+p.glyphScale+')');
+      const showMark=tier!=='far'&&!p.compact&&!p.pending&&2*p.r*p.glyphScale*scale>=14;
+      if(showMark&&!p.typeMark&&p.visualKey)p.typeMark=atlasDrawTypeMark(svg,p.glyphEl,p.visualKey,p.r,p.color);
+      p.el.classList.toggle('atlas-detailed',!!p.typeMark&&showMark);
+      if(p.typeMark)p.typeMark.setAttribute('display',showMark?'':'none');
+
       const mode=tier==='far'||p.compact?null:p.explicit?'explicit':tier==='read'&&autoEnabled&&p===focus&&!p.noAuto?'auto':null;
       setCard(p,mode);
     }
@@ -314,8 +568,8 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     for(const p of nodes)p.el.classList.toggle('overlap',overlapIds.has(p.id));
     // Selected content goes on top. No position shifting, no viewport-dependent hiding.
     if(!drag){for(const p of cards.filter(p=>p!==focus))if(p.el!==world.lastChild)world.append(p.el);if(focus?.card&&focus.el!==world.lastChild)world.append(focus.el)}
-    const badge=document.getElementById('zoom-tier');if(badge){badge.textContent=({far:'远览',map:'地图',read:'阅读'}[tier])+' · '+Math.round(scale*100)+'%'+(overlapIds.size?' · '+overlapIds.size+' 重叠':'');badge.title='节点形态原位变化；重叠可手动拖动或选中后整理，不自动迁移内容';}
-    root.dataset.overlaps=String(overlapIds.size);
+    const badge=document.getElementById('zoom-tier');if(badge){badge.textContent=({far:'远览',map:'地图',read:'阅读'}[tier])+' · '+Math.round(scale*100)+'%'+(overlapIds.size?' · '+overlapIds.size+' 重叠':'')+(+root.dataset.dynamicLocked>0?' · 间距受限':'');badge.title='卡片参与动态排布；固定点与图章不自动移动。若固定对象相叠，可解除固定或手动移动。';}
+    root.dataset.overlaps=String(overlapIds.size);root.dataset.dynamicLayout=String(dynamicLayout);
     const sig=tier+'|'+(focus?.id||'')+'|'+(focus?.mode||'')+'|'+overlapIds.size;if(sig!==presentationSig){presentationSig=sig;presentation()}
   }
   function drawOverview(){
@@ -338,7 +592,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   // actual browser font metrics, and place them outside every visible boundary.
   function regionBox(r){
     const ps=r.members.map(id=>byId.get(id)).filter(p=>p&&Number.isFinite(p.x));if(!ps.length)return null;
-    const boxes=ps.map(p=>{if(p.explicit&&!p.compact&&p.bounds)return rect(p,true);return {x:p.x-16,y:p.y-22,w:p.compact?32:Math.max(48,p.r+7+p.w*2+30),h:44}});
+    const boxes=ps.map(p=>{if(p.explicit&&!p.compact&&p.bounds)return rect(p,true);return p.compact?{x:p.x-16,y:p.y-22,w:32,h:44}:{x:p.x-Math.max(24,p.w),y:p.y-22,w:Math.max(48,2*p.w),h:56}});
     const l=Math.min(...boxes.map(b=>b.x))-27,t=Math.min(...boxes.map(b=>b.y))-38,rr=Math.max(...boxes.map(b=>b.x+b.w))+27,bb=Math.max(...boxes.map(b=>b.y+b.h))+24;
     return {x:l,y:t,w:rr-l,h:bb-t,count:ps.length}
   }
@@ -577,9 +831,9 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     }finally{if(activeKey){const next=[...semanticLayer.querySelectorAll('[data-landmark]')].find(el=>el.dataset.landmark===activeKey);if(next&&document.activeElement!==next)next.focus({preventScroll:true})}semanticDrawing=false}
   }
   function activateLandmark(key){const spec=landmarkTargets.get(key);if(!spec)return;if(spec.node){const f=currentSemanticFocus();if(f?.rid===spec.f.r.id){semanticPinned=f;semanticHover=semanticKeyboard=null}choose(spec.node,{action:'read'});return}if(spec.members?.length){fit(spec.members);changed({camera:true})}}
-  function draw(){
+  function draw(animating=false){
     positionExtras();
-    drawRegions();for(const p of nodes)p.el.setAttribute('transform','translate('+p.x+' '+p.y+')');drawStamps()
+    if(!animating)drawRegions();for(const p of nodes)p.el.setAttribute('transform','translate('+p.x+' '+p.y+')');drawStamps()
     for(const edge of edges){
       const {a,b,el,bend}=edge
       const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1
@@ -596,7 +850,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       edge.line=!bend&&(start.x-cx)*(finish.x-cx)+(start.y-cy)*(finish.y-cy)<=0?{start,finish}:null
       el.setAttribute('d','M'+start.x+' '+start.y+' Q'+cx+' '+cy+' '+finish.x+' '+finish.y)
     }
-    drawSemantic();if(densityMode&&drag?.moved)annotate();
+    if(!animating){drawSemantic();if(densityMode&&drag?.moved)annotate()}
   }
   // Label the selected links in screen coordinates. Prefer a gap to covering a title.
   // Layout, selection, the search overlay and host camera restoration can all
@@ -616,7 +870,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     const hot=hover||focus
     if(!hot||nodes.length>150)return
     const [w,h]=size()
-    const boxes=nodes.map(p=>p.card&&p.bounds?[x+p.x*scale,y+p.y*scale,p.bounds.w/2*scale,p.bounds.h/2*scale]:[x+(p.x+(p.r+7+p.w)*(p.glyphScale||1))*scale,y+p.y*scale,p.w*(p.glyphScale||1)*scale,15*(p.glyphScale||1)*scale]);
+    const boxes=nodes.map(p=>p.card&&p.bounds?[x+p.x*scale,y+p.y*scale,p.bounds.w/2*scale,p.bounds.h/2*scale]:[x+(p.x)*scale,y+(p.y+(p.r+12)*(p.glyphScale||1))*scale,p.w*(p.glyphScale||1)*scale,15*(p.glyphScale||1)*scale]);
     const base=root.getBoundingClientRect();for(const el of [...regionTitles.querySelectorAll('.region-tag'),...semanticLayer.querySelectorAll('.landmark-bg')]){const r=el.getBoundingClientRect();boxes.push([r.left-base.left+r.width/2,r.top-base.top+r.height/2,r.width/2,r.height/2])}
     for(const e of edges){
       const onPath=route&&!hover&&Math.abs(route.get(e.a)-route.get(e.b))===1
@@ -672,15 +926,46 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       const active=route&&!hover?Math.abs(route.get(e.a)-route.get(e.b))===1:hot===e.a||hot===e.b
       e.el.classList.toggle('lit',active)
       e.el.classList.toggle('fade',!!hot&&!active)
-      if(!e.kind.endsWith('_hint')&&(!(e.a.compact&&e.b.compact)||active))e.el.setAttribute('marker-end','url(#end'+(active?1:e.kind==='uses'?2:0)+')');else e.el.removeAttribute('marker-end')
+      const showArrow=(!(e.a.compact&&e.b.compact)||active)&&['reference','asserted'].includes(e.sense);
+      if(showArrow)e.el.setAttribute('marker-end','url(#'+(e.sense==='reference'?'ref':'end')+(active?1:e.kind==='uses'?2:0)+')');else e.el.removeAttribute('marker-end')
     }
     drawStamps();annotate()
   }
-  function tooltip(e,text){
-    tip.textContent=text;tip.hidden=false
-    const box=root.getBoundingClientRect()
-    tip.style.left=clamp(e.clientX-box.left+15,5,box.width-tip.offsetWidth-6)+'px'
-    tip.style.top=clamp(e.clientY-box.top+15,4,box.height-tip.offsetHeight-6)+'px'
+  let tipKey='';
+  function tooltip(e,data){
+    const structured=data&&typeof data==='object',key=structured?JSON.stringify(data):String(data||'');
+    if(key!==tipKey||!tip.children.length){
+      tipKey=key;tip.replaceChildren();tip.classList.toggle('atlas-hover-card',structured);
+      const add=(tag,cls,text,parent=tip)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!=null)el.textContent=text;parent.append(el);return el};
+      if(!structured)tip.textContent=key;
+      else{
+        const kind=add('div','hover-kind');const dot=add('i','hover-domain-dot',null,kind);dot.style.setProperty('--hover-domain',data.tone||'var(--blue)');add('span','',data.kind,kind);if(data.pinned)add('span','', ' · 已固定',kind);
+        add('div','hover-title',data.title);
+        const meta=add('div','hover-meta');const row=(name,value)=>{if(value){const item=add('div','',null,meta);add('b','',name,item);add('span','',value,item)}};
+        row('领域',data.topic);row('署名 / 来源',[data.role,data.source].filter(Boolean).join(' · '));
+        if(data.status?.length){const st=add('div','hover-status '+(data.statusTone||'neutral'));add('b','','记录状态',st);for(const v of data.status.slice(0,3))add('span','',v,st)}
+      }
+    }
+    tip.hidden=false
+    const viewport=root.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;
+    const px=e.clientX-viewport.left,py=e.clientY-viewport.top;
+    const candidates=[[px+16,py+15],[px-tw-16,py+15],[px+16,py-th-15],[px-tw-16,py-th-15],[px-tw/2,py-th-18],[px-tw/2,py+18]]
+      .map(([u,v])=>({x:clamp(u,5,Math.max(5,viewport.width-tw-6)),y:clamp(v,4,Math.max(4,viewport.height-th-6)),w:tw,h:th}));
+    let best=null,bestScore=Infinity;
+    for(const q of candidates){
+      let score=Math.hypot(q.x+tw/2-px,q.y+th/2-py)*.5;
+      // Avoid covering a nearby visible object or its expanded card; use
+      // already-known world geometry rather than repeatedly measuring DOM.
+      for(const p of nodes){
+        const rx=(p.r+7)*(p.glyphScale||1),b=p.card&&p.bounds?p.bounds:{x:-Math.max(rx,densityMode||p.compact?rx:p.w*(p.glyphScale||1)),y:-rx,w:2*Math.max(rx,densityMode||p.compact?rx:p.w*(p.glyphScale||1)),h:2*rx+(densityMode||p.compact?0:18*(p.glyphScale||1))};
+        const ob={x:x+(p.x+b.x)*scale,y:y+(p.y+b.y)*scale,w:b.w*scale,h:b.h*scale};
+        score+=intersection(q,ob)*(p===hover||p===focus?6:p.card?3:1);
+      }
+      // Keep the pointer outside the bubble even at viewport edges.
+      if(px>=q.x&&px<=q.x+tw&&py>=q.y&&py<=q.y+th)score+=100000;
+      if(score<bestScore){bestScore=score;best=q}
+    }
+    tip.style.left=best.x+'px';tip.style.top=best.y+'px';
   }
   function clear(){tip.hidden=true;hover=null;highlight()}
   let anchors=new Map()
@@ -693,7 +978,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   }
   function drawGraph(items,links,selected,{keep=true,dense=false}={}){
     if(densityMode&&!dense)density.clear();densityMode=dense;root.dataset.density=dense?'classic':'';
-    remember();const oldMap=new Map(nodes.map(p=>[p.id,p]));const same=items.length===nodes.length&&items.every(p=>oldMap.has(p.id));
+    stopPhysics();remember();const oldMap=new Map(nodes.map(p=>[p.id,p]));const same=items.length===nodes.length&&items.every(p=>oldMap.has(p.id));
     clearTimeout(lastPinTap?.timer);lastPinTap=null
     route=null;world.replaceChildren();regionLayer=svg(world,'g',{class:'regions'});stampLayer=svg(world,'g',{class:'stamps','pointer-events':'none'})
     if(!items.some(n=>n.ground))anchors.clear()
@@ -708,10 +993,8 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       a.near.add(b);b.near.add(a)
       const key=JSON.stringify([a.id,b.id].sort())
       if(!pairs.has(key))pairs.set(key,[])
-      const el=svg(world,'path',{class:'edge '+link.style,fill:'none','data-record-id':link.recordId||'','data-projection':link.projection?'line-to-question':'','data-from':link.from,'data-to':link.to,'data-edge-layer':link.layer||'','data-edge-type':link.name||''})
-      el.onpointermove=e=>{if(!drag)tooltip(e,link.description)}
-      el.onpointerleave=()=>tip.hidden=true
-      const edge={a,b,el,kind:link.kind,name:link.name}
+      const el=svg(world,'path',{class:'edge '+link.style,fill:'none','data-record-id':link.recordId||'','data-projection':link.projection?'line-to-question':'','data-from':link.from,'data-to':link.to,'data-edge-layer':link.layer||'','data-edge-type':link.name||'','data-edge-role':link.rawRole||link.kind||'','data-edge-sense':link.sense,'data-edge-full-label':link.fullName||link.name})
+      const edge={a,b,el,kind:link.kind,name:link.name,fullName:link.fullName,sense:link.sense}
       edges.push(edge);pairs.get(key).push(edge)
     }
     for(const group of pairs.values())group.forEach((e,i)=>{
@@ -720,10 +1003,14 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     for(const p of nodes){
       const r=p.r=p.ground?7:Math.min(14,8+1.1*p.near.size)
       const g=p.el=svg(world,'g',{class:'node'+(p.compact?' compact-node':'')+(p.ground?' premise':'')+(p.pending?' pending':''),
-        role:'button',tabindex:0,'aria-label':p.description,'data-id':p.id,'data-kind':p.objKind})
+        role:'button',tabindex:0,'aria-label':p.description,'data-id':p.id,'data-kind':p.objKind,'data-visual-key':p.visualKey||'unknown','data-visual-origin':p.visualOrigin||'unknown','data-visual-family':atlasTypeSpec(p.visualKey)?.shape==='capsule'?'relation':'object'})
       g.style.setProperty('--tone',p.color)
       const glyph=p.glyphEl=svg(g,'g',{class:'node-glyph'});svg(glyph,'circle',{r:r+7,class:'ring'})
-      if(p.objKind==='ground'||p.objKind==='use')svg(glyph,'rect',{x:-7,y:-7,width:14,height:14,rx:2,transform:'rotate(45)',class:'dot'});
+      if(atlasTypeSpec(p.visualKey)?.shape==='capsule')svg(glyph,'rect',{x:-r,y:-r*.65,width:r*2,height:r*1.30,rx:r*.65,class:'dot'});
+      else if(p.visualKey==='judge')svg(glyph,'path',{d:'M-'+r+' -'+r+'H'+r+'V'+(r*.40)+'L0 '+r+' -'+r+' '+(r*.40)+'Z',class:'dot'});
+      else if(p.visualKey==='amend')svg(glyph,'path',{d:'M-'+(r*.55)+' -'+r+'H'+(r*.55)+'L'+r+' -'+(r*.55)+'V'+(r*.55)+'L'+(r*.55)+' '+r+'H-'+(r*.55)+'L-'+r+' '+(r*.55)+'V-'+(r*.55)+'Z',class:'dot'});
+      else if(p.visualKey==='sr.paragraph')svg(glyph,'rect',{x:-r,y:-r,width:r*2,height:r*2,rx:3,class:'dot'});
+      else if(p.objKind==='ground'||p.objKind==='use')svg(glyph,'rect',{x:-7,y:-7,width:14,height:14,rx:2,transform:'rotate(45)',class:'dot'});
       else if(p.objKind==='account'||p.objKind==='synthesis')svg(glyph,'rect',{x:-r,y:-r,width:r*2,height:r*2,rx:4,class:'dot'});
       else if(p.objKind==='material')svg(glyph,'path',{d:'M-'+r+' -'+r+'H'+(r-5)+'L'+r+' -'+(r-5)+'V'+r+'H-'+r+'Z',class:'dot'});
       else if(p.objKind==='claim')svg(glyph,'path',{d:'M'+(-r)+' 0L'+(-r/2)+' '+(-r)+'H'+(r/2)+'L'+r+' 0L'+(r/2)+' '+r+'H'+(-r/2)+'Z',class:'dot'});
@@ -737,36 +1024,83 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
         // typesetter measures the actual visible text separately.
         p.w=Math.max(18,Array.from(p.title).length*6.5+5);
       }else{
-        p.hitEl=svg(glyph,'rect',{fill:'transparent',class:'node-hit',x:r+2,y:-11,height:24})
-        p.nameEl=svg(glyph,'text',{class:'name',x:r+7,y:4},p.title)
+        p.hitEl=svg(glyph,'rect',{fill:'transparent',class:'node-hit',x:-16,y:r+3,height:19})
+        p.nameEl=svg(glyph,'text',{class:'name',x:0,y:r+16},p.title)
         p.nameEl.style.display='block';
       }
       if(p.explicit)svg(glyph,'path',{d:'M-5 -3h10v6h-10z',class:'prepared-mark',transform:'translate(0 '+(-r-6)+')'});
       if(p.preview){
         p.makeCard=()=>{
         const cg=p.cardEl=svg(g,'g',{class:'card-content',hidden:''});
-        const wrap=(s,len,max)=>{
-          const chunks=[];let line='',size=0;const units=t=>Array.from(t).reduce((a,c)=>a+(c.charCodeAt(0)<128?.56:1),0);
-          for(const token of String(s||'').match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*|\s+|./gu)||[]){
-            const w=units(token);if(size+w>len&&line){chunks.push(line.trimEnd());line='';size=0}
-            if(w>len){for(const c of token){if(size+units(c)>len){chunks.push(line);line='';size=0}line+=c;size+=units(c)}}
-            else if(line||token.trim()){line+=token;size+=w}
+        const saved=cardSizes.get(p.id)||{w:150,h:94,font:11};
+        const bg=svg(cg,'rect',{class:'morph-card content-card',rx:7}),accent=svg(cg,'rect',{class:'morph-card-accent',x:4,y:9,width:1.7,rx:.85,'pointer-events':'none'});
+        const fo=svg(cg,'foreignObject',{class:'card-html',x:8,y:3});
+        const html=document.createElement('div');html.className='mini-card';fo.append(html);
+        const header=document.createElement('div');header.className='mini-card-header';html.append(header);
+        const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','-12 -12 24 24');icon.classList.add('mini-type-icon');header.append(icon);
+        atlasDrawTypeShape(svg,icon,p.visualKey,8,p.color,{pending:p.pending});atlasDrawTypeMark(svg,icon,p.visualKey,7,p.color,{pending:p.pending});
+        const kind=document.createElement('span');kind.className='mini-kind';kind.textContent=p.preview.kind;kind.title=p.preview.kind+' · '+(p.preview.role||'');header.append(kind);
+        const buttons=document.createElement('div');buttons.className='mini-card-buttons';header.append(buttons);
+        const body=document.createElement('div');body.className='mini-card-body';body.tabIndex=0;html.append(body);
+        const title=document.createElement('b');title.textContent=p.preview.title;body.append(title);
+        if(p.preview.text&&p.preview.text!==p.preview.title){const t=document.createElement('div');t.textContent=p.preview.text;body.append(t)}
+        const foot=document.createElement('small');foot.className='mini-card-foot';body.append(foot);p.cardBadge=foot;
+        // Eight invisible window-style hit strips, entirely outside the scrollport.
+        // Their geometry is kept in sync with the actual card rectangle.
+        const handles=[];
+        const dirs=[['n',0,-1,'上边'],['s',0,1,'下边'],['w',-1,0,'左边'],['e',1,0,'右边'],['nw',-1,-1,'左上角'],['ne',1,-1,'右上角'],['sw',-1,1,'左下角'],['se',1,1,'右下角']];
+        for(const [dir,hx,hy,label] of dirs){
+          const el=svg(cg,'path',{class:'card-resize-edge','aria-label':'调整卡片'+label,role:'button',tabindex:dir==='se'?0:-1,'data-card-resize':dir});
+          handles.push({dir,hx,hy,el});
+        }
+        const update=()=>{
+          const {w,h,font}=saved;p.bounds={x:-w/2,y:-h/2,w,h};cardSizes.set(p.id,saved);
+          for(const el of [bg,accent,fo]){el.setAttribute('height',el===fo?h-6:el===accent?Math.max(1,h-18):h);if(el!==accent)el.setAttribute('width',el===fo?w-12:w)}
+          cg.setAttribute('transform','translate('+p.bounds.x+' '+p.bounds.y+')');html.style.fontSize=font+'px';html.classList.toggle('compact-controls',w-12<font*8);
+          // Stroke hit zone never enters the foreignObject (x=8..w-4, y=3..h-3).
+          for(const {el,hx,hy} of handles){
+            const pad=5,corner=10;
+            let d;
+            if(hx&&hy){
+              // L-shaped corner target, wholly exterior to the card body.
+              const cx=hx<0?0:w,cy=hy<0?0:h;
+              const points=[[pad,pad],[-corner,pad],[-corner,-1],[-1,-1],[-1,-corner],[pad,-corner]].map(([x,y])=>[cx+x*hx,cy+y*hy]);
+              d='M'+points.map(q=>q.join(' ')).join('L')+'Z';
+            }else if(hx){const xx=hx<0?-pad:w-1;d='M'+xx+' '+corner+'h'+(pad+1)+'v'+Math.max(1,h-2*corner)+'h-'+(pad+1)+'Z'}
+            else{const yy=hy<0?-pad:h-1;d='M'+corner+' '+yy+'h'+Math.max(1,w-2*corner)+'v'+(pad+1)+'h-'+Math.max(1,w-2*corner)+'Z'}
+            el.setAttribute('d',d);
           }
-          if(line)chunks.push(line.trimEnd());if(chunks.length>max){chunks.length=max;chunks[max-1]=chunks[max-1].slice(0,-1)+'…'}return chunks;
         };
-        const ww=238,ls=wrap(p.preview.title,16,2),body=p.preview.text===p.preview.title?[]:wrap(p.preview.text,18,5);
-        const hh=51+ls.length*17+body.length*15+ (body.length?9:0);
-        p.bounds={x:-ww/2,y:-hh/2,w:ww,h:hh};
-        svg(cg,'rect',{class:'morph-card content-card',x:0,y:0,width:ww,height:hh,rx:8});
-        svg(cg,'rect',{class:'morph-card-accent',x:0,y:0,width:3,height:hh,rx:1.5});
-        svg(cg,'text',{class:'morph-kind',x:12,y:18},p.preview.kind+' · '+(p.preview.role||''));
-        ls.forEach((l,i)=>svg(cg,'text',{class:'morph-title',x:12,y:37+i*17},l));
-        body.forEach((l,i)=>svg(cg,'text',{class:'morph-text',x:12,y:43+ls.length*17+i*15},l));
-        p.cardBadge=svg(cg,'text',{class:'morph-foot',x:12,y:hh-10},'');
-        svg(cg,'rect',{class:'morph-stamp-mark',x:ww-8,y:hh-8,width:5,height:5,rx:1});
-        const button=(dx,action,txt,tip)=>{const h=svg(cg,'g',{class:'morph-action','data-node-action':action,role:'button',tabindex:0,'aria-label':tip,transform:'translate('+dx+' 7)'});svg(h,'rect',{width:20,height:20,rx:5});svg(h,'text',{x:10,y:14},txt);svg(h,'title',{},tip);h.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.stopPropagation();e.preventDefault();choose(p.id,{action})}}};
-        button(ww-49,'read','↗','阅读全文');button(ww-26,'collapse','−','收起内容');
-        p.makeCard=null;
+        const action=(label,tip,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.title=tip;b.setAttribute('aria-label',tip);buttons.append(b);b.onclick=e=>{e.stopPropagation();fn()};return b};
+        action('−','缩小卡片文字与图标',()=>{saved.font=clamp(saved.font-1,8,20);update()});
+        action('+','放大卡片文字与图标',()=>{saved.font=clamp(saved.font+1,8,20);update()});
+        action('↗','阅读全文',()=>choose(p.id,{action:'read'}));
+        action('×','收起内容',()=>choose(p.id,{action:'collapse'}));
+        html.addEventListener('pointerdown',e=>{if(e.button===0&&!e.altKey&&(e.target.closest('.mini-card-body,.mini-card-buttons')||header.scrollHeight>header.clientHeight&&e.target===header&&e.clientX>header.getBoundingClientRect().left+header.clientWidth))e.stopPropagation()});
+        html.addEventListener('wheel',e=>{if(!e.ctrlKey)e.stopPropagation()},{passive:true});
+        // Free card: opposite edge/corner stays where it was during the gesture.
+        // A fixed vertex or stamp retains its anchor, so it expands symmetrically.
+        const resizeFrom=(start,hx,hy,dx,dy)=>{
+          const factor=start.fixed?2:1;
+          saved.w=hx?clamp(start.w+factor*hx*dx,92,420):start.w;
+          saved.h=hy?clamp(start.h+factor*hy*dy,62,380):start.h;
+          if(!start.fixed){p.x=start.px+hx*(saved.w-start.w)/2;p.y=start.py+hy*(saved.h-start.h)/2}
+          update();draw(true);
+        };
+        for(const {el,hx,hy} of handles){
+          const begin=()=>({px:p.x,py:p.y,w:saved.w,h:saved.h,fixed:pins.has(p.id)||stamps.some(s=>s.members.includes(p.id))});
+          el.onpointerdown=e=>{
+            if(e.button!==0)return;e.stopPropagation();e.preventDefault();stopPhysics();tip.hidden=true;
+            const start={...begin(),x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);
+            el.onpointermove=ev=>resizeFrom(start,hx,hy,(ev.clientX-start.x)/scale,(ev.clientY-start.y)/scale);
+            const end=()=>{el.onpointermove=null;el.onpointerup=null;el.onpointercancel=null;el.onlostpointercapture=null;remember();dynamics([p.id]);changed()};el.onpointerup=end;el.onpointercancel=end;el.onlostpointercapture=end;
+          };
+          el.onkeydown=e=>{
+            if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.stopPropagation();e.preventDefault();stopPhysics();
+            resizeFrom(begin(),hx,hy,e.key==='ArrowLeft'?-10:e.key==='ArrowRight'?10:0,e.key==='ArrowUp'?-10:e.key==='ArrowDown'?10:0);remember();dynamics([p.id]);changed();
+          };
+        }
+        update();p.makeCard=null;
         };
         if(p.explicit)p.makeCard();
       }
@@ -774,23 +1108,26 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       g.onpointermove=e=>{
         if(drag||e.pointerType==='touch')return
         if(hover!==p){hover=p;p.hoverFromLabel=!!e.target.closest('.density-label');highlight()}
-        if(densityMode&&p.densityFull)tip.hidden=true;else tooltip(e,describe(p.id))
+        if(p.card){tip.hidden=true;return}tooltip(e,describe(p.id))
       }
       g.onpointerleave=clear
       g.onkeydown=e=>{
-        if(['Enter',' '].includes(e.key)){e.preventDefault();choose(p.id,{multi:e.shiftKey,expand:e.key===' '})}
-        if(e.key==='Delete'){if(!stamps.some(s=>s.members.includes(p.id)))pins.delete(p.id);highlight();changed()}
+        if(['Enter',' '].includes(e.key)){e.preventDefault();choose(p.id,{multi:e.shiftKey,expand:e.key===' ',pinTool:createTool==='pin'})}
+        if(e.key==='Delete'&&!stamps.some(s=>s.members.includes(p.id))&&pins.delete(p.id)){highlight();changed();resumeConstraints([p.id])}
       }
       g.onfocus=()=>ensure(p)
 
     }
     // Read all text metrics before writing any hit boxes.
-    for(const p of nodes)if(p.nameEl)p.w=Math.max(18,p.nameEl.getComputedTextLength()/2+5);
-    for(const p of nodes)if(p.nameEl){p.nameEl.style.display='';p.hitEl.setAttribute('width',2*p.w)}
+    for(const p of nodes)if(p.nameEl){const prior=p.nameEl.style.fontFamily;p.nameEl.style.fontFamily='system-ui,Microsoft YaHei,sans-serif';p.w=Math.max(18,p.nameEl.getComputedTextLength()/2+5);p.nameEl.style.fontFamily=prior;}
+    for(const p of nodes)if(p.nameEl){p.nameEl.style.display='';p.hitEl.setAttribute('width',2*p.w);p.hitEl.setAttribute('x',-p.w)}
     for(const p of nodes.filter(n=>n.card))world.append(p.el);
     focus=byId.get(selected);hover=null;
     const recover=keep&&items.length&&items.every(n=>locations.has(n.id));
-    if(recover){for(const p of nodes)Object.assign(p,locations.get(p.id));routeEdges();if(!same)keepOrFit();else move();remember()}
+    // The first draw after restore/undo is exact. Subsequent disturbances
+    // reheat the local solver, not the seed-based global layout.
+    const disturbed=oldMap.size?nodes.filter(p=>!oldMap.has(p.id)||oldMap.get(p.id).explicit!==p.explicit||oldMap.get(p.id).compact!==p.compact).map(p=>p.id):[];
+    if(recover){for(const p of nodes)Object.assign(p,locations.get(p.id));dynamics(disturbed);routeEdges();if(!same)keepOrFit();else move();remember()}
     else if(keep&&nodes.some(p=>locations.has(p.id))){
       // Preserve all old nodes in world coordinates, seed only newly visible ones near connected points.
       let i=0;for(const p of nodes){if(locations.has(p.id))Object.assign(p,locations.get(p.id));else{
@@ -799,11 +1136,12 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
         do{p.x=anchor.x+Math.cos(angle)*radius;p.y=anchor.y+Math.sin(angle)*radius;angle+=.91;radius+=12;tries++}
           while(tries<35&&nodes.some(q=>q!==p&&Number.isFinite(q.x)&&Math.hypot(p.x-q.x,p.y-q.y)<70));
       }}
-      routeEdges();remember();keepOrFit();
-    }else if(nodes.length)layout();else move();clear()
+      dynamics(disturbed);routeEdges();remember();keepOrFit();
+    }else if(nodes.length){layout();dynamics(nodes.map(p=>p.id))}else move();clear()
 
   }
   root.onwheel=e=>{
+    if(e.target.closest('.mini-card-body')&&!e.ctrlKey)return;
     e.preventDefault()
     const box=root.getBoundingClientRect()
     zoom(Math.exp(-clamp(e.deltaY,-160,160)*.002),e.clientX-box.left,e.clientY-box.top)
@@ -811,12 +1149,14 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
   }
   const distance=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)||1}
   root.onpointerdown=e=>{
-    if(e.button!==0)return
+    if(e.button!==0&&e.button!==1)return
+    e.preventDefault();if(e.button===1){manual=true;viewReady=true}remember();
     // The responsive label layer may be repacked by clear(). Resolve the
     // pointer target while it is still attached so label click/drag keeps
     // exactly the same node and action as glyph click/drag.
     const target=e.target,nodeId=target.closest('.node')?.dataset.id,regionHandle=target.closest('[data-region-handle]')?.dataset.regionHandle,landmark=target.closest('[data-landmark]')?.dataset.landmark,action=target.closest('[data-node-action]')?.dataset.nodeAction;
     root.setPointerCapture(e.pointerId)
+    root.focus({preventScroll:true});
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
     clear()
     if(pointers.size>1){pinch=distance();drag=null;return}
@@ -828,7 +1168,9 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       moving.splice(0,moving.length,...[...ids].map(id=>({id,point:locations.get(id)||byId.get(id)})).filter(v=>v.point).map(v=>({id:v.id,x:v.point.x,y:v.point.y})));
     }
     const localReading=!p&&!region&&!semanticKey&&!placement?focusAt(e.clientX,e.clientY):null;
-    drag={blank:!nodeId&&!regionHandle&&!landmark&&!action&&!target.closest('.edge,.stamp-name,.density-edge-caption'),p,region,semanticKey,localReading,sx:e.clientX,sy:e.clientY,x:p?p.x:x,y:p?p.y:y,moving,multi:e.shiftKey,nodeAction}
+    const box=e.button===0&&!e.altKey&&e.pointerType!=='touch'&&!placement&&['select','pin'].includes(createTool)&&(createTool==='pin'||e.shiftKey||!p&&!region);
+    const movingEntity=e.button===0&&!box&&!!(p||region)&&!placement;
+    drag={pan:e.button===1,box,movingEntity,cameraX:x,cameraY:y,blank:!nodeId&&!regionHandle&&!landmark&&!action&&!target.closest('.edge,.stamp-name,.density-edge-caption'),p,region,semanticKey,localReading,sx:e.clientX,sy:e.clientY,x:p?p.x:x,y:p?p.y:y,moving,multi:e.shiftKey,nodeAction}
   }
   root.onpointermove=e=>{
     trackSemanticHover(e);if(placement){const box=root.getBoundingClientRect();placement.point={x:e.clientX-box.left,y:e.clientY-box.top};drawPlacement()}
@@ -839,22 +1181,40 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       zoom(d/pinch,(a.x+b.x)/2-box.left,(a.y+b.y)/2-box.top);pinch=d
       return
     }
-    if(!drag||drag.nodeAction)return
+    if(!drag||drag.nodeAction&&!drag.pan)return
     const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy
     if(!drag.moved && Math.hypot(dx,dy)<5)return
-    drag.moved=true
+    const firstMove=!drag.moved;drag.moved=true
     const p=drag.p
+    if(drag.pan||(!drag.box&&!drag.movingEntity)){root.classList.add('panning');x=drag.cameraX+dx;y=drag.cameraY+dy;viewReady=true;manual=true;move();return}
+    if(drag.box){root.classList.add('boxing');const r=root.getBoundingClientRect();
+      if(!drag.marquee)drag.marquee=svg(root,'rect',{class:'marquee'});
+      for(const [k,v] of Object.entries({x:Math.min(drag.sx,e.clientX)-r.left,y:Math.min(drag.sy,e.clientY)-r.top,width:Math.abs(dx),height:Math.abs(dy)}))drag.marquee.setAttribute(k,v);
+      return;
+    }
     if(p||drag.region){
       if(p&&world.lastChild!==p.el)world.append(p.el)
-      for(const m of drag.moving){const pos={x:m.x+dx/scale,y:m.y+dy/scale};locations.set(m.id,pos);pins.set(m.id,pos);const q=byId.get(m.id);if(q){Object.assign(q,pos);q.el.classList.add('pinned')}}
-      draw();if(!densityMode)captions.replaceChildren()
+      manual=true;
+      for(const m of drag.moving){const pos={x:m.x+dx/scale,y:m.y+dy/scale};locations.set(m.id,pos);if(pins.has(m.id))pins.set(m.id,pos);const q=byId.get(m.id);if(q){Object.assign(q,pos);q.el.classList.toggle('pinned',pins.has(m.id))}}
+      // While dragging a fixed object, nearby free objects yield immediately.
+      if(firstMove||!sim)dynamics(drag.moving.map(m=>m.id));draw();if(!densityMode)captions.replaceChildren()
     }else{x=drag.x+dx;y=drag.y+dy;viewReady=true;manual=true;move()}
   }
   root.onpointerup=root.onpointercancel=root.onlostpointercapture=e=>{
     if(!pointers.delete(e.pointerId))return
     const last=drag;drag=null
+    root.classList.remove('panning','boxing');last?.marquee?.remove();
+    if(last?.pan){if(last.moved)changed({camera:true});return}
+    if(last?.box&&last.moved){
+      if(e.type!=='pointerup')return;
+      const b=root.getBoundingClientRect(),left=Math.min(last.sx,e.clientX)-b.left,right=Math.max(last.sx,e.clientX)-b.left,top=Math.min(last.sy,e.clientY)-b.top,bottom=Math.max(last.sy,e.clientY)-b.top;
+      const ids=nodes.filter(p=>{const q=rect(p);return x+(q.x+q.w)*scale>=left&&x+q.x*scale<=right&&y+(q.y+q.h)*scale>=top&&y+q.y*scale<=bottom}).map(p=>p.id);
+      if(createTool==='pin'){const target=ids.filter(id=>!stamps.some(s=>s.members.includes(id)));const on=target.some(id=>!pins.has(id));if(on)recordConstraintBaseline();const changedIds=target.filter(id=>pins.has(id)!==on);for(const id of changedIds){const p=byId.get(id);if(on){pins.set(id,{x:p.x,y:p.y});p.vx=p.vy=0}else pins.delete(id)}highlight();if(changedIds.length)changed();document.getElementById('create-tip').textContent=(on?'批量固定 ':'批量解除 ')+target.length+' 项 · Esc 退出';if(!on)resumeConstraints(changedIds)}
+      else{if(!last.multi)multi.clear();for(const id of ids)multi.add(id);selectAnnotationsBox({left:left+b.left,right:right+b.left,top:top+b.top,bottom:bottom+b.top},last.multi);boxSelection([...multi])}
+      return
+    }
     if(last?.moved||e.type!=='pointerup')writingTap(e,false);
-    if(last?.moved){remember();if(last.p||last.region){placeCards();draw();annotate();changed()}else if(stableCamera)changed({camera:true});else changed()}
+    if(last?.moved){remember();if(last.movingEntity&&(last.p||last.region)){dynamics(last.moving.map(m=>m.id));routeEdges();placeCards();draw();annotate();changed()}else if(stableCamera)changed({camera:true});else changed()}
     if(last&&!last.moved&&e.type==='pointerup'){
       if(placement){const q=placement,box=root.getBoundingClientRect(),at={x:(e.clientX-box.left-x)/scale,y:(e.clientY-box.top-y)/scale};cancelPlacement();viewReady=true;q.commit(at);return}
       if(writingTap(e,last.blank))return;
@@ -862,14 +1222,47 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       if(last.localReading){pinSemantic(last.localReading);return}
       if(last.region){fit(last.region.members);if(stableCamera)changed({camera:true});return}
       const id=last.p?.id
-      if(last.multi){choose(id,{multi:true});return}
+      if(last.multi){if(id)choose(id,{multi:true});return}
+      if(createTool==='pin'&&id){choose(id,{pinTool:true});return}
       if(last.nodeAction){choose(id,{action:last.nodeAction});return}
-      choose(id,{pointer:true,expand:!!last.p&&!last.p.compact&&!last.p.explicit&&!last.p.card})
+      if(last.p&&!last.p.compact&&!multiMode&&tier==='far'){
+        zoom(.85/scale,x+last.p.x*scale,y+last.p.y*scale)
+      }
+      if(!id){if(!multiMode)clearSelection();return}
+      choose(id,{pointer:true,expand:!!last.p&&!last.p.compact&&!last.p.explicit&&(!last.p.card||last.p.mode==='auto')})
     }
   }
-  new ResizeObserver(()=>{const [w,h]=size();if(lastViewport&&w===lastViewport[0]&&h===lastViewport[1])return;if(stableCamera&&viewReady){if(lastViewport){x+=(w-lastViewport[0])/2;y+=(h-lastViewport[1])/2}move();changed({camera:true})}else if(nodes.length){if(manual)move();else fit()}}).observe(root)
-  return {batch,show,fit,zoom,trace,camera,
+  const keys=new Set(),keyDirs={w:[0,1],a:[1,0],s:[0,-1],d:[-1,0],arrowup:[0,1],arrowleft:[1,0],arrowdown:[0,-1],arrowright:[-1,0]};let keyFrame=0;
+  function keyPan(){keyFrame=0;if(!keys.size)return;let dx=0,dy=0;for(const k of keys){dx+=keyDirs[k][0];dy+=keyDirs[k][1]}const len=Math.hypot(dx,dy)||1;x+=dx/len*9;y+=dy/len*9;manual=true;viewReady=true;move();keyFrame=requestAnimationFrame(keyPan)}
+  document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!keyDirs[k]||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||root.style.visibility==='hidden'||document.querySelector('dialog[open]')||e.target.closest?.('input,textarea,select,[contenteditable],.mini-card-body,[data-card-resize],#drawer,#nav'))return;e.preventDefault();keys.add(k);if(!keyFrame)keyFrame=requestAnimationFrame(keyPan)});
+  document.addEventListener('keyup',e=>{if(keys.delete(e.key.toLowerCase())&&!keys.size)changed({camera:true})});window.addEventListener('blur',()=>{keys.clear();cancelAnimationFrame(keyFrame);keyFrame=0});
+  root.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});
+  new ResizeObserver(()=>{const [w,h]=size();if(lastViewport&&w===lastViewport[0]&&h===lastViewport[1])return;
+ if(stableCamera&&viewReady){if(lastViewport){x+=(w-lastViewport[0])/2;y+=(h-lastViewport[1])/2}move();changed({camera:true})}
+ else if(nodes.length){if(manual)move();else fit()}
+ if(focus&&!document.getElementById('drawer').hidden){
+ const peers=nodes.filter(p=>p===focus||focus.near?.has(p));
+ const fits=peers.every(p=>{const b=rect(p,true);return b.x*scale+x>=12&&(b.x+b.w)*scale+x<=w-12&&b.y*scale+y>=12&&(b.y+b.h)*scale+y<=h-12});
+ if(!fits||(!stableCamera&&!manual&&scale<.80))fit(peers.map(p=>p.id));
+ }}).observe(root)
+  return {batch,show,fit,zoom,trace,camera,preserveView,
     point(id){const p=byId.get(id);return p&&{x:p.x,y:p.y}},
+    beginSelectionMove(ids){
+      const moving=new Set(ids.filter(id=>byId.has(id)));
+      for(const st of stamps)if(st.members.some(id=>moving.has(id)))for(const id of st.members)if(byId.has(id))moving.add(id);
+      const start=[...moving].map(id=>{const p=byId.get(id);return {id,x:p.x,y:p.y,pinned:pins.has(id)}});
+      externalMoving=new Set(start.map(q=>q.id));manual=true;viewReady=true;
+      return start;
+    },
+    previewSelectionMove(start,dx,dy){
+      for(const q of start){const p=byId.get(q.id);if(!p)continue;const v={x:q.x+dx,y:q.y+dy};Object.assign(p,v);locations.set(q.id,v);if(q.pinned)pins.set(q.id,v);p.vx=p.vy=0}
+      draw();annotate();
+    },
+    finishSelectionMove(start,commit){
+      if(!commit)this.previewSelectionMove(start,0,0);
+      externalMoving.clear();remember();routeEdges();draw();annotate();
+      if(commit&&start.length)dynamics(start.map(q=>q.id));
+    },
     resumeCamera(c){
       const current=camera();
       if(c&&Math.abs(c.scale-current.scale)<1e-9&&Math.abs(c.cx-current.cx)<1e-7&&Math.abs(c.cy-current.cy)<1e-7){
@@ -974,7 +1367,7 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
         manual=true;move();
       }
     },
-    reset(){pins.clear();stamps=[];locations.clear();cardOffsets.clear();multi.clear();layout();highlight();changed()},
+    reset(){stopPhysics();forceMemory=null;settledConstraint=null;externalMoving.clear();cardSizes.clear();pins.clear();stamps=[];locations.clear();cardOffsets.clear();multi.clear();layout();highlight();changed()},
     resetCamera(){fit()},
     setAuto(enabled){
       autoEnabled=!!enabled;
@@ -988,14 +1381,17 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
     resetCard(id){cardOffsets.delete(id);const p=byId.get(id);if(p)p.cardBox=null;move();changed()},
     tier(){return tier},
     overlapping(id){const initial=byId.get(id);if(!initial?.explicit)return [];const keep=new Set([id]);for(const current of keep){const p=byId.get(current);for(const q of nodes)if(q.explicit&&!keep.has(q.id)&&intersection(rect(p,true),rect(q,true))>1)keep.add(q.id)}return [...keep]},
+    pinMany(ids,on){const valid=ids.filter(id=>byId.has(id)&&!stamps.some(s=>s.members.includes(id))&&pins.has(id)!==on);if(!valid.length)return 0;if(on)recordConstraintBaseline();for(const id of valid){const p=byId.get(id);if(on){pins.set(id,{x:p.x,y:p.y});p.vx=p.vy=0}else pins.delete(id)}highlight();changed();if(!on)resumeConstraints(valid);return valid.length},
     setMulti(ids){if(!multi.size&&!ids.size)return;multi=new Set(ids);highlight()},
-    pin(id){const p=byId.get(id);if(!p)return false;if(stamps.some(s=>s.members.includes(id)))return false;if(pins.has(id))pins.delete(id);else pins.set(id,{x:p.x,y:p.y});highlight();changed();return true},
+    dynamic(){return dynamicLayout},
+    setDynamic(enabled){const was=dynamicLayout;dynamicLayout=!!enabled;root.dataset.dynamicLayout=String(dynamicLayout);if(!enabled){stopPhysics();root.dataset.dynamicConflicts='0';root.dataset.dynamicLocked='0'}else if(!was&&dynamics(nodes.map(p=>p.id))){routeEdges();move();changed()}},
+    pin(id){const p=byId.get(id);if(!p)return false;if(stamps.some(s=>s.members.includes(id)))return false;if(pins.has(id)){pins.delete(id);if(resumeConstraints([id])){routeEdges();move()}}else{recordConstraintBaseline();pins.set(id,{x:p.x,y:p.y});p.vx=p.vy=0}highlight();changed();return true},
     isPinned(id){return pins.has(id)},
     stampFor(id){return stamps.find(s=>s.members.includes(id))||null},
     getStamps(){return stamps.map(s=>({...s,members:[...s.members]}))},
     lock(ids,name){ids=[...new Set(ids)].filter(id=>byId.has(id));if(ids.length<2||ids.some(id=>stamps.some(s=>s.members.includes(id))))return false;
-      const id='stamp-'+Date.now()+'-'+Math.floor(Math.random()*9999);stamps.push({id,name,members:ids});for(const k of ids){const p=byId.get(k);pins.set(k,{x:p.x,y:p.y})}highlight();changed();return id},
-    release(id){const stamp=stamps.find(s=>s.id===id);if(!stamp)return false;for(const k of stamp.members)pins.delete(k);stamps=stamps.filter(s=>s.id!==id);highlight();changed();return true},
+      recordConstraintBaseline();const id='stamp-'+Date.now()+'-'+Math.floor(Math.random()*9999);stamps.push({id,name,members:ids});for(const k of ids){const p=byId.get(k);pins.set(k,{x:p.x,y:p.y})}highlight();changed();return id},
+    release(id){const stamp=stamps.find(s=>s.id===id);if(!stamp)return false;for(const k of stamp.members)pins.delete(k);stamps=stamps.filter(s=>s.id!==id);highlight();changed();resumeConstraints(stamp.members);return true},
     arrange(ids,preview=false){ids=[...new Set(ids)].filter(id=>byId.has(id));if(ids.length<2||ids.some(id=>stamps.some(s=>s.members.includes(id))))return false;
       const anchor=byId.get(ids[0]),start={x:anchor.x,y:anchor.y};
       const outsiders=nodes.filter(p=>!ids.includes(p.id)),members=ids.map(id=>byId.get(id));
@@ -1014,8 +1410,9 @@ function atlasMap(root, choose, describe, changed=()=>{},presentation=()=>{},pos
       remember();routeEdges();placeCards();draw();highlight();changed();return true},
     snapshot(){remember();return {camera:stableCamera&&viewReady?camera():null,locations:[...locations],pins:[...pins],cardOffsets:[...cardOffsets],stamps:stamps.map(s=>({...s,members:[...s.members]}))}},
     restore(data,{stable=false,storedCamera=null}={}){
+      stopPhysics();forceMemory=null;settledConstraint=null;externalMoving.clear();cardSizes.clear();
       clearTimeout(lastPinTap?.timer);lastPinTap=null;route=null;semanticHitZones=[];presentationSig='';
-      density.clear();densityMode=false;densityMatches.clear();clearSemanticFocus(false);semanticBand=0;exampleBand=false;cancelPlacement();drag=null;pinch=null;pointers.clear();stableCamera=stable;viewReady=false;lastViewport=size();scale=1;x=lastViewport[0]/2;y=lastViewport[1]/2;manual=stable;if(stable)applyCamera(storedCamera||data?.camera);regions=[];locations.clear();pins.clear();cardOffsets.clear();stamps=[];multi.clear();nodes=[];edges=[];byId.clear();anchors.clear();focus=null;hover=null;world.replaceChildren();regionLayer=null;stampLayer=null;regionTitles.replaceChildren();semanticLayer.replaceChildren();overview.replaceChildren();captions.replaceChildren();placementLayer.replaceChildren();landmarkTargets.clear();tip.textContent='';root.dataset.semanticFocus='';
+      density.clear();densityMode=false;densityMatches.clear();clearSemanticFocus(false);semanticBand=0;exampleBand=false;cancelPlacement();drag=null;pinch=null;pointers.clear();stableCamera=stable;viewReady=false;lastViewport=size();scale=1;x=lastViewport[0]/2;y=lastViewport[1]/2;manual=stable;if(stable)applyCamera(storedCamera||data?.camera);regions=[];locations.clear();pins.clear();cardOffsets.clear();stamps=[];multi.clear();nodes=[];edges=[];byId.clear();anchors.clear();focus=null;hover=null;world.replaceChildren();regionLayer=null;stampLayer=null;regionTitles.replaceChildren();semanticLayer.replaceChildren();overview.replaceChildren();captions.replaceChildren();placementLayer.replaceChildren();landmarkTargets.clear();tip.textContent='';root.dataset.semanticFocus='';root.dataset.dynamicConflicts='0';root.dataset.dynamicLocked='0';root.dataset.dynamicMoved='0';
       if(data){for(const [id,p] of data.locations||[])if(Number.isFinite(p.x)&&Number.isFinite(p.y))locations.set(id,p);for(const [id,p] of data.pins||[])if(Number.isFinite(p.x)&&Number.isFinite(p.y))pins.set(id,p);for(const [id,p] of data.cardOffsets||[])if(Number.isFinite(p.x)&&Number.isFinite(p.y))cardOffsets.set(id,p);stamps=(data.stamps||[]).filter(s=>Array.isArray(s.members)&&s.members.length>1)}
     },
     select(id){focus=byId.get(id);clear();ensure(focus);move()},

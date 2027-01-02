@@ -12,13 +12,13 @@ const validRevision=r=>fields(r,['by','at','text'])&&r.by==='local'&&
 const validAgent=r=>fields(r,['by','session','preset','ticket','at','text'])&&r.by==='agent'&&
  validId(r.session)&&validId(r.preset)&&typeof r.ticket==='string'&&/^[a-f0-9-]{36}$/.test(r.ticket)&&
  validRevision({by:'local',text:r.text,at:r.at})&&r.text.length<=2000;
-function validate(list,ids,agents=false){
+function validate(list,ids,agents=false,drawing=false,manual=false){
  const seen=new Set();
  if(!Array.isArray(list)||list.length>MAX_NOTES||!list.every(n=>{
-   if(!fields(n,['id','x','y','anchor','lost','revisions',...(n?.kind==='text'?['kind']:[])])||
+   if(!fields(n,['id','x','y','anchor','lost','revisions',...(n?.kind==='text'?['kind']:[]),...(drawing&&n?.size!==undefined?['size']:[]),...(manual&&n?.collapsed!==undefined?['collapsed']:[])])||
       !validId(n.id)||!/^note-[a-z0-9-]+$/.test(n.id)||seen.has(n.id))return false;
    seen.add(n.id);
-   return coordinate(n.x)&&coordinate(n.y)&&(n.anchor===null||ids.has(n.anchor))&&
+   return (n.collapsed===undefined||manual&&n.collapsed===true)&&(n.size===undefined||drawing&&fields(n.size,['w','h'])&&Number.isFinite(n.size.w)&&n.size.w>=64&&n.size.w<=1200&&Number.isFinite(n.size.h)&&n.size.h>=26&&n.size.h<=1200)&&n.size!==null&&coordinate(n.x)&&coordinate(n.y)&&(n.anchor===null||ids.has(n.anchor))&&
      (n.lost===null||(!n.anchor&&validId(n.lost)))&&Array.isArray(n.revisions)&&
      n.revisions.length>0&&n.revisions.length<=MAX_REVISIONS&&n.revisions.every(r=>validRevision(r)||(agents&&validAgent(r)));
  }))throw Error('便签内容、修订或锚点不符合工作区要求');

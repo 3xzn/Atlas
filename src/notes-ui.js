@@ -1,20 +1,23 @@
 // This layer has its own pointer targets. Text never enters the source graph.
-let notes=[],noteDrag=null;
+let notes=[],noteDrag=null,annotationMulti=new Set(),selectionDrag=null;
 // Creation tools stay in the same place on the map and the free canvas.
 let createTool='select',lastBlank=null;
 function selectTool(next){
  resetMarkGesture();createTool=next;lastBlank=null;
- for(const key of ['select','note','text','mark'])$('tool-'+key).setAttribute('aria-pressed',String(next===key));
+ for(const key of ['select','pin','note','text','mark'])$('tool-'+key).setAttribute('aria-pressed',String(next===key));
  const active=next!=='select';
- $('plot').classList.toggle('writing',active);
+ $('plot').classList.toggle('pin-tool',next==='pin');
+ $('plot').classList.toggle('writing',active&&next!=='pin');
  $('create-tip').hidden=!active;
  $('create-tip').textContent=active?'双击空白处写'+(next==='note'?'便签':'文本')+' · Enter 居中创建 · Esc 取消':'';
+ if(next==='pin')$('create-tip').textContent='点击或框选固定 / 解除 · Esc 退出';
  if(next==='mark')showMarkTools();
- if(composing&&!visible.length&&!notes.length&&!marks.length)$('empty').textContent=active?
+ if(composing&&!visible.length&&!notes.length&&!marks.length)$('empty').textContent=active&&next!=='pin'?
    '双击这里或画布任意空白处':'空白画布 · 选下方的便签或文本，双击空白处创建';
 }
 function startWriting(tool){
  if(tool===createTool){selectTool('select');return}
+ if(tool==='pin'){cancelPlacement();setMultiMode(false);closeDetail();$('toast').hidden=true;selectTool('pin');return}
  if(tool!=='select'){
    if(!composing)toggleCompose();
    if(innerWidth<=800)setNav(false);
@@ -34,12 +37,12 @@ function beginPrivateCanvas(){
  renderNav();persist();
 }
 function createAt(point){
- const type=createTool;selectTool('select');
+ const type=createTool;lastBlank=null;
  editNote(null,null,point,type);
 }
 function writingTap(e,blank){
  if(createTool==='mark')return true;
- if(createTool==='select'||!composing)return false;
+ if(createTool==='select'||createTool==='pin'||!composing)return false;
  if(!blank){lastBlank=null;return false}
  const prev=lastBlank;
  lastBlank={at:e.timeStamp,x:e.clientX,y:e.clientY,type:e.pointerType};
@@ -50,14 +53,14 @@ function writingTap(e,blank){
  }
  return true;
 }
-for(const tool of ['select','note','text']){
+for(const tool of ['select','pin','note','text']){
  document.getElementById('tool-'+tool).onclick=()=>startWriting(tool);
 }
 document.addEventListener('keydown',e=>{
  if(createTool==='select'||$('dialog').open||e.isComposing||e.target.matches('input,textarea,select,[contenteditable=true]'))return;
  if(e.key==='Escape'||(e.key==='Enter'&&(e.target===document.body||e.target.id==='tool-'+createTool))){
    e.preventDefault();e.stopImmediatePropagation();
-   if(e.key==='Escape')selectTool('select');else if(createTool==='mark')markSelected();else createAt(null);
+   if(e.key==='Escape')selectTool('select');else if(createTool==='mark')markSelected();else if(createTool!=='pin')createAt(null);
  }
 },true);
 function notePoint(n){
@@ -81,7 +84,7 @@ function noteStart(anchor){
    const x=rect.width/2+(node.x-cx)*scale,y=rect.height/2+(node.y-cy)*scale;
    labels.push({left:x-18,right:x+18,top:y-18,bottom:y+18});
  }
- const w=184,h=105;
+ const w=152,h=62;
  function consider(x,y){
    x=Math.max(10,Math.min(rect.width-w-10,x));y=Math.max(96,Math.min(rect.height-h-60,y));
    let score=4*Math.hypot(x+w/2-ax,y+h/2-ay);
@@ -107,17 +110,12 @@ function positionNotes(){
  if(!composing||!privateSession||!notes.length)return;
  const {cx,cy,scale}=map.camera(),layer=$('note-layer');
  const w=layer.clientWidth,h=layer.clientHeight;
- const tiny=scale<.45||(w<520&&scale<.85);
- layer.classList.toggle('tiny',tiny);
+ layer.classList.remove('tiny');
  const links=$('note-links');links.replaceChildren();
  for(const el of layer.children){
    const n=notes.find(n=>n.id===el.dataset.note);if(!n)continue;
    const p=notePoint(n);
    let left=(p.x-cx)*scale+w/2,top=(p.y-cy)*scale+h/2;
-   // Keep a partially clipped marker clickable after fitting on a narrow viewport.
-   if(tiny&&left>-22&&left<w&&top>-22&&top<h){
-     left=Math.max(6,Math.min(left,w-28));top=Math.max(6,Math.min(top,h-28));
-   }
    el.style.transform='translate('+left+'px,'+top+'px)';
    const anchor=n.anchor&&map.point(n.anchor);
    if(!anchor)continue;
@@ -128,6 +126,10 @@ function positionNotes(){
    links.append(line);
  }
 }
+function toggleNoteView(n){
+ if(n.collapsed===true)delete n.collapsed;else n.collapsed=true;
+ showNotes();persist();
+}
 function showNotes(){
  const layer=$('note-layer'),enabled=composing&&privateSession;
  noteDrag=null;layer.replaceChildren();$('note-links').replaceChildren();
@@ -137,36 +139,65 @@ function showNotes(){
  if(!enabled)return;
  if(notes.length||marks.length)$('empty').hidden=true;
  for(const n of notes){
-   const el=document.createElement('button');
-   el.className='atlas-note'+(n.kind==='text'?' plain-text':'');el.dataset.note=n.id;
+   const el=document.createElement('div');
+   el.className='atlas-note'+(n.kind==='text'?' plain-text':'')+(n.collapsed?' is-collapsed':'');el.dataset.note=n.id;el.classList.toggle('annotation-selected',annotationMulti.has(n.id));
+   el.tabIndex=0;el.setAttribute('role','group');
    const latest=n.revisions.at(-1),text=latest.text;
-   el.title=(latest.by==='agent'?'Agent · '+latest.preset+' · ':'')+text;el.setAttribute('aria-label',(n.kind==='text'?'编辑文本 ':'编辑便签 ')+text.slice(0,80));
+   el.title=(latest.by==='agent'?'Agent · '+latest.preset+' · ':'')+text;el.setAttribute('aria-label',(n.collapsed?'展开':'编辑')+(n.kind==='text'?'文字 ':'便签 ')+text.slice(0,80));
    const meta=document.createElement('small'),body=document.createElement('span');
-   meta.textContent=n.lost?'失去锚点':n.anchor?'关联 · '+V.byId.get(n.anchor)?.title:'本地便签';
+   meta.textContent=n.lost?'失去锚点':n.anchor?'关联 · '+V.byId.get(n.anchor)?.title:'';
    if(latest.by==='agent'){
      el.classList.add('agent-note');meta.textContent='Agent · '+latest.preset+(n.lost?' · 失去锚点':n.anchor?' · 已关联':'');
    }
-   body.textContent=text;el.append(meta,body);layer.append(el);
+   body.textContent=text;body.className='note-body';if(meta.textContent)el.append(meta);el.append(body);layer.append(el);
+   if(n.size){el.style.setProperty('--note-w',n.size.w+'px');el.style.setProperty('--note-h',n.size.h+'px')}
+   if(n.collapsed){
+     const icon=document.createElement('i');icon.className='note-mini';icon.setAttribute('aria-hidden','true');
+     if(n.kind==='text')icon.textContent='T';
+     else icon.innerHTML='<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 3h12v10l-4 4H4zM12 17v-4h4M7 7h6M7 10h4"/></svg>';
+     el.append(icon);
+   }else{
+     const toggle=document.createElement('button');toggle.type='button';toggle.className='note-fold';toggle.textContent='⌃';toggle.title='收起为图标';toggle.setAttribute('aria-label','收起'+(n.kind==='text'?'文字':'便签'));
+     toggle.onpointerdown=e=>e.stopPropagation();
+     toggle.onclick=e=>{e.stopPropagation();toggleNoteView(n);const target=[...layer.children].find(q=>q.dataset.note===n.id);target?.focus({preventScroll:true})};
+     el.append(toggle);
+   }
+   for(const dir of ['n','s','w','e','nw','ne','sw','se']){const handle=document.createElement('i');handle.className='note-resize';handle.dataset.resize=dir;handle.setAttribute('aria-hidden','true');el.append(handle)}
    el.onpointerdown=e=>{
-     if(e.button!==0||noteDrag)return;
-     el.setPointerCapture(e.pointerId);noteDrag={id:e.pointerId,x:e.clientX,y:e.clientY};
+     if(noteDrag||![0,1].includes(e.button))return;
+     if(e.button===1){e.preventDefault();el.setPointerCapture(e.pointerId);noteDrag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:map.camera()};return}
+     if(e.target===body&&body.scrollHeight>body.clientHeight&&e.clientX>body.getBoundingClientRect().left+body.clientWidth)return;
+     e.preventDefault();el.setPointerCapture(e.pointerId);const dir=e.target.dataset.resize;
+     noteDrag={id:e.pointerId,x:e.clientX,y:e.clientY,pick:createTool==='select'&&!dir&&(e.shiftKey||multiMode),dir,w:el.offsetWidth,h:el.offsetHeight,prior:n.size?{...n.size}:null};
    };
    el.onpointermove=e=>{
      if(e.pointerId!==noteDrag?.id||!el.hasPointerCapture(e.pointerId))return;
      const dx=e.clientX-noteDrag.x,dy=e.clientY-noteDrag.y;
-     if(!noteDrag.moved&&Math.hypot(dx,dy)<4)return;
-     noteDrag.moved=true;el.style.translate=dx+'px '+dy+'px';
+     if(noteDrag.pan){const c=noteDrag.pan;map.resumeCamera({cx:c.cx-dx/c.scale,cy:c.cy-dy/c.scale,scale:c.scale});return}
+     if(noteDrag.pick||!noteDrag.moved&&Math.hypot(dx,dy)<4)return;
+     noteDrag.moved=true;
+     if(noteDrag.dir){
+       const q=resizeBox(noteDrag.dir,{x:0,y:0,w:noteDrag.w,h:noteDrag.h},dx,dy,64,26,1200);
+       noteDrag.result=q;el.style.setProperty('--note-w',q.w+'px');el.style.setProperty('--note-h',q.h+'px');el.style.translate=q.x+'px '+q.y+'px';
+     }else el.style.translate=dx+'px '+dy+'px';
    };
-   el.onpointercancel=()=>{noteDrag=null;el.style.translate=''};
+   const cancel=()=>{if(!noteDrag)return;const d=noteDrag;noteDrag=null;el.style.translate='';if(d.dir){if(d.prior){el.style.setProperty('--note-w',d.prior.w+'px');el.style.setProperty('--note-h',d.prior.h+'px')}else{el.style.removeProperty('--note-w');el.style.removeProperty('--note-h')}}};
+   el.onpointercancel=el.onlostpointercapture=cancel;
    el.onpointerup=e=>{
      if(noteDrag?.id!==e.pointerId)return;
      const d=noteDrag;noteDrag=null;el.style.translate='';
-     if(!d.moved){editNote(n);return}
+     if(d.pan){persistCamera();return}
+     if(!d.moved){if(d.pick){toggleAnnotationSelection(n.id);return}if(!d.dir){if(n.collapsed)toggleNoteView(n);else editNote(n)}return}
      const scale=map.camera().scale;
-     n.x+=(e.clientX-d.x)/scale;n.y+=(e.clientY-d.y)/scale;
+     if(d.dir&&d.result){const q=d.result;n.size={w:q.w,h:q.h};n.x+=q.x/scale;n.y+=q.y/scale}
+     else{n.x+=(e.clientX-d.x)/scale;n.y+=(e.clientY-d.y)/scale}
      positionNotes();persist();
    };
-   el.onclick=e=>{if(e.detail===0)editNote(n)};
+   el.onkeydown=e=>{
+     if(e.target!==el)return;
+     if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(createTool==='select'&&(e.shiftKey||multiMode))toggleAnnotationSelection(n.id);else if(n.collapsed)toggleNoteView(n);else editNote(n)}
+   };
+   el.onwheel=e=>{if(e.target===body&&body.scrollHeight>body.clientHeight&&!e.ctrlKey)return;annotationWheel(e)};
  }
  positionNotes();
 }
@@ -177,7 +208,7 @@ function noteMenu(){
  const target=included().has(S.focus)?S.focus:null;
  modal('便签、文本与标记','<div class="actions"><button id="new-note">写空白便签</button><button id="new-text">写文本</button>'+
    (target?'<button id="anchor-note">关联选中项</button>':'')+'</div>'+
-   '<p>多选两项可添加临时连线。拖动便签或标记边缘可移动，点击可编辑。另存私人工作区可保留文字、标记和修订。呈现方案不含这些内容。</p>'+
+   '<p>多选两项可添加临时连线。拖动便签或标记边缘可移动，点击可编辑；便签、文字悬停出现收起按钮，点击图标重新展开。另存私人工作区可保留文字、标记和修订。呈现方案不含这些内容。</p>'+
    threadRows()+markRows()+notes.map((n,i)=>'<button class="note-row" data-note-index="'+i+'">'+E(n.revisions.at(-1).text.slice(0,54))+
    '<small>'+E(n.lost?'失去锚点':n.anchor?V.byId.get(n.anchor)?.title:n.kind==='text'?'文本':'空白便签')+'</small></button>').join(''));
  $('new-note').onclick=()=>editNote(null);$('new-text').onclick=()=>editNote(null,null,null,'text');
@@ -188,14 +219,14 @@ function noteMenu(){
 }
 function editNote(n,anchor=n?.anchor??null,point=null,type=n?.kind||'note'){
  if(!composing)return;
- selectTool('select');
+ lastBlank=null;
  const label=type==='text'?'文本':'便签';
  const prior=n?.revisions.at(-1)?.text||'';
  modal((n?'编辑':'写')+label,'<p>'+E(anchor?'关联记录 · '+V.byId.get(anchor)?.title:
    n?.lost?'失去锚点 · '+n.lost:'自由画布 · 空白处')+'</p>'+
    '<label>'+label+'正文<textarea id="note-text" maxlength="'+AtlasNotes.MAX_TEXT+'" rows="6"></textarea></label>'+
    '<div class="actions"><button id="save-note">保存'+label+'</button><button data-act="dismiss-local">取消</button>'+
-   (n?'<button id="find-note">定位</button><button id="delete-note">移除</button>':'')+'</div>'+
+   (n?'<button id="toggle-note-view">'+(n.collapsed?'展开显示':'收起为图标')+'</button><button id="find-note">定位</button><button id="delete-note">移除</button>':'')+'</div>'+
    '<p>Ctrl + Enter 保存到当前画布。关闭前另存私人工作区以保留文字。</p><p id="note-error"  role="alert"></p>'+
    (n?'<details><summary>文字修订 · '+n.revisions.length+'</summary>'+
    (n.revisions.some(r=>r.by==='agent')?'<small>Agent 署名记录提交会话。随档导入的署名未经独立认证。</small>':'')+
@@ -223,6 +254,7 @@ function editNote(n,anchor=n?.anchor??null,point=null,type=n?.kind||'note'){
    finish();
  };
  if(!n)return;
+ $('toggle-note-view').onclick=()=>{const dirty=$('note-text').value!==prior;if(!dirty)$('dialog').close();toggleNoteView(n);if(dirty){$('toggle-note-view').textContent=n.collapsed?'展开显示':'收起为图标';$('note-error').textContent='显示状态已修改，正文尚未保存。'}};
  $('delete-note').onclick=()=>{notes=notes.filter(item=>item!==n);finish();
    if(!notes.length&&!marks.length&&!visible.length){$('empty').hidden=false;selectTool('select')}};
  $('find-note').onclick=()=>{

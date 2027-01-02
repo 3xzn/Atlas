@@ -17,9 +17,9 @@ function atlasDensity(root,svg,captions){
    const row=document.createElement('div');row.className='density-summary-row';row.dataset.relationEdge=e.el.dataset.recordId;row.dataset.from=e.a.id;row.dataset.to=e.b.id;row.dataset.layer=e.el.dataset.edgeLayer;
    const out=e.a===selected,inc=e.b===selected,other=out?e.b:inc?e.a:null;const title=p=>p.preview?.title||p.title;
    const layer=({candidate:'候选 · ',editorial:'编注 · ',derived:'派生 · '})[e.el.dataset.edgeLayer]||'';
-   const type=document.createElement('b');type.className='density-summary-type';type.dataset.relationType=e.name;type.textContent=(out?'→ ':inc?'← ':'路径 · ')+layer+e.name;
-   const name=document.createElement('span');name.className='density-summary-other';name.textContent=other?title(other):title(e.a)+' → '+title(e.b);
-   row.title=title(e.a)+' → '+title(e.b)+' · '+layer+e.name;row.setAttribute('aria-label',row.title);row.append(type,name);list.append(row);
+   const type=document.createElement('b');type.className='density-summary-type';type.dataset.relationType=e.name;const directional=['reference','asserted'].includes(e.sense);type.textContent=(directional?(out?'→ ':inc?'← ':'路径 · '):'— ')+layer+e.name;
+   const name=document.createElement('span');name.className='density-summary-other';name.textContent=other?title(other):title(e.a)+(directional?' → ':' — ')+title(e.b);
+   row.title=title(e.a)+(directional?' → ':' — ')+title(e.b)+' · '+layer+(e.fullName||e.name);row.setAttribute('aria-label',row.title);row.append(type,name);list.append(row);
   }
   summary.append(list);summary.hidden=false;return edges.length;
  }
@@ -95,7 +95,11 @@ function atlasDensity(root,svg,captions){
   captions.replaceChildren();clearSummary();root.dataset.densitySummary='0';root.dataset.densityCaptionMode='none';
   const style=getComputedStyle(probe),sig=[style.fontFamily,style.letterSpacing,style.fontStretch,style.fontFeatureSettings,style.fontVariationSettings].join('|');if(sig!==fontSignature){cache.clear();fontSignature=sig;family=style.fontFamily;useProbe=!['normal','0px'].includes(style.letterSpacing)}
   if(!nodes.length||!nodes.every(p=>Number.isFinite(p.x)&&p.glyphEl))return;
-  const base=root.getBoundingClientRect(),vw=base.width,vh=base.height;if(vw<60||vh<150)return;
+  const base=root.getBoundingClientRect(),vw=base.width,vh=base.height;if(vw<60||vh<150){
+ for(const p of nodes){p.densityLabel?.setAttribute('display','none');p.el.classList.remove('canvas-labeled')}
+ const active=selected&&hot===selected?edges.filter(e=>e.a===selected||e.b===selected):[];
+ const n=showSummary(active,selected);root.dataset.densityLabels='0';root.dataset.densityQuestionLabels='0';root.dataset.densityCaptions='0';root.dataset.densitySummary=String(n);root.dataset.densityCaptionMode=n?'drawer':'none';return;
+ }
   const isPath=!!route&&!hover,focused=!!hot||isPath;
   const pathMember=p=>isPath&&route.has(p);
   const near=p=>isPath?pathMember(p):!!hot&&hot.near.has(p);
@@ -109,8 +113,8 @@ function atlasDensity(root,svg,captions){
   const inView=b=>intersect(b,viewport);
   function reserve(b,k=1,guide=true){if(b.w>0&&b.h>0&&inView(b)){const r=pad(b,k);occupied.add(r);if(guide)guideOccupied.add(r)}}
   // Overlays occupy real rectangles, not guessed panel widths.
-  for(const sel of ['#drawer','#selection-tools','#float-search','#view-pill','#create-dock','.overview-label','.region-tag','.landmark-bg','.stamp-name']){
-   for(const el of document.querySelectorAll(sel))if(!el.hidden&&getComputedStyle(el).display!=='none')reserve(rectOf(el),4)
+  for(const sel of ['#drawer','#selection-tools','#float-search','#view-pill','#canvas-tools button','#count','#create-dock button','#create-tip','.map-bottom .controls','.overview-label','.region-tag','.landmark-bg','.stamp-name']){
+   for(const el of document.querySelectorAll(sel))if(!el.hidden&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden')reserve(rectOf(el),4)
   }
   for(const p of nodes){
    p.el.classList.remove('canvas-labeled');
@@ -242,7 +246,7 @@ function atlasDensity(root,svg,captions){
     const options=[];
     const left=g.x,right=g.x+g.w,top=g.y,bottom=g.y+g.h;
     for(const d of strong?[4,12,24,42,65,95,135,180,240,300]:neighbor?[4,12,24,42,65,95,135,180,235]:crowded&&!search?(canvas?[4]:[4,12,24]):[4,12,24,42,65,95,130,170]){
-     options.push({x:right+d,y:anchor.y-h/2,w,h},{x:left-d-w,y:anchor.y-h/2,w,h},{x:anchor.x-w/2,y:bottom+d,w,h},{x:anchor.x-w/2,y:top-d-h,w,h},
+     options.push({x:anchor.x-w/2,y:bottom+d,w,h},{x:right+d,y:anchor.y-h/2,w,h},{x:left-d-w,y:anchor.y-h/2,w,h},{x:anchor.x-w/2,y:top-d-h,w,h},
        {x:right+d,y:top-d-h,w,h},{x:left-d-w,y:top-d-h,w,h},{x:right+d,y:bottom+d,w,h},{x:left-d-w,y:bottom+d,w,h});
      for(const v of [20,-20,42,-42,70,-70,105,-105]){
       options.push({x:right+d,y:anchor.y-h/2+v,w,h},{x:left-d-w,y:anchor.y-h/2+v,w,h});
@@ -251,7 +255,7 @@ function atlasDensity(root,svg,captions){
     }
     if(canvas&&!focused){
      // Keep each title next to its glyph even where a path changes direction.
-     options.unshift(...[0,-30,30].map(dy=>({x:right+5,y:anchor.y-h/2+dy,w,h})));
+     options.unshift({x:anchor.x-w/2,y:bottom+5,w,h});
     }
     // When the pointer enters an existing label, keep its old departure point
     // if the larger label fits there, making direct click/drag stable.

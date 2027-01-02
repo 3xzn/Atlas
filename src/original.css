@@ -59,11 +59,11 @@ main{flex:1;display:flex;min-width:0}
 #net .node{cursor:pointer;outline:none}
 .captions rect{fill:var(--soft);stroke:var(--blue);stroke-width:.65}
 .captions text{fill:var(--blue);font-size:12px}
-.edge{stroke:#8394b4;stroke-width:1.85;opacity:.83;cursor:help}
+.edge{stroke:#8394b4;stroke-width:1.85;opacity:.83;pointer-events:none;cursor:default}
 .edge.lineLink{stroke-dasharray:7 4;stroke-width:2.3;stroke:var(--muted)}
 .edge.via{stroke-dasharray:2 5}
 .edge.use{stroke:#be924c;stroke-dasharray:5 5;stroke-width:1.6}
-.edge.lit,.edge:hover{opacity:1;stroke:var(--blue);stroke-width:2.7}
+.edge.lit{opacity:1;stroke:var(--blue);stroke-width:2.7}
 .edge.fade{opacity:.14}
 .ring{fill:var(--tone);fill-opacity:.09;stroke:transparent;stroke-width:2}
 .dot{fill:var(--tone);stroke:var(--paper);stroke-width:2.5}
