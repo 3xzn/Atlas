@@ -416,7 +416,12 @@ export function openLibrary(filePath, options = {}) {
         schemaVersion,
       });
     }
-    return new Library(absolute, db, readOnly);
+    // Only the synthetic lab opts in. Keep the baseline reader/writer unchanged.
+    if (opts.fastRead === true && !readOnly) throw invalid('fastRead requires readOnly');
+    if (opts.fastRead === true) db.exec('PRAGMA mmap_size = 2147418112');
+    const library = new Library(absolute, db, readOnly);
+    library.fastRead = opts.fastRead === true;
+    return library;
   } catch (error) {
     try { if (db) db.close(); } catch { /* preserve the original error */ }
     if (error instanceof LibraryError) throw error;
@@ -471,6 +476,13 @@ export class Library {
       'WHERE questions_fts MATCH ? ORDER BY bm25(questions_fts) ASC, q.id ASC LIMIT ? OFFSET ?',
     );
     const likeWhere = "(q.title LIKE ? ESCAPE '!' OR q.body LIKE ? ESCAPE '!' OR q.source LIKE ? ESCAPE '!')";
+    const candidate = 'FROM questions_fts JOIN questions q ON q.rowid=questions_fts.rowid ' +
+      'WHERE questions_fts MATCH ? AND ' + likeWhere;
+    this._candidateCount = db.prepare('SELECT COUNT(*) AS n ' + candidate);
+    this._candidatePage = db.prepare(
+      'SELECT ' + JOINED_QUESTION_FIELDS + ' ' + candidate +
+      " ORDER BY CASE WHEN q.title LIKE ? ESCAPE '!' THEN 0 WHEN q.body LIKE ? ESCAPE '!' THEN 1 ELSE 2 END, q.id ASC LIMIT ? OFFSET ?",
+    );
     this._likeCountStmt = db.prepare(`SELECT COUNT(*) AS n FROM questions q WHERE ${likeWhere}`);
     this._likePageStmt = db.prepare(
       `SELECT ${JOINED_QUESTION_FIELDS} FROM questions q WHERE ${likeWhere} ` +
@@ -739,12 +751,19 @@ export class Library {
 
     const queryTokens = searchTokens(normalizedQuery);
     const useFts = queryTokens.length >= 3;
+    const indexedPair = this.fastRead && /^[\u4e00-\u9fff]{2}$/u.test(normalizedQuery);
     let total;
     let rows;
     if (useFts) {
       const match = ftsPhrase(queryTokens);
       total = Number(this._ftsCountStmt.get(match).n);
       rows = this._ftsPageStmt.all(match, limit + 1, offset).map(plainQuestion);
+    } else if (indexedPair) {
+      // Recheck original fields: tokenization removes punctuation and spaces.
+      const pattern = likePattern(normalizedQuery);
+      const params = [ftsPhrase(queryTokens), pattern, pattern, pattern];
+      total = Number(this._candidateCount.get(...params).n);
+      rows = this._candidatePage.all(...params, pattern, pattern, limit + 1, offset).map(plainQuestion);
     } else {
       const pattern = likePattern(normalizedQuery);
       total = Number(this._likeCountStmt.get(pattern, pattern, pattern).n);
@@ -765,7 +784,7 @@ export class Library {
       epoch,
       version,
       query: normalizedQuery,
-      engine: useFts ? 'fts5-unicode61-char' : 'like',
+      engine: useFts ? 'fts5-unicode61-char' : indexedPair ? 'fts5-filter-like' : 'like',
       items,
       page: { limit, offset, total, count: items.length, hasMore },
       nextCursor,
