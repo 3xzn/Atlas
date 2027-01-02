@@ -422,7 +422,8 @@ async function run(browser) {
   }
 }
 
-(async () => {
+module.exports={createOldBase,sign};
+if(require.main===module)(async () => {
   const browser = await launch();
   try { await run(browser); }
   finally { await browser.close(); }

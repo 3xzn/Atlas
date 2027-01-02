@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>问路（Atlas） · ENGINE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#24364e;font:14px "Segoe UI","Microsoft YaHei UI",sans-serif;background:#f7f9fc;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header,nav,footer,.bar{display:flex;align-items:center;gap:6px;padding:7px 12px;background:white;border-bottom:1px solid #dce3ed}
+header svg{width:27px}strong{font-size:16px}small,footer,#source{font-size:12px;color:#657996}#source{overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit;padding:7px 11px;border:1px solid transparent;border-radius:7px;background:transparent;white-space:nowrap;cursor:pointer}
+button:hover,button.on,#tabs .on{background:#eaf1fb;color:#2459af}button.primary{background:#285db0;color:white}button.primary:hover{background:#204986}
+input,select,textarea{border-color:#d9e2ee;cursor:auto;min-width:0}textarea{width:100%;resize:vertical;line-height:1.75}
+#tabs,nav,.bar{display:flex;overflow:auto;scrollbar-width:thin;flex-shrink:0}#tabs{flex-shrink:1;min-width:70px}#list{color:#385d91}#tabs span{display:flex;align-items:center;border-radius:8px;border:1px solid #e2e9f1}#tabs button{max-width:195px;overflow:hidden;text-overflow:ellipsis}
+.push{margin-left:auto}main{flex:1;min-height:0;position:relative;background:radial-gradient(#dce3ec .9px,transparent 1px) 0 0/20px 20px}
+canvas{position:absolute;width:100%;height:100%;touch-action:none}
+aside,#entry,.box,dialog{background:white;border:1px solid #d9e3ef;border-radius:13px;box-shadow:0 6px 32px #203a5714;padding:16px;color:inherit}
+aside{position:absolute;right:12px;top:12px;width:min(313px,85%);max-height:calc(100% - 90px);overflow:auto}
+#entry{position:absolute;width:210px;padding:6px}#entry input{width:100%}
+.box{position:absolute;bottom:14px;left:12px;padding:4px}h2{font-size:18px;line-height:1.5;margin:6px 0 10px}p,blockquote{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85}blockquote{margin:10px 0;padding:8px;background:#eff6ff;border-radius:6px}
+dialog{width:min(420px,96vw);padding:24px}dialog::backdrop{background:#16305426}dialog button.choice{width:100%;border:1px solid #dde5ef;text-align:left;margin-top:12px;padding:15px;font-weight:600}dialog small{display:block;margin-top:6px;font-weight:400;white-space:normal}
+footer{border-top:1px solid #dce3ed;white-space:nowrap;overflow:auto}#status{color:#186454}#readerClose{float:right}#notes{max-height:200px;overflow:auto}#reading{max-height:25vh;overflow:auto}
+@media(max-width:760px){header small,.wide{display:none}header,nav,.bar{padding:5px;gap:2px}button{padding:7px}strong{font-size:14px}.box{bottom:6px}aside{right:6px}}
+</style>
+<header>ICON<strong>问路（Atlas）</strong><small>问题图谱　/　双引擎实验 ENGINE</small>
+<button id="open" class="push">打开</button><input hidden type="file" id="file" accept=".json"><button id="save">另存</button><button id="again" title="重开已关闭的标签">重开</button></header>
+<nav><select id="list" aria-label="标签列表" title="所有标签页" style="width:36px;flex:none;padding:6px"></select><div id="tabs"></div><button id="add" class="primary">＋ 新建标签页</button><button id="clone" title="在新标签中打开当前文档">分视图</button><button id="mode" class="push"></button></nav>
+<div class="bar"><input id="search" type="search" placeholder="查找问题 ↵" style="width:155px;flex:none"><button id="create">＋ 节点</button><button id="note">写笔记</button><button id="highlight">高亮</button><button id="circle">圈画</button><button id="pen">画笔</button><button id="link">连线</button><button id="del">移除</button><button id="undo">撤销</button><button id="redo">重做</button><button id="show">恢复隐藏</button><button id="motion">动态排布</button><button id="help" class="push">操作说明</button></div>
+<main><canvas id="gpu"></canvas><canvas id="map" tabindex="0" aria-label="问题图谱"></canvas>
+<div class="box"><button id="minus">−</button><button id="zoom" title="还原比例">100%</button><button id="plus">＋</button><button id="fit">全图</button></div>
+<aside id="reader" hidden><button id="readerClose">×</button><small id="source"></small><h2 id="title"></h2><p id="reading"></p>
+<button id="annotate">选段注释</button><button id="revise">修订草稿</button><div id="notes"></div>
+<div id="editor" hidden><blockquote id="quote"></blockquote><textarea rows="4" id="memo" placeholder="记录你的想法…"></textarea><button class="primary" id="apply">保存到文档</button><button id="cancel">取消</button></div></aside>
+<div id="entry" hidden><input id="name" maxlength="180" placeholder="输入问题，回车确定"></div></main>
+<footer><span id="status"></span><span class="push" id="counts"></span><span id="runtime"></span></footer>
+<dialog id="choose"><button style="float:right" id="dismiss">×</button><h2>新建标签页</h2><small>编辑会留在当前文档，原始资料只读。</small>
+<button class="choice" id="blank">自由编辑<small>从空白开始，写问题、想法或笔记</small></button>
+<button class="choice" id="browse">浏览<small>打开合成问题库，随时在原处开始编辑</small></button>
+<p><select id="size"><option>18</option><option>300</option><option>1000</option><option>10000</option></select> 个节点　<select id="shape"><option value="tree">树状</option><option value="mesh">网状</option><option value="chain">链式</option><option value="hub">枢纽</option></select></p>
+<small>仅用于试验。关闭页面或离开宿主面板前请另存文件。</small></dialog>
+<script type="module">/*APP*/</script></html>
