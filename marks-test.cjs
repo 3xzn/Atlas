@@ -19,9 +19,26 @@ async function test(b){
  assert.equal((await list())[0].revisions[0].color,'mint');
  const box=await page.locator('.atlas-mark').evaluate(el=>el.getBoundingClientRect().toJSON());
  assert.ok(Math.abs(box.x-535)<1&&Math.abs(box.width-164)<1);
+ assert.equal(await page.evaluate(()=>createTool),'mark');
+ assert.equal(await page.locator('#tool-mark').getAttribute('aria-pressed'),'true');
+ // Continuous drawing: the mark tool stays active after one stroke.
+ const firstMark=structuredClone(await list());
+ await drag(360,560,100,24);
+ const twice=await list();
+ assert.equal(twice.length,2);
+ assert.equal(twice[0].revisions.length,1);
+ assert.equal(twice[1].revisions.length,1);
+ assert.equal(twice[1].revisions[0].color,'mint');
+ assert.equal(twice[1].revisions[0].kind,'highlight');
+ assert.equal(await page.evaluate(()=>createTool),'mark');
+ assert.equal(await page.locator('.atlas-mark').count(),2);
+ await click('#undo-layout');assert.deepEqual(await list(),firstMark);
  await click('#undo-layout');assert.deepEqual(await list(),[]);
- await click('#redo-layout');
- await drag(box.x+40,box.y,40,30);
+ await click('#redo-layout');assert.deepEqual(await list(),firstMark);
+ assert.equal(await page.evaluate(()=>createTool),'select');
+ // Border midpoints are resize handles now; grab the stroke itself between
+ // the NW corner handle and the north handle to move the whole mark.
+ await drag(box.x+6,box.y,40,30);
  const moved=await list();assert.equal(moved[0].revisions.length,2);
  assert.ok(Math.abs((await page.locator('.atlas-mark').evaluate(el=>el.getBoundingClientRect().toJSON())).x-575)<1);
  await click('#notes');await click('[data-mark-index="0"]');
@@ -58,6 +75,18 @@ async function test(b){
  await click('#tool-mark');await click('[data-mark-kind=circle]');
  await page.mouse.click(pos.x+pos.width/2,pos.y+pos.height/2);
  const [m]=await list();assert.ok(m?.anchor,'expected a node anchor');
+ assert.equal((await list()).length,1);
+ assert.equal(await page.evaluate(()=>createTool),'mark');
+ await page.keyboard.press('Escape');
+ assert.equal(await page.evaluate(()=>createTool),'select');
+ // Pin the node with the real pin tool: released free nodes keep moving under
+ // the continuous physics, while a pinned node follows the pointer exactly.
+ await click('#tool-pin');
+ await page.mouse.click(pos.x+pos.width/2,pos.y+pos.height/2);
+ assert.equal(await page.evaluate(id=>map.isPinned(id),m.anchor),true);
+ assert.equal(await page.locator('#tool-pin').getAttribute('aria-pressed'),'true');
+ assert.match(await page.locator('#create-tip').innerText(),/已固定/);
+ await page.keyboard.press('Escape');
  const anchor=await page.evaluate(()=>map.point(marks[0].anchor));
  const before=await page.locator('ellipse.atlas-mark').boundingBox();
  await drag(pos.x+pos.width/2,pos.y+pos.height/2,53,32);
@@ -79,5 +108,123 @@ async function test(b){
  for(const s of ['#create-dock','#create-tip'])assert.ok(await page.locator(s).evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}));
  await page.keyboard.press('Escape');assert.deepEqual(errors,[]);
  console.log('PASS 窄屏工具与取消');
+ // Real freehand pen strokes on a fresh private canvas.
+ const pen=await b.newPage({viewport:{width:1260,height:800}});
+ pen.setDefaultTimeout(6000);
+ pen.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+ await pen.goto(htmlURL());
+ const pc=s=>pen.locator(s).click(),pa=a=>pc('[data-act="'+a+'"]');
+ const plist=()=>pen.evaluate(()=>structuredClone(marks));
+ await pen.locator('#net').focus();
+ await pen.keyboard.press('5');
+ assert.equal(await pen.evaluate(()=>createTool+'/'+markKind),'mark/highlight');
+ await pc('[data-mark-kind=pen]');
+ assert.equal(await pen.locator('[data-mark-kind=pen]').getAttribute('aria-pressed'),'true');
+ assert.equal(await pen.evaluate(()=>createTool+'/'+markKind),'mark/pen');
+ // First real pointer stroke: several bends so the SVG path is a freehand curve.
+ await pen.mouse.move(420,260);await pen.mouse.down();
+ for(const [x,y] of [[440,240],[470,250],[500,290],[540,300],[580,270],[600,230]])await pen.mouse.move(x,y,{steps:4});
+ await pen.mouse.up();
+ let pm=await plist();
+ assert.equal(pm.length,1);
+ assert.equal(pm[0].anchor,null);assert.equal(pm[0].lost,null);
+ let r=pm[0].revisions[0];
+ assert.equal(r.kind,'pen');assert.equal(r.color,'amber');
+ assert.ok(r.points.length>=2&&r.points.length<=512);
+ assert.ok(r.points.every(q=>Array.isArray(q)&&q.length===2&&q.every(v=>Number.isFinite(v)&&v>=0&&v<=1)));
+ assert.ok(r.w>=4&&r.h>=4&&Math.abs(r.w-180)<6&&Math.abs(r.h-70)<6,JSON.stringify({w:r.w,h:r.h}));
+ const pen0=pen.locator('.mark-object[data-mark="'+pm[0].id+'"] .atlas-mark.pen');
+ assert.equal(await pen0.count(),1);
+ const d0=await pen0.getAttribute('d');assert.match(d0,/^M[-\d.]+ [-\d.]+ ?L/);assert.ok(!d0.includes('NaN'));
+ const bb0=await pen0.boundingBox();
+ assert.ok(Math.abs(bb0.x-420)<4&&Math.abs(bb0.y-230)<4&&Math.abs(bb0.width-180)<6&&Math.abs(bb0.height-70)<6,JSON.stringify(bb0));
+ assert.equal(await pen.evaluate(()=>createTool+'/'+markKind),'mark/pen');
+ assert.equal(await pen.locator('#tool-mark').getAttribute('aria-pressed'),'true');
+ assert.equal(await pen.locator('.atlas-mark.pen').count(),1);
+ // Continuous creation: switch colour only, draw again; a long stroke is sparsely sampled to <=512 points.
+ await pc('[data-mark-color=blue]');
+ await pen.evaluate(()=>{window.__penMoves=0;document.getElementById('mark-layer').addEventListener('pointermove',()=>window.__penMoves++,true)});
+ await pen.mouse.move(700,360);await pen.mouse.down();await pen.mouse.move(940,470,{steps:700});await pen.mouse.up();
+ assert.ok(await pen.evaluate(()=>window.__penMoves)>512,'expected more than 512 real pointermove samples');
+ pm=await plist();
+ assert.equal(pm.length,2);
+ const r2=pm[1].revisions[0];
+ assert.equal(r2.kind,'pen');assert.equal(r2.color,'blue');assert.equal(pm[1].anchor,null);
+ assert.ok(r2.points.length>=2&&r2.points.length<=512,JSON.stringify({points:r2.points.length}));
+ assert.ok(r2.points.every(q=>q.length===2&&q.every(v=>Number.isFinite(v)&&v>=0&&v<=1)));
+ assert.equal(await pen.locator('.atlas-mark.pen').count(),2);
+ assert.equal(await pen.locator('#tool-mark').getAttribute('aria-pressed'),'true');
+ assert.ok(!await pen.evaluate(()=>JSON.stringify(localStorage).includes('"points"')));
+ console.log('PASS 快捷键 5 进入标记，画笔真实拖动画出曲线，连续第二笔换色，超 512 个真实采样点被稀疏到 '+(r2.points.length)+' 点');
+ // Select tool: drag the actual stroke (not a resize handle) to move it as a whole.
+ await pen.keyboard.press('Escape');
+ assert.equal(await pen.evaluate(()=>createTool),'select');
+ const hit=await pen0.evaluate(el=>{const L=el.getTotalLength(),r=document.getElementById('mark-layer').getBoundingClientRect();for(const f of [.41,.53,.29,.65,.17,.77]){const p=el.getPointAtLength(L*f),x=r.left+p.x,y=r.top+p.y;if(document.elementsFromPoint(x,y)[0]===el)return{x,y}}return null});
+ assert.ok(hit,'no free stroke point to grab');
+ const scale=await pen.evaluate(()=>map.camera().scale);
+ const old=structuredClone(pm[0].revisions.at(-1));
+ await pen.mouse.move(hit.x,hit.y);await pen.mouse.down();await pen.mouse.move(hit.x+29,hit.y+18,{steps:8});await pen.mouse.up();
+ pm=await plist();
+ assert.equal(pm[0].revisions.length,2);
+ let mv=pm[0].revisions.at(-1);
+ assert.equal(mv.kind,'pen');assert.deepEqual(mv.points,old.points);
+ assert.ok(Math.abs(mv.x-old.x-29/scale)<0.02&&Math.abs(mv.y-old.y-18/scale)<0.02,JSON.stringify({old,mv,scale}));
+ assert.ok(Math.abs(mv.w-old.w)<1e-9&&Math.abs(mv.h-old.h)<1e-9);
+ const bbMoved=await pen0.boundingBox();
+ assert.ok(Math.abs(bbMoved.x-bb0.x-29)<1.5&&Math.abs(bbMoved.y-bb0.y-18)<1.5,JSON.stringify({bb0,bbMoved}));
+ assert.notEqual(await pen0.getAttribute('d'),d0);
+ // Edit dialog: pen keeps only pen style choice; recolour preserves geometry and normalized points.
+ await pc('#notes');await pc('[data-mark-index="0"]');
+ assert.deepEqual(await pen.locator('#mark-kind option').evaluateAll(os=>os.map(o=>o.value)),['pen']);
+ await pen.selectOption('#mark-color','rose');await pc('#mark-save');
+ pm=await plist();
+ assert.equal(pm[0].revisions.length,3);
+ let rc=pm[0].revisions.at(-1);
+ assert.equal(rc.kind,'pen');assert.equal(rc.color,'rose');
+ assert.deepEqual(rc.points,old.points);
+ for(const k of ['x','y','w','h'])assert.ok(Math.abs(rc[k]-mv[k])<1e-9,k);
+ assert.equal(await pen0.getAttribute('data-mark-color'),'rose');
+ // Eight resize handles; dragging SE scales the bounding box without rewriting points.
+ const group=pen.locator('.mark-object[data-mark="'+pm[0].id+'"]');
+ assert.equal(await group.locator('.mark-resize').count(),8);
+ const hnd=await group.locator('.mark-resize[data-resize=se]').boundingBox();
+ await pen.mouse.move(hnd.x+hnd.width/2,hnd.y+hnd.height/2);await pen.mouse.down();await pen.mouse.move(hnd.x+hnd.width/2+36,hnd.y+hnd.height/2+24,{steps:8});await pen.mouse.up();
+ pm=await plist();
+ assert.equal(pm[0].revisions.length,4);
+ let rs=pm[0].revisions.at(-1);
+ assert.equal(rs.kind,'pen');assert.equal(rs.color,'rose');assert.deepEqual(rs.points,old.points);
+ assert.ok(Math.abs(rs.w-rc.w-36/scale)<1&&Math.abs(rs.h-rc.h-24/scale)<1,JSON.stringify({rc,rs,scale}));
+ assert.ok(Math.abs(rs.x-rc.x)<1e-9&&Math.abs(rs.y-rc.y)<1e-9);
+ const bbScaled=await pen0.boundingBox();
+ assert.ok(Math.abs(bbScaled.width-bbMoved.width-36)<3&&Math.abs(bbScaled.height-bbMoved.height-24)<3,JSON.stringify({bbMoved,bbScaled}));
+ console.log('PASS 画笔整笔移动不改归一化点列，编辑仅画笔样式可改色，八边把手 SE 缩放按边界缩放且点列不变');
+ // Remove one stroke, undo, then round-trip the /8 private workspace with real points.
+ const beforeDelete=structuredClone(pm);
+ await pc('#notes');await pc('[data-mark-index="0"]');await pc('#mark-delete');
+ assert.equal((await plist()).length,1);
+ await pc('#undo-layout');assert.deepEqual(await plist(),beforeDelete);
+ assert.equal(await pen.locator('.atlas-mark.pen').count(),2);
+ await pc('#save-presentation');await pen.check('#workspace-consent');
+ const dl=pen.waitForEvent('download');await pa('download-workspace');
+ const penFile=JSON.parse(fs.readFileSync(await (await dl).path(),'utf8'));
+ assert.equal(penFile.schema,'atlas-workspace/8');assert.equal(penFile.sources.length,0);
+ assert.deepEqual(penFile.marks,beforeDelete);
+ assert.ok(penFile.marks[0].revisions.every(v=>v.kind!=='pen'||v.points.length>=2));
+ assert.deepEqual(penFile.marks[0].revisions.at(-1).points,old.points);
+ await pen.reload();assert.deepEqual(await plist(),[]);
+ const penLoad=async data=>{await pen.locator('#local-file').setInputFiles({name:'pen.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});};
+ await penLoad(penFile);await pa('apply-workspace');
+ assert.deepEqual(await plist(),beforeDelete);
+ assert.equal(await pen.locator('.atlas-mark.pen').count(),2);
+ assert.deepEqual((await plist())[0].revisions.at(-1).points,old.points);
+ // Tampered normalized points with a recomputed checksum must be rejected.
+ const penBad=structuredClone(penFile);penBad.marks[0].revisions.at(-1).points=Array.from({length:513},()=>[0.5,0.5]);delete penBad.checksum;
+ penBad.checksum=require('node:crypto').createHash('sha256').update(JSON.stringify(penBad)).digest('hex');
+ await pen.reload();
+ await penLoad(penBad);await pen.locator('#toast').filter({hasText:'标记'}).waitFor();
+ assert.deepEqual(await plist(),[]);
+ assert.equal(await pen.locator('dialog').isVisible(),false);
+ assert.deepEqual(errors,[]);
+ console.log('PASS 画笔删除可撤销，/8 私人工作区保存重开保留笔迹点列与几何，513 点非法笔迹即使校验和重算也被拒绝且不进入画布');
 }
 (async()=>{const browser=await launch();try{await test(browser)}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

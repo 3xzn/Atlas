@@ -8,11 +8,8 @@ window.__ModuleLoader__.load({
     const panel = 'atlas-knowledge-map';
     const html = /*ATLAS_DOCUMENT*/null;
     function Icon({ size = 18 }) {
-      return h('svg', { width:size, height:size, viewBox:'0 0 24 24',
-        fill:'none', stroke:'currentColor', strokeWidth:1.7, 'aria-hidden':true },
-        h('path',{ d:'M10 6 5 18 19 15Z',strokeLinejoin:'round' }),
-        ...[[10,6],[5,18],[19,15]].map(([cx,cy]) =>
-          h('circle',{ key:cx, cx, cy, r:2.6, fill:'currentColor' })));
+      return h('svg',{width:size,height:size,viewBox:'0 0 48 48','aria-hidden':true},
+        /*BRAND_SHAPES*/);
     }
     return {
       inject: ['slots'],
@@ -54,7 +51,7 @@ window.__ModuleLoader__.load({
             }else if(frame)discard();
             if(!frame){
               frame=document.createElement('iframe');
-              frame.title='Atlas';
+              frame.title='问路（Atlas）';
               frame.setAttribute('sandbox', 'allow-scripts allow-downloads');
               frame.referrerPolicy='no-referrer';
               frame.style.cssText='width:100%;height:100%;display:block;border:0;background:var(--dsw-alias-bg-base,transparent)';
@@ -82,7 +79,7 @@ window.__ModuleLoader__.load({
         const removeStandby=slots.inject('shell.overlay',()=>slots.register({name:'shell.overlay',id:panel+'-standby'},Standby));
         const removeMain = slots.inject('main', () => slots.register({ name:'main', key:panel }, Panel));
         const removeEntry = slots.inject('sidebar.panellist', () => slots.register({
-          name:'sidebar.panellist', id:panel, order:9, label:'Atlas'
+          name:'sidebar.panellist', id:panel, order:9, label:'问路（Atlas）'
         }, Icon));
         return () => {
           disposed=true;discard();bridge.dispose();removeStandby();

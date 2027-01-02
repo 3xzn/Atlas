@@ -26,6 +26,7 @@ const PLUGIN_FILES = [
   'package.json',
   'README.md',
   'storage.js',
+  'validate.js',
 ].sort();
 
 if (!fs.existsSync(path.join(DIST, HTML)) || !fs.existsSync(PLUGIN_DIST)) {

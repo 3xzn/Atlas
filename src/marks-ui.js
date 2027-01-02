@@ -80,8 +80,9 @@ function paintMark(g,r,x,y,w,h){
 function positionMarks(){
  if(!composing||!privateSession||!marks.length)return;
  const {cx,cy,scale}=map.camera(),x=markLayer.clientWidth/2-cx*scale,y=markLayer.clientHeight/2-cy*scale;
+ const byId=new Map(marks.map(m=>[m.id,m]));
  for(const el of markLayer.children){
-   const m=marks.find(m=>m.id===el.dataset.mark);if(!m)continue;
+   const m=byId.get(el.dataset.mark);if(!m)continue;
    const r=latestMark(m),p=markPoint(m);
    if(markGesture?.item===m&&markGesture.resize)continue;
    paintMark(el,r,x+p.x*scale,y+p.y*scale,r.w*scale,r.h*scale);

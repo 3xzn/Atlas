@@ -39,8 +39,7 @@
     for (const {raw,id,title} of state.sources || []) {
       const d=AtlasWorkspace.source(raw,id,'');
       d.title=d.importView.title=title;
-      D[d.id]=d;sourceNames[d.id]=d.title;
-      for(const n of d.nodes)origins.set(n.id,d.id);
+      replaceSource(d.id,d);
     }
     sentSources=sources();
     privateSession=state.privateSession;

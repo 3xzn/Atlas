@@ -29,7 +29,9 @@ function validate(list,ids,agents=false,drawing=false){
    return (mark.anchor===null||(validAnchor(mark.anchor)&&ids.has(mark.anchor)))&&
      (mark.lost===null||(mark.anchor===null&&validAnchor(mark.lost)&&mark.lost.length>0))&&
      Array.isArray(mark.revisions)&&mark.revisions.length>=1&&mark.revisions.length<=MAX_REVISIONS&&
-     mark.revisions.every(r=>validRevision(r,drawing)||(agents===true&&validAgentRevision(r)));
+     mark.revisions.every(r=>validRevision(r,drawing)||(agents===true&&validAgentRevision(r)))&&
+     (!mark.revisions.some(r=>r.kind==='pen')||
+       (mark.anchor===null&&mark.lost===null&&mark.revisions.every(r=>r.kind==='pen')));
  }))throw Error('标记的内容、修订或锚点不符合工作区要求');
  return list;
 }

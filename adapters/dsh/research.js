@@ -151,14 +151,14 @@ function atlasResearch({rpc,reply,records,selectedRecords}){
      beginPrivateCanvas();threads=next;
    }else if(type==='arrange'){
      const note={id:'note-'+r.ticket,anchor,lost:null,...noteStart(anchor),revisions:[r]};
-     AtlasNotes.validate([...notes,note],included(),true);
+     AtlasNotes.validate([...notes,note],included(),true,true,true);
      beginPrivateCanvas();
      // Publish one history entry with both positions and the signed explanation.
      notes.push(note);
      if(!map.arrange(ids))throw Error('Arrangement no longer possible');
    }else{
      const next=marks.concat({id:'mark-'+r.ticket,anchor,lost:null,revisions:[{...r,...data.style}]});
-     AtlasMarks.validate(next,included(),true);
+     AtlasMarks.validate(next,included(),true,true);
      beginPrivateCanvas();marks=next;
    }
    showNotes();persist();return true;

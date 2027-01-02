@@ -39,9 +39,10 @@ export function archiveService(ctx){
    if(!fresh&&action!=='vaultSave')return failed('invalid');
    if(!okText(text))return failed('size');
    if(fresh&&!okName(name))return failed('name');
-   const file=JSON.parse(text);
-   if(!/^atlas-workspace\/[1-7]$/.test(file.schema)||!Array.isArray(file.sources)||
-     !file.presentation||typeof file.checksum!=='string')return failed('invalid');
+   const {validate}=await import('./validate.js');
+   try{await validate(text)}catch{return failed('invalid')}
+   // Parsing can span async digest operations. Recheck the owner before writing.
+   if(closed||!allowed())return failed('unavailable');
    if(!fresh&&text===row.text)return {ok:true,board:meta(id,row)};
    const key=fresh?randomUUID():id;
    const next={name:fresh?name.trim():row.name,at:Date.now(),revision:fresh?1:revision+1,text,

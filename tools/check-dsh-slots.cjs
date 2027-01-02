@@ -9,7 +9,7 @@ const app=path.join(path.dirname(process.execPath),'resources','app.asar');
 const cli=path.join(app,'node_modules','@deepseek-ai','dsh');
 // Optional trusted roots: Inquiry plugin, then one or more unpacked Atlas versions.
 const inquiry=process.argv[2];
-const plugins=process.argv.length>3?process.argv.slice(3):[path.resolve(__dirname,'../dist/dsh-atlas')];
+const plugins=process.argv.length>3?process.argv.slice(3).map(dir=>path.resolve(dir)):[path.resolve(__dirname,'../dist/dsh-atlas')];
 const json=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 const host=json(path.join(cli,'package.json'));
 assert.equal(host.name,'@deepseek-ai/dsh');
@@ -50,8 +50,13 @@ for(let i=0;i<2;i++){
  const main=slots.entriesOfSlot('main').filter(e=>!prevMain.includes(e.options.key));
  assert.equal(main.length,1);
  assert.equal(entry.options.id,main[0].options.key);
- assert.equal(resolveSlotLabel(entry.options.label),'Atlas');
- assert.equal(entry.component({size:16}).props.width,16);
+ assert.equal(resolveSlotLabel(entry.options.label),json(path.join(plugin,'locale/zh.json')).meta.title==='问路（Atlas）'?'问路（Atlas）':'Atlas');
+ const icon=entry.component({size:16});
+ assert.equal(icon.props.width,16);
+ if(resolveSlotLabel(entry.options.label)==='问路（Atlas）'){
+   assert.equal(icon.props.viewBox,'0 0 48 48');
+   assert.equal(icon.props.children.filter(child=>child.type==='circle').length,4);
+ }
  dispose();
  assert.equal(slots.entriesOfSlot('shell.overlay').length,0);
  assert.deepEqual(slots.entriesOfSlot('main').map(e=>e.options.key),prevMain);

@@ -1,19 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src 'none';object-src 'none';frame-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'"><title>问学 Atlas · 自由画布</title><style>/*ORIGINAL*/ /*STYLE*/ /*NOTE_STYLE*/ /*MARK_STYLE*//*DESIGN_STYLE*/</style></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src 'none';object-src 'none';frame-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'"><title>问路（Atlas） · 自由画布</title><style>/*ORIGINAL*/ /*STYLE*/ /*NOTE_STYLE*/ /*MARK_STYLE*//*DESIGN_STYLE*/</style></head>
 <body data-layout="a">
-<header class="top"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="问路">
-  <rect width="48" height="48" rx="11.25" fill="#102d2c"/>
-  <path d="M8 13l10-4 12 4 10-4v26l-10 4-12-4-10 4z" fill="#1d4440"/>
-  <path d="M18 9l12 4v26l-12-4z" fill="#2b514b"/>
-  <path d="M18 10.1V33.9M30 14.1V37.9" fill="none" stroke="#a2c8bb" stroke-opacity=".62" stroke-width="1.2"/>
-  <path d="M8 13l10-4 12 4 10-4v26l-10 4-12-4-10 4z" fill="none" stroke="#f8fbf8" stroke-width="2.25" stroke-linejoin="round"/>
-  <path d="M13 29l8-9 9 7 6-11" fill="none" stroke="#102d2c" stroke-width="5.3" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13 29l8-9 9 7 6-11" fill="none" stroke="#8af4c9" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="13" cy="29" r="3.6" fill="#8af4c9" stroke="#102d2c" stroke-width="1.15"/>
-  <circle cx="21" cy="20" r="3.35" fill="#f8fbf8" stroke="#102d2c" stroke-width="1.15"/>
-  <circle cx="30" cy="27" r="3.35" fill="#f8fbf8" stroke="#102d2c" stroke-width="1.15"/>
-  <circle cx="36" cy="16" r="3.65" fill="#102d2c" stroke="#8af4c9" stroke-width="2.5"/>
-</svg><b>Atlas</b><span class="brand-sep">/</span><span id="space-name">个人求索</span></div>
+<header class="top"><div class="brand"><!--BRAND--><b>问路（Atlas）</b><span class="brand-sep">/</span><span id="space-name">个人求索</span></div>
 <div class="edition">问题图谱 <span>·</span> 自由画布</div><div class="top-right"><span class="sample" id="sample-label">合成资料</span><button id="import-local" title="导入问学快照、第二读者读解包或私人工作区（JSON）" aria-label="导入本地快照">导入</button><button id="save-presentation" hidden title="保存布局方案或另存私人工作区">保存方案</button><button id="restore-presentation" hidden title="从本机方案文件校验并恢复布局">恢复方案</button><input id="presentation-file" hidden type="file" accept=".json,application/json"><button id="close-local" hidden title="清除当前本地会话">清除</button><input id="update-file" hidden type="file" accept=".json,application/json"><input id="local-file" hidden type="file" accept=".json,application/json"><button id="atlas-theme-toggle" type="button" aria-pressed="false" title="切换到暗色模式" aria-label="切换到暗色模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button><button id="help" title="说明" aria-label="操作说明">?</button></div></header>
 <div class="app">
 <aside id="nav"><div class="navtop"><strong>探索</strong><button id="close-nav" title="关闭导航">×</button></div><label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="全库查找…" autocomplete="off"><kbd>/</kbd></label><div id="matches" hidden></div><div id="composition-nav" hidden></div><div id="groups" class="groups"></div><details class="secondary"><summary>显示与筛选</summary><div id="filters"></div></details><details class="secondary"><summary>待回看的记录</summary><div id="revisit"></div></details><details class="secondary"><summary>图例</summary><div class="compact-legend"><span>○ 问题　▢ 解释</span><span>◇ 根据　⬡ 主张</span><span>▱ 材料　△ 尝试</span><span>✓ 本人报告解开　? 明确未决</span><span>! 需复核　↶ 历史记录</span><span>细点线：派生　紫点线：候选</span><span>浅蓝虚线：来源引用</span></div></details><footer id="nav-footer"></footer></aside>
@@ -31,4 +19,28 @@
 </div>
 <dialog id="dialog"><header><b id="dialog-title"></b><button id="dialog-close" aria-label="关闭">×</button></header><div id="dialog-body"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script>/*DESIGN_PRE*/</script><script>/*CORE_READER*/</script><script>/*MODEL*/</script><script>/*IMPORT*/</script><script>/*PRESENTATION*/</script><script>/*REFRESH*/</script><script>/*MARKS*/</script><script>/*NOTES*/</script><script>/*WORKSPACE*/</script><script>/*DENSITY*/</script><script>/*MAP*/</script><script>const CORE_FIXTURE=/*FIXTURE*/null;</script><script>/*NOTE_UI*/</script><script>/*ORIGINAL_UI*/</script><script>/*EDITION*/</script><script>/*THREADS*/</script><script>/*THREAD_UI*/</script><script>/*MARK_UI*/</script><script>/*UI*/</script><script>/*DESIGN_POST*/</script></body></html>
+<script>
+'use strict';
+/*PANELS*/;
+/*CORE_READER*/;
+/*MODEL*/
+/*RECORDS*/;
+/*IMPORT*/;
+/*PRESENTATION*/;
+/*REFRESH*/;
+/*MARKS*/;
+/*NOTES*/;
+/*WORKSPACE*/;
+/*DENSITY*/;
+/*PHYSICS*/
+/*MAP*/;
+const CORE_FIXTURE=/*FIXTURE*/null;
+/*NOTE_UI*/;
+/*ORIGINAL_UI*/;
+/*EDITION*/;
+/*THREADS*/;
+/*THREAD_UI*/;
+/*MARK_UI*/;
+/*UI*/;
+/*GESTURES*/
+</script></body></html>

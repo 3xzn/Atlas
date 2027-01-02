@@ -29,7 +29,12 @@ const {pathToFileURL}=require('node:url');
  await click('#undo-layout');assert.deepEqual(await read(),[]);
  await click('#redo-layout');assert.equal((await read()).length,1);
  const edit=async()=>{await click('#notes');await click('[data-thread="0"]')};
- await edit();await p.fill('#thread-text','对照两处选据');await click('#thread-save');
+ await edit();
+ // A focused thread editor is a form field: number shortcuts must type, not switch tools.
+ await p.keyboard.press('5');
+ assert.equal(await p.evaluate(()=>createTool),'select');
+ assert.equal(await p.locator('#thread-text').inputValue(),'5SECRET_HISTORY');
+ await p.fill('#thread-text','对照两处选据');await click('#thread-save');
  await edit();await click('#dialog summary');await click('[data-thread-revert="0"]');
  assert.equal((await read())[0].revisions.length,3);
  await click('#undo-layout');

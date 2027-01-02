@@ -9,7 +9,7 @@ let pendingPresentation=null,pendingPresentationExport=null,presentationBusy=fal
 let historyPast=[],historyFuture=[],historyHead=null,historyReplay=false,pendingHistory=null;
 const HISTORY_KEY='atlas-composer-history-v3',HISTORY_LIMIT=30,HISTORY_BYTES=1400000;
 const sourceNames={personal:'个人求索',catalog:'学术问题库',corefixture:'Core 合成快照'};
-const origins=new Map(Object.entries(D).flatMap(([key,d])=>d.nodes.map(n=>[n.id,key])));
+const records=AtlasRecords.catalog(D,sourceNames),origins=records.origins;
 const layoutKey=()=>composing?'composition':S.dataset;
 const layouts=()=>privateSession?privateLayouts:savedLayouts;
 const imported=n=>!!n?.localImport;
@@ -17,7 +17,7 @@ function blockProvenance(ids){const src=[...new Set(ids.map(id=>origins.get(id))
 function blockDisplay(b){return privateSession?'['+blockProvenance(b.ids)+'] '+b.name:b.name}
 const included=()=>new Set(blocks.flatMap(b=>b.ids));
 function regionProjection(){const seen=new Set();return blocks.map(b=>({id:b.id,name:blockDisplay(b),compact:!!b.compact,members:b.ids.filter(id=>{if(!V.byId.has(id)||seen.has(id))return false;seen.add(id);return true})}));}
-function combinedView(){const vs=Object.values(D).map(d=>M.read(d,{through:d.maxThrough??M.MAX_SEQ}));const nodes=vs.flatMap(v=>v.nodes);if(new Set(nodes.map(n=>n.id)).size!==nodes.length)throw Error('演示源 ID 冲突');return {nodes,edges:vs.flatMap(v=>v.edges),events:vs.flatMap(v=>v.events),heads:Object.assign({},...vs.map(v=>v.heads)),state:new Map(vs.flatMap(v=>[...v.state])),byId:new Map(nodes.map(n=>[n.id,n])),partial:vs.some(v=>v.partial)};}
+const combinedView=records.view;
 
 // History is for the composition's presentation state, not camera movement
 // or source records. One completed pointer gesture is one transaction.
@@ -336,7 +336,7 @@ function choose(id,opt={}){
  $('float-search').hidden=true;
  if(!visible.includes(id)&&!composing){if(S.dataset==='catalog'||S.local||current().localImport&&V.byId.get(id).kind!=='question'){S.local=true;S.localRoot=id}else if(S.group!==V.byId.get(id).topic)S.group='';renderMap()}else if(current().localImport&&!composing&&!S.local){renderMap()}else map.select(id);
  if(opt.action==='read'){readingD=true;renderDetail();return}
- if(opt.expand){toggleCard(id);return}
+ if(opt.expand){if(innerWidth<=800)setNav(false);toggleCard(id);return}
  if(readingD)renderDetail();if(innerWidth<=800)setNav(false);renderSelection();
 }
 function closeDetail(){readingD=false;$('drawer').hidden=true;renderSelection()}
@@ -455,7 +455,8 @@ function renderDetail(){const n=selected();if(!readingD){$('drawer').hidden=true
  }).join(''):'';
  const judgments=judges.length?judges.map(judgmentRow).join('') :imported(n)&&n.importFormat==='DSH Atlas v1'?'<small>该导出未包含独立的本人判断事件；状态不能替代判断。</small>':'<small>未有获准明确判断；不等于否定。</small>';
  const source=n.source?'<div class="source"><b>'+E(n.source.title)+'</b><br>'+E(n.source.edition)+' · '+E(n.source.loc)+'<br>'+E(n.source.excerpt)+'</div>':'';
- const localFacts=imported(n)?'<div class="local-provenance"><b>'+E(sourceNames[origins.get(n.id)])+'</b><br>原记录 ID：<span class="local-id">'+E(n.recordId)+'</span><br>'+E(roleName(n))+' · '+E(n.author)+'<br>'+(n.importFormat==='DSH Atlas v1'?'紧凑摘录；未导出全文、独立判断与版本时不得推断。':n.importFormat==='sr.reading/1'?'第二读者 · 选据关系不代表本人认可。':'Core 0.6 固定上界记录；登记引用不等于拥有原件全文。')+'</div>'+fold('源字段（原值）',(n.fields||[]).map(f=>'<div class="local-field"><small>'+E(f.label)+'</small><p>'+E(f.value)+'</p></div>').join('')):'';
+ const location=records.locate(n.id);
+ const localFacts=location?'<div class="local-provenance"><b>'+E(sourceNames[origins.get(n.id)])+'</b><br>原记录 ID：<span class="local-id">'+E(location.record)+'</span><br>'+E(roleName(n))+' · '+E(n.author)+'<br>'+(n.importFormat==='DSH Atlas v1'?'紧凑摘录；未导出全文、独立判断与版本时不得推断。':n.importFormat==='sr.reading/1'?'第二读者 · 选据关系不代表本人认可。':'Core 0.6 固定上界 #'+E(location.through)+' · 只读快照。登记引用不等于拥有原件全文。')+'</div>'+fold('源字段（原值）',(n.fields||[]).map(f=>'<div class="local-field"><small>'+E(f.label)+'</small><p>'+E(f.value)+'</p></div>').join('')):'';
  const dossier=n.kind==='question'&&d?.accounts.length?d.accounts.map(compareAccount).join(''):'';
  $('details').innerHTML='<div class="eyebrow"><i style="--tone:'+color(n)+'"></i>'+E(n.topic)+' · '+(composing?E(sourceNames[origins.get(n.id)])+' · ':'')+E(n.entry)+(imported(n)&&n.seq===0?' · 无序号':' · #'+n.seq)+'</div><h1>'+E(n.title)+'</h1>'+ (status(n).length?'<div class="record-state '+(state(n).resolved?'resolved':'')+'">'+E(status(n).join(' · '))+'</div>':'')+'<p>'+E(n.text)+'</p>'+atlasRelationReadout(n)+source+originalControls(n)+localFacts+renderSourcePaths(n)+
    section('解释',linklist(a))+section('根据与材料',linklist(grounds))+section('关联',linklist(others))+fold('理解线关系 · 回查原端点',projectedLinks)+
@@ -518,11 +519,7 @@ async function previewUpdate(file){
    if(valid())modal('未更新快照','<p>'+E(error.message)+'</p><button data-act="dismiss-local">返回</button>');
  }finally{presentationBusy=false}
 }
-function replaceSource(key,d){
- for(const n of D[key].nodes)origins.delete(n.id);
- D[key]=d;sourceNames[key]=d.title;
- for(const n of d.nodes)origins.set(n.id,key);
-}
+const replaceSource=records.replace;
 function applyUpdate(){
  const plan=updatePreview;updatePreview=null;
  if(!plan||!privateSession||plan.epoch!==presentationEpoch||importing)return;
@@ -564,7 +561,7 @@ async function importLocal(file){
    // No mutation or persistent writes before validation succeeds.
    cancelPlacement();persist();
    if(!privateSession){demoBefore={dataset:S.dataset,composing,layers:[...S.layers],depth:S.depth,expanded:S.expanded};privateSession=true;privateLayouts={};privateHistory=null;privateCamera=null}
-   D[key]=d;sourceNames[key]=d.title;for(const n of d.nodes)origins.set(n.id,key);
+   replaceSource(key,d);
    $('toast').hidden=true;setComposition(false);resetScope(key);S.layers=['recorded','derived'];restoreLayout();refresh();
    if(!$('dialog').open){modal('本地快照已导入','<p>'+E(d.description)+'</p><p>'+d.nodes.length+' 个对象 · '+d.edges.length+' 条显式记录/候选/编注关系（分层显示）</p><p><b>'+(window.AtlasWindow?'切换聊天或面板后，资料仍在本窗口。换人使用前请清除。':'只在本页内存。')+'</b> 私人文本、编号、文件名、布局和撤销历史均不保存到浏览器存储。刷新或清除后可重新导入。'+(window.AtlasWindow?'仅在你确认后将预览内容交给请求会话，不写回问学。':'无联网、不上传、不写回。')+'</p><div class="actions"><button data-act="dismiss-local">查看图谱</button></div>')}
  }catch(error){toast('未导入：'+String(error.message||'格式错误').slice(0,130))}
@@ -583,7 +580,7 @@ function closeLocalSession(){
  if(!privateSession)return;presentationEpoch++;pendingPresentation=null;pendingPresentationExport=null;cancelPlacement();$('dialog').close();const original=demoBefore||{dataset:'personal',composing:false,layers:['recorded','derived']};
  // Discard private source and all private layout/history state before returning
  // to the original persisted demo. No private content is ever serialized.
- for(const [key,d] of Object.entries(D))if(d.localImport){for(const n of d.nodes)origins.delete(n.id);delete D[key];delete sourceNames[key]}
+ records.clearImports();
  privateLayouts={};privateHistory=null;privateCamera=null;historyPast=[];historyFuture=[];historyHead=null;pendingHistory=null;blocks=[];cards.clear();blockedAuto.clear();multi.clear();annotationMulti.clear();pickerChosen.clear();privateSession=false;demoBefore=null;
  map.restore(null);
  clearLocalPanels();
@@ -653,8 +650,7 @@ function openWorkspace(){
  privateSession=true;privateLayouts=layouts;privateHistory=null;privateCamera=layouts.composition?.map.camera??null;
  try{
    for(const d of imports){
-     D[d.id]=d;sourceNames[d.id]=d.title;
-     for(const n of d.nodes)origins.set(n.id,d.id);
+     replaceSource(d.id,d);
      localCounter=Math.max(localCounter,Number(d.id.slice(6)));
    }
    clearLocalPanels();
@@ -776,7 +772,7 @@ $('dialog').addEventListener('close',()=>{
  $('dialog-body').replaceChildren();
 });$('import-local').onclick=()=>$('local-file').click();$('local-file').onchange=e=>importLocal(e.target.files[0]);$('close-local').onclick=()=>modal('清除本地会话？','<p>本次导入的所有本地资料、混排布局和编辑历史都将从页面内存清除。'+(window.AtlasWindow?'已保存的 DSH 存档仍保留，可从“存档”重新打开。':'')+'不修改任何原文件。原来的合成演示布局保留。</p><button data-act="confirm-close-local">清除并返回演示</button>');
  $('undo-layout').onclick=()=>historyStep(false);$('redo-layout').onclick=()=>historyStep(true);$('cancel-placement').onclick=cancelPlacement;$('compose').onclick=toggleCompose;$('add-block').onclick=picker;$('select-mode').onclick=()=>setMultiMode(!multiMode);$('nav-toggle').onclick=()=>setNav(!nav);$('close-nav').onclick=()=>setNav(false);$('scope').onclick=()=>{if(S.local){leaveLocal();return}if(!S.focus){toast('先选择一个节点再看局部');return}enterLocal()};$('catalog-back').onclick=()=>{if(S.local){S.local=false;S.localRoot=null;S.focus=null;readingD=false;refresh()}else if(S.sourceId){openTopic(S.group)}else openTopic('')};$('expand').onclick=()=>map.preserveView(()=>{S.expanded=!S.expanded;renderMap()});$('layers').onclick=settings;$('fit').onclick=()=>{map.fit();persistCamera()};$('plus').onclick=()=>map.zoom(1.25);$('minus').onclick=()=>map.zoom(.8);$('close').onclick=closeDetail;$('back').onclick=()=>{const last=backstack.pop();if(last){S.focus=last;renderMap();renderDetail()}};$('pin-read').onclick=()=>{if(S.focus&&!tabs.includes(S.focus)){tabs.push(S.focus);renderTabs()}else toast('已保留在阅读标签')};$('dialog-close').onclick=()=>$('dialog').close();
-$('help').onclick=()=>modal('Atlas · 空间编排','<h3>写便签和文本</h3><p>点击底部的便签或文本，再双击自由画布空白处。按 Enter 可在中央新建。Esc 取消，Ctrl + Enter 保存。列表中可查阅和关联记录。关闭前另存私人工作区以保留文字。</p><h3>高亮与圈画</h3><p>点底部“标记”，选择样式和颜色。按住拖动画出范围，或点节点让标记跟随它。拖动边缘可移动，点击边缘或从列表中编辑、定位和恢复旧版。标记仅保存在私人工作区或 DSH 存档里。</p><h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；卡片和节点参与连续力导向；标题在下方，不作为碰撞实体。拖动卡片边缘或四角调整大小，+/− 改文字与类型图标，正文可滚动。WASD / 方向键或中键拖动画布，左键拖空白框选、左键拖节点（不自动固定）。固定工具也可直接框选批量固定或解除。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片是节点的展开形态，新增、展开、缩放卡片或解除固定时启动连续力导向，逐帧自然收敛；已有范围、固定点与图章保留。遇到固定对象相叠，可解除固定或手动移动；在设置里可关闭动态排布。</p><h3>空间图章</h3><p>左键框选多个节点，Shift+框选追加，或打开多选；可先局部排布，再组成图章。左键拖动任一成员，所有成员同步平移。选中图章后可解除，解除后保留当前位置，邻近内容可重新排布。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。' + (window.AtlasWindow?'切换聊天时，本窗口仍保留导入资料。用底部 Agent 核对请求，确认后才会发送本次预览。可在底栏审核署名提案，关闭前请存档或下载私人工作区。':'合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。') + '导入后可下载仅含布局的呈现方案。另存私人工作区会保存所有快照的完整正文和未展示字段。请妥善保管，重开时通过“导入”恢复。两者均不自动写盘。候选线索默认关闭。可在图谱设置重置当前布局。</p>');
+$('help').onclick=()=>modal('问路（Atlas） · 空间编排','<h3>画布工具</h3><p>数字键 1–6 依次选择移动、固定、便签、文本、标记和列表。连续创作时按 Esc 返回选择。右键收起卡片，Shift + 右键保留浏览器菜单。两侧分隔条可以拖动，双击复位。</p><h3>写便签和文本</h3><p>点击底部的便签或文本，再双击自由画布空白处。按 Enter 可在中央新建。Esc 取消，Ctrl + Enter 保存。列表中可查阅和关联记录。关闭前另存私人工作区以保留文字。</p><h3>高亮、圈画与画笔</h3><p>点底部“标记”，选择样式和颜色。画笔可自由绘制，笔迹保存在新版私人工作区。按住拖动画出范围，或点节点让标记跟随它。拖动边缘可移动，点击边缘或从列表中编辑、定位和恢复旧版。标记仅保存在私人工作区或 DSH 存档里。</p><h3>浏览与内容</h3><p>点击节点显示少量上下文操作。直接点击小节点或按空格，文字从其原位置展开；卡片和节点参与连续力导向；标题在下方，不作为碰撞实体。拖动卡片边缘或四角调整大小，+/− 改文字与类型图标，正文可滚动。WASD / 方向键或中键拖动画布，左键拖空白框选、左键拖节点（不自动固定）。固定工具也可直接框选批量固定或解除。</p><h3>语义缩放</h3><p>缩远或独立概览时，已登记分类、真实来源地标和代表问法按空间逐级显现；分类轮廓不代表语义边。点击地标可聚焦或打开原记录，靠近后具体对象逐级出现，细看可恢复原位摘录。近距离可选自动预览焦点，默认关闭。卡片是节点的展开形态，新增、展开、缩放卡片或解除固定时启动连续力导向，逐帧自然收敛；已有范围、固定点与图章保留。遇到固定对象相叠，可解除固定或手动移动；在设置里可关闭动态排布。</p><h3>空间图章</h3><p>左键框选多个节点，Shift+框选追加，或打开多选；可先局部排布，再组成图章。左键拖动任一成员，所有成员同步平移。选中图章后可解除，解除后保留当前位置，邻近内容可重新排布。图章仅是布局，虚线轮廓不是内核关系。</p><h3>保存与范围</h3><p>自由画布支持撤销/重做（Ctrl+Z / Ctrl+Shift+Z）；视野平移与缩放不占编辑历史。' + (window.AtlasWindow?'切换聊天时，本窗口仍保留导入资料。用底部 Agent 核对请求，确认后才会发送本次预览。可在底栏审核署名提案，关闭前请存档或下载私人工作区。':'合成演示布局保存在本机浏览器，私人快照和布局仅在本页内存。') + '导入后可下载仅含布局的呈现方案。另存私人工作区会保存所有快照的完整正文和未展示字段。请妥善保管，重开时通过“导入”恢复。两者均不自动写盘。候选线索默认关闭。可在图谱设置重置当前布局。</p>');
 function query(input){S.query=input.value;const other=input===$('search')?$('quick-search'):$('search');other.value=S.query;renderSearch()}
 $('search').oninput=e=>query(e.target);$('quick-search').oninput=e=>query(e.target);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.revealLines&&composing){

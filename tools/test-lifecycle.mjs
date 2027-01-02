@@ -35,12 +35,12 @@ try{
      const previous=verify(old);
      assert.equal(previous.mode,'bundle');
      assert.notEqual(previous.version,manifest.version);
-     const files=manifest.files.map(({path})=>{
-       const rel=mode==='dsh'?'dsh-atlas/'+path:path;
-       const prev=previous.files.find(e=>e.path===rel);
-       assert.ok(prev);
+     // A release can add or remove files. Reconstruct each prior mode from
+     // its own verified manifest, never from the next version's file list.
+     const files=previous.files.filter(e=>mode==='bundle'||e.path.startsWith('dsh-atlas/')===(mode==='dsh')).map(prev=>{
+       const path=mode==='dsh'?prev.path.slice('dsh-atlas/'.length):prev.path;
        fs.mkdirSync(join(app,...path.split('/').slice(0,-1)),{recursive:true});
-       fs.copyFileSync(join(old,rel),join(app,path));
+       fs.copyFileSync(join(old,prev.path),join(app,path));
        return {path,sha256:prev.sha256};
      });
      fs.writeFileSync(join(app,'atlas-manifest.json'),JSON.stringify({mode,version:previous.version,files}));

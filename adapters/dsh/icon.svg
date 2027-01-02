@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
-  <path d="M16 9 8 26 28 22Z" fill="none" stroke="#6785bd" stroke-width="1.8" stroke-linejoin="round"/>
-  <circle cx="16" cy="9" r="4.3" fill="#4973dd"/>
-  <circle cx="8" cy="26" r="4" fill="#e4a343"/>
-  <circle cx="28" cy="22" r="4" fill="#219685"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="问路">
+  <rect width="48" height="48" rx="11.25" fill="#102d2c"/>
+  <path d="M8 13l10-4 12 4 10-4v26l-10 4-12-4-10 4z" fill="#1d4440"/>
+  <path d="M18 9l12 4v26l-12-4z" fill="#2b514b"/>
+  <path d="M18 10.1V33.9M30 14.1V37.9" fill="none" stroke="#a2c8bb" stroke-opacity=".62" stroke-width="1.2"/>
+  <path d="M8 13l10-4 12 4 10-4v26l-10 4-12-4-10 4z" fill="none" stroke="#f8fbf8" stroke-width="2.25" stroke-linejoin="round"/>
+  <path d="M13 29l8-9 9 7 6-11" fill="none" stroke="#102d2c" stroke-width="5.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13 29l8-9 9 7 6-11" fill="none" stroke="#8af4c9" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="13" cy="29" r="3.6" fill="#8af4c9" stroke="#102d2c" stroke-width="1.15"/>
+  <circle cx="21" cy="20" r="3.35" fill="#f8fbf8" stroke="#102d2c" stroke-width="1.15"/>
+  <circle cx="30" cy="27" r="3.35" fill="#f8fbf8" stroke="#102d2c" stroke-width="1.15"/>
+  <circle cx="36" cy="16" r="3.65" fill="#102d2c" stroke="#8af4c9" stroke-width="2.5"/>
 </svg>

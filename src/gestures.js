@@ -11,10 +11,12 @@ function selectionAnnotationTargets(){
          ...marks.filter(m=>annotationMulti.has(m.id)).map(m=>({item:m,what:'mark',revision:latestMark(m)}))];
 }
 function selectionOffset(targets,anchorIds,dx,dy,commit=false){
+ if(!targets.length)return;
  const scale=map.camera().scale;
+ const elements=new Map([...document.querySelectorAll('.atlas-note,.mark-object')].map(e=>[e.dataset.note||e.dataset.mark,e]));
  for(const t of targets){
    const follows=t.item.anchor&&anchorIds.has(t.item.anchor),deltaX=follows?0:dx,deltaY=follows?0:dy;
-   const el=[...document.querySelectorAll(t.what==='note'?'.atlas-note':'.mark-object')].find(e=>(e.dataset.note||e.dataset.mark)===t.item.id);
+   const el=elements.get(t.item.id);
    if(el)el.style.translate=commit?'':deltaX+'px '+deltaY+'px';
    if(commit&&(deltaX||deltaY)){
      if(t.what==='note'){t.item.x+=deltaX/scale;t.item.y+=deltaY/scale}

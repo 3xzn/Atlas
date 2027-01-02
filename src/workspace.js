@@ -55,6 +55,8 @@ async function create(D,layouts,active,camera,view){
 async function parse(text,D){
  check(bytes(text).length<=MAX_BYTES,'工作区超过 24 MiB');
  const file=JSON.parse(text.replace(/^\uFEFF/,''));
+ if(file?.schema==='atlas-workspace/5'&&Object.hasOwn(file,'researchJudgments'))
+   throw Error('这是旧研究原型的草稿。请保留原文件，在对应原型中查看；不会覆盖当前画布。');
  const manual=file?.schema===NOTE_VIEW,drawing=manual||file?.schema===DRAWING,attested=file?.schema===ATTESTED||drawing,linked=file?.schema===LINKED||attested,marked=linked||file?.schema===MARKED;
  check(fields(file,['schema','sources','presentation','labels','view','checksum',...(file?.schema!==LEGACY?['notes']:[]),...(marked?['marks']:[]),...(linked?['threads']:[])])&&accepts(file.schema));
  const {checksum:sum,...payload}=file;

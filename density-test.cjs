@@ -21,7 +21,7 @@ const measure=page=>page.evaluate(()=>{
    const type=row.querySelector('.density-summary-type'),r=type.getBoundingClientRect(),sr=list.getBoundingClientRect(),dr=drawer.getBoundingClientRect();
    const visible=r.width>0&&r.height>0&&r.left>=Math.max(0,sr.left,dr.left)-1&&r.right<=Math.min(innerWidth,sr.right,dr.right)+1&&r.top>=Math.max(0,sr.top,dr.top)-1&&r.bottom<=Math.min(innerHeight,sr.bottom,dr.bottom)+1;
    const e=es.find(e=>e.dataset.recordId===row.dataset.relationEdge&&e.dataset.from===row.dataset.from&&e.dataset.to===row.dataset.to&&e.dataset.edgeLayer===row.dataset.layer);
-   const expected=row.dataset.from===hot?'→':row.dataset.to===hot?'←':'路径';
+   const expected=!['reference','asserted'].includes(e?.dataset.edgeSense)?'—':row.dataset.from===hot?'→':row.dataset.to===hot?'←':'路径';
    return {visible,edgeId:row.dataset.relationEdge,from:row.dataset.from,to:row.dataset.to,layer:row.dataset.layer,type:type.dataset.relationType,text:type.innerText,valid:!!e&&e.classList.contains('lit')&&type.innerText.startsWith(expected)&&type.innerText.includes(type.dataset.relationType)&&type.dataset.relationType===e.dataset.edgeType,title:row.title};
  }):[];
  const qs=ls.filter(l=>l.kind==='question'),focusLabel=ls.find(l=>l.id===hot),hotEl=nodes.find(n=>n.dataset.id===hot);
@@ -37,6 +37,7 @@ for(const [width,height] of [[1440,900],[1024,768]]){
   const p=await browser.newPage({viewport:{width,height}}),errs=[],reqs=[];p.on('pageerror',e=>errs.push(e.message));p.on('request',r=>reqs.push(r.url()));
   await p.addInitScript(()=>{window.__writes=[];const s=Storage.prototype.setItem;Storage.prototype.setItem=function(...a){__writes.push(a.map(String));return s.apply(this,a)}});
   await p.goto(version==='before'?pathToFileURL(path.join(__dirname,'before','Atlas-第五轮-0.5.1.html')).href:htmlURL());await p.locator('.node').first().waitFor();
+  if(version==='after')await p.evaluate(()=>map.setDynamic(false));
   await p.locator('#local-file').setInputFiles(file);await p.locator('#dialog-title').getByText('本地快照已导入',{exact:true}).waitFor();await p.locator('[data-act=dismiss-local]').click();await p.locator('#dialog').waitFor({state:'hidden'});await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);
   const writes=await p.evaluate(()=>__writes.length);
   const pre=await measure(p);views[version]={default:pre};const snap=async phase=>p.screenshot({path:path.join(__dirname,'dist',`density-${width}-${version}-${phase}.png`)});
@@ -82,7 +83,10 @@ for(const [width,height] of [[1440,900],[1024,768]]){
  fs.writeFileSync(path.join(__dirname,'dist','density-metrics-partial-'+width+'.json'),JSON.stringify(views,null,2));
  // Pairs are measured from actual DOM text rectangles and node glyph/card rectangles.
  for(const k of ['default','near','hover','selected']){const own=views.after[k],old=views.before[k];assert.equal(own.labelPairs,0,k+' text collisions '+width);assert.equal(own.obscuredNodes,0,k+' node collisions '+width);assert.ok(own.labelEdgePairs<=Math.max(old.labelEdgePairs,1),k+' edge crossings '+width)}
- assert.deepEqual(views.after.default.coordinates,views.before.default.coordinates);assert.equal(views.after.hover.activeEdgeLabelPairs,0);assert.equal(views.after.selected.activeEdgeLabelPairs,0);
+ // Initial geometry changes with the new point-based solver. The same records
+ // must survive, and every label-only operation must preserve their new positions.
+ assert.deepEqual(views.after.default.coordinates.map(p=>p[0]),views.before.default.coordinates.map(p=>p[0]));
+ assert.deepEqual(views.after.near.coordinates,views.after.default.coordinates);assert.equal(views.after.hover.activeEdgeLabelPairs,0);assert.equal(views.after.selected.activeEdgeLabelPairs,0);
  assert.ok(views.after.default.questionLabels>=Math.ceil(36*(width===1440?.67:.5)),JSON.stringify({width,after:views.after.default.questionLabels,near:views.after.near.questionLabels}));
  assert.ok(views.after.near.obscuredNodes<views.before.near.obscuredNodes);assert.ok(views.after.near.labelEdgePairs<views.before.near.labelEdgePairs);
  assert.ok(views.after.default.questionCharacters>=views.before.default.questionCharacters*.8);

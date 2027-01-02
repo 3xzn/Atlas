@@ -56,48 +56,10 @@ body[data-layout] #drawer{position:relative!important;inset:auto!important;width
  body[data-layout] #drawer{width:var(--reader-w)}
 }
 @media(max-width:470px){.brand b{display:none}.top-right button{font-size:10px;padding:3px 5px}#primary-nav button{padding:3px 4px;font-size:10px}}
-/* B: a short floating vertical palette, not a side column; graph remains beneath. */
-body.map-rail{--bg:#f7f5ef;--paper:#fffdf8;--grid:#ded9ce;--ink:#363b38;--muted:#646b64;--border:#deded3;--blue:#416d5c;--soft:#e7eee6}
-body.map-rail.dark{--bg:#252c29;--paper:#303a34;--grid:#414d44;--ink:#eef1e8;--muted:#c0cec3;--border:#4e5a51;--blue:#b8d8c4;--soft:#3d594c}
-body.map-rail #create-dock{top:116px;bottom:auto;left:8px;transform:none;flex-direction:column;align-items:stretch;gap:3px;border:0;background:transparent;box-shadow:none;padding:0;width:35px;max-width:none}
-body.map-rail #create-dock button{font-size:0;min-height:32px;width:35px;padding:5px;display:flex;justify-content:center;background:var(--paper);border:1px solid var(--border);box-shadow:var(--shadow)}
-body.map-rail #create-dock button[aria-pressed=true]{color:var(--blue);background:var(--soft);border-color:var(--blue)}
-body.map-rail #create-dock button svg{width:18px;height:18px;display:block!important}
-body.map-rail #create-dock button:not(:has(svg)){font-size:10px;white-space:normal;overflow-wrap:anywhere}
-body.map-rail #create-tip{left:49px;top:116px;bottom:auto;transform:none;max-width:calc(100% - 56px);white-space:normal}
-body.map-rail #create-tip .mark-controls{flex-wrap:wrap}
-body.map-rail .node .name{font-weight:550}
-body.map-rail #details h1{font-family:"Noto Serif CJK SC","SimSun",serif;font-weight:700}
-@container(max-width:450px){body.map-rail #create-dock{top:148px;left:5px;width:30px}body.map-rail #create-dock button{width:30px;min-height:29px}body.map-rail #create-dock button svg{width:16px;height:16px}body.map-rail #create-tip{left:39px;top:148px}}
-@media(max-height:440px){body.map-rail #create-dock{top:auto;bottom:42px;flex-direction:row;width:auto;max-width:calc(100% - 16px);flex-wrap:wrap}body.map-rail #create-tip{top:auto;bottom:78px;left:8px}}
 @container(max-width:800px){#plot .map-bottom #hint{display:none!important}.map-bottom{justify-content:flex-end}}
 @container(max-width:320px){#create-dock{bottom:51px!important}.map-bottom{right:5px;left:5px}.map-bottom .controls button{padding:3px 5px}.zoom-group{gap:2px;min-width:0}#zoom-tier{padding:2px 4px;white-space:nowrap;font-size:9px}}
-@container(max-width:240px){#zoom-tier{display:none}#create-dock{bottom:49px!important}body.map-rail #create-dock{bottom:auto!important}}
-/* In a genuinely narrow remaining graph, use a bottom island instead of
-   letting the vertical palette collide with the selected-record controls. */
-@container(max-width:260px){
- body.map-rail #create-dock{top:auto;bottom:50px!important;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px;background:var(--paper);border:1px solid var(--border);border-radius:9px;padding:3px}
- body.map-rail #create-dock button{width:auto;min-height:25px;padding:3px 5px;font-size:10px;border:0;box-shadow:none}
- body.map-rail #create-dock button svg{display:none!important}
- body.map-rail #create-tip{top:auto;bottom:100px;left:50%;transform:translateX(-50%);max-width:calc(100% - 12px)}
-}
-/* Measure the actual top controls so the floating rail never collides with
-   a multi-select action island or a long message, even in the DSH iframe. */
-body.map-rail #create-dock{top:var(--rail-y,116px);width:38px}
-body.map-rail #create-dock button{width:38px;padding:3px;white-space:nowrap}
-body.map-rail #create-dock button:not(:has(svg)){font-size:10px;white-space:nowrap;overflow-wrap:normal}
-body.map-rail #create-tip{top:var(--rail-y,116px);left:52px}
-body:not(.map-rail) #create-dock{width:max-content;max-width:calc(100% - 14px)}
-@container(max-width:450px){body.map-rail #create-dock{width:36px}body.map-rail #create-dock button{width:36px}body.map-rail #create-tip{left:47px}}
-@container(max-width:260px){
- body.map-rail #create-dock{top:auto;bottom:50px!important;width:max-content;max-width:calc(100% - 12px)}
- body.map-rail #create-dock button{width:auto;font-size:10px;padding:3px 5px}body.map-rail #create-tip{top:auto;left:50%}
-}
-body.map-rail.rail-short #create-dock{top:auto;bottom:50px!important;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2px;background:var(--paper);border:1px solid var(--border);border-radius:9px;padding:3px}
-body.map-rail.rail-short #create-dock button{width:auto;min-height:25px;padding:3px 5px;font-size:10px;border:0;box-shadow:none}
-body.map-rail.rail-short #create-dock button svg{display:none!important}
-body.map-rail.rail-short #create-tip{top:auto;bottom:100px;left:50%;transform:translateX(-50%);max-width:calc(100% - 12px)}
-
+@container(max-width:240px){#zoom-tier{display:none}#create-dock{bottom:49px!important}}
+body #create-dock{width:max-content;max-width:calc(100% - 14px)}
 
 /* The category palette and silhouettes are inherited from the accepted A.
    The internal mark never receives pointer events and is hidden when tiny. */
@@ -444,4 +406,3 @@ body.dark #tip.atlas-hover-card{background:color-mix(in srgb,var(--paper) 87%,tr
 #create-dock [data-shortcut]::after{content:attr(data-shortcut);font-size:9px;font-weight:550;font-variant-numeric:tabular-nums;opacity:.60;line-height:1;margin-left:1px}
 #create-dock [aria-pressed=true][data-shortcut]::after{opacity:.78}
 @container(max-width:420px){#create-dock [data-shortcut]::after{margin-left:0;font-size:8px}}
-

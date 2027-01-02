@@ -112,8 +112,9 @@ function positionNotes(){
  const w=layer.clientWidth,h=layer.clientHeight;
  layer.classList.remove('tiny');
  const links=$('note-links');links.replaceChildren();
+ const byId=new Map(notes.map(n=>[n.id,n]));
  for(const el of layer.children){
-   const n=notes.find(n=>n.id===el.dataset.note);if(!n)continue;
+   const n=byId.get(el.dataset.note);if(!n)continue;
    const p=notePoint(n);
    let left=(p.x-cx)*scale+w/2,top=(p.y-cy)*scale+h/2;
    el.style.transform='translate('+left+'px,'+top+'px)';
@@ -133,7 +134,7 @@ function toggleNoteView(n){
 function showNotes(){
  const layer=$('note-layer'),enabled=composing&&privateSession;
  noteDrag=null;layer.replaceChildren();$('note-links').replaceChildren();
- if(!composing&&createTool!=='select')selectTool('select');
+ if(!composing&&!['select','pin'].includes(createTool))selectTool('select');
  $('notes').querySelector('span').textContent='列表'+(enabled&&(notes.length+marks.length+threads.length)?' '+(notes.length+marks.length+threads.length):'');
  showMarks();showThreads();
  if(!enabled)return;

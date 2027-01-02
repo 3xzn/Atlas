@@ -5,7 +5,7 @@ function atlasArchives(rpc,restored){
  $('create-dock').append(button);
  let board=restored?.board||null,auto=!!restored?.auto,job=null,timer=null,dirty=false;
  let sources=Object.values(D).filter(d=>d.localImport);
- const errors={conflict:'有更新的版本或存档已移除。当前画布未变，请另存一份。',
+ const errors={invalid:'工作区格式、快照或校验不符，未覆盖原存档。请保留本地文件并核对版本。',conflict:'有更新的版本或存档已移除。当前画布未变，请另存一份。',
    size:'超过 8 MiB，请下载私人工作区文件。',name:'请输入 1 至 60 字的名称。',
    unavailable:'当前宿主未提供存储服务。',storage:'宿主存储失败。可先下载私人工作区文件。'};
  const fail=r=>errors[r?.error]||'未收到成功回执。请刷新存档列表核对版本。';

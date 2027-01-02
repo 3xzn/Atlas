@@ -23,6 +23,7 @@ const PLUGIN_FILES = Object.freeze([
   'package.json',
   'README.md',
   'storage.js',
+  'validate.js',
 ].sort());
 
 const STANDALONE_FILES = Object.freeze([

@@ -215,8 +215,8 @@ test('v7 requires the three arrays, accepts empty ones, and enforces signed revi
 });
 
 test('v1 through v6 stay accepted and older versions do not gain agent revisions',async()=>{
- for(let version=1;version<=7;version++)assert.equal(accepts('atlas-workspace/'+version),true);
- for(const version of ['0','8','7x',''])assert.equal(accepts('atlas-workspace/'+version),false);
+ for(let version=1;version<=9;version++)assert.equal(accepts('atlas-workspace/'+version),true);
+ for(const version of ['0','10','7x',''])assert.equal(accepts('atlas-workspace/'+version),false);
 
  const v6=await save({notes:[],marks:[localMark],threads:[localThread]});
  assert.equal(v6.schema,'atlas-workspace/6');
@@ -250,8 +250,8 @@ test('v1 through v6 stay accepted and older versions do not gain agent revisions
  await parse(JSON.stringify(empty),localD);
 });
 
-test('DSH host storage accepts v7 and keeps v1 through v6 support',async()=>{
- const {archiveService}=await import(pathToFileURL(path.join(__dirname,'adapters/dsh/storage.js')).href);
+test('DSH validates v1–9, rejects corruption and rechecks permission before commit',async()=>{
+ const {archiveService}=await import(pathToFileURL(path.join(__dirname,'dist/dsh-atlas/storage.js')).href);
  const rows=new Map();
  const table={
   get:key=>rows.get(key),
@@ -279,12 +279,49 @@ test('DSH host storage accepts v7 and keeps v1 through v6 support',async()=>{
   assert.equal(saved.board.revision,2);
   const previous=await run({action:'vaultRead',id:created.board.id,revision:2,previous:true});
   assert.equal(previous.text,text);
-  for(let version=1;version<=7;version++){
-   const legacy=JSON.stringify({schema:'atlas-workspace/'+version,sources:[],presentation:{},checksum:'x'});
-   const result=await run({action:'vaultCreate',name:'存档 v'+version,text:legacy});
-   assert.equal(result.ok,true,'expected v'+version+' to be accepted');
+  const raw=fs.readFileSync(path.join(__dirname,'test-data/dsh-v7-graph-data.json'),'utf8');
+  const localD={...D,'local-1':AtlasWorkspace.source(raw,'local-1','快照 1')};
+  const local=parts=>create(localD,layout(parts),{...active,dataset:'local-1'},camera,view);
+  const note={id:'note-local',x:1,y:2,anchor:null,lost:null,revisions:[{by:'local',at:0,text:'本地便签'}]};
+  const sized={...note,size:{w:200,h:90}};
+  const pen=mark({revisions:[markRev({kind:'pen',points:[[0,0],[1,1]]})]});
+  validateMarks([pen],ids,true,true);
+  for(const invalidPen of [{anchor:'node-a'},{lost:'node-a'},{revisions:[...pen.revisions,markRev()]},{revisions:[markAgentRev(),...pen.revisions]}]){
+   assert.throws(()=>validateMarks([{...pen,...invalidPen}],ids,true,true),isChineseError);
   }
-  for(const schema of ['atlas-workspace/0','atlas-workspace/8','atlas-workspace/7x']){
+  const v8=await save({notes:[sized],marks:[pen]});
+  const v9=await save({notes:[{...sized,collapsed:true}],marks:[pen]});
+  const files=[JSON.parse(await local({})),JSON.parse(await local({notes:[note]})),
+    await save({notes:[note]}),await save({notes:[noteAgent]}),await save({marks:[localMark]}),
+    await save({threads:[localThread]}),v7,v8,v9];
+  for(const [index,file] of files.entries()){
+   assert.equal(file.schema,'atlas-workspace/'+(index+1));
+   const text=JSON.stringify(file);
+   const result=await run({action:'vaultCreate',name:file.schema,text});
+   assert.equal(result.ok,true,file.schema+' '+result.error);
+   assert.equal((await run({action:'vaultRead',id:result.board.id,revision:1})).text,text);
+   await parse(text,D);
+  }
+  const invalid=[
+    {...v9,checksum:'bad'},sign({...v9,schema:v8.schema}),sign({...v8,schema:v7.schema}),
+    sign({...v9,notes:[{...sized,collapsed:false}]}),
+    sign({...v8,notes:[{...sized,size:{w:63,h:99}}]}),
+    sign({...v8,marks:[mark({revisions:[markRev({kind:'pen',points:[[0,0],[1,2]]})]})]}),
+    sign({...v8,marks:[mark({revisions:[markAgentRev({kind:'pen'})]})]}),
+    sign({...files[0],sources:[{id:'local-1',raw:'{}'}]})
+  ];
+  for(const file of invalid){
+   const text=JSON.stringify(file);
+   await assert.rejects(()=>parse(text,D));
+   const result=await run({action:'vaultSave',id:created.board.id,revision:2,text});
+   assert.equal(result.error,'invalid');
+  }
+  let checks=0;
+  const revoked=await service.run({action:'vaultSave',id:created.board.id,revision:2,text:JSON.stringify(v9)},()=>++checks<3);
+  assert.equal(revoked.error,'unavailable');
+  assert.equal((await run({action:'vaultRead',id:created.board.id,revision:2})).text,updated);
+  assert.equal((await run({action:'vaultRead',id:created.board.id,revision:2,previous:true})).text,text);
+  for(const schema of ['atlas-workspace/0','atlas-workspace/10','atlas-workspace/7x']){
    const result=await run({action:'vaultCreate',name:'无效版本',text:JSON.stringify({schema,sources:[],presentation:{},checksum:'x'})});
    assert.equal(result.ok,false);
    assert.equal(result.error,'invalid');

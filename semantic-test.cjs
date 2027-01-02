@@ -18,7 +18,9 @@ const view=M.read(M.catalog()),themesDomain=topic=>M.semanticRegion(view,view.no
 for(const topic of ['分析学','数论','拓扑','概率论']){const d=themesDomain(topic);assert.equal(d.counts.objects,110);assert.equal(d.counts.questions,100);assert.equal(d.counts.materials,10);assert.equal(d.themes.length,4);assert.equal(d.themes.reduce((v,t)=>v+t.questionCount,0),100);for(const m of d.materials){assert.equal(m.questionCount,10);assert.equal(view.byId.get(m.id).kind,'material');assert.ok(m.members.includes(m.representative.id));assert.ok(view.edges.some(e=>e.from===m.representative.id&&e.to===m.id&&e.role==='evidence'&&e.layer==='recorded'))}}
 assert.equal(M.semanticRegion(M.read(M.personal()),['p-q-new']).themes.length,0);
 console.log('PASS 合成主题明确登记；10材料/100实际来源问法的计数及示例问题可回查原关系，未登记主题不凭空生成');
-await p.goto(htmlURL());await p.locator('.node').first().waitFor();await p.locator('#compose').click();
+await p.goto(htmlURL());
+// Compare exact world geometry in the user-selectable static layout.
+await p.evaluate(()=>map.setDynamic(false));await p.locator('.node').first().waitFor();await p.locator('#compose').click();
 await choose('catalog','线性代数',['c-q-0001','c-q-0002','c-a-rayleigh','c-g-spectral'],false,'线性代数 · Rayleigh 商');
 await choose('catalog','分析学');await p.locator('.block-size').nth(1).click();await p.locator('#fit').click();
 await choose('personal','哲学 · 认识',['p-q-new'],true,'哲学 · 问题的出现');const r=await p.locator('#net').boundingBox();await p.mouse.click(r.x+95,r.y+r.height*.69);

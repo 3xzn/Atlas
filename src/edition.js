@@ -176,7 +176,7 @@ function previewEdition(all=false,range=null){
  };
  const validOption=(i,opt,active)=>active.has(i)&&(opt.type!=='thread'||active.has(opt.target));
  const initial=new Map(rows.map((_,i)=>[i,i+1]));
- modal('选编预览 · '+rows.length+' 项','<p>离线明文。仅带出下方类型、标题、正文和勾选的当前批注。请检查正文中的人名和引文。独立标记、空白便签、历史、布局和原始快照均不打包。</p>'+
+ modal('选编预览 · '+rows.length+' 项','<p>离线明文。仅带出下方类型、标题、正文和勾选的当前批注。请检查正文中的人名和引文。画笔笔迹、独立标记、空白便签、历史、布局和原始快照均不打包。</p>'+
   '<div class="edition-controls" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0">'+
    '<output id="edition-summary" role="status" aria-live="polite"></output>'+
    '<button type="button" id="edition-select-all">全选正文</button>'+

@@ -33,7 +33,9 @@ const restoreDemo=async()=>{await p.locator('#close-local').click();await action
 const coreQuestion=core.items.find(e=>e.op==='say'&&e.args.kind==='question').id,coreAccount=core.items.find(e=>e.op==='say'&&e.args.kind==='account').id,coreLast=core.items.at(-1).id;
 const q0=dsh.questions[0],q1=dsh.questions[1],q2=dsh.questions[2],q3=dsh.questions[3],q4=dsh.questions[4],q5=dsh.questions[5];
 
-await p.goto(htmlURL());await p.locator('.node').first().waitFor();assert.equal(await p.locator('#save-presentation').isVisible(),false);
+await p.goto(htmlURL());
+// Compare exact world geometry in the user-selectable static layout.
+await p.evaluate(()=>map.setDynamic(false));await p.locator('.node').first().waitFor();assert.equal(await p.locator('#save-presentation').isVisible(),false);
 await p.locator('#compose').click();await pick('personal',['p-q-idea','p-a-idea'],'原演示布局');const demoSaved=await storage(),demoPos=await p.locator('.node').evaluateAll(ns=>ns.map(n=>[n.dataset.id,n.getAttribute('transform')]));
 let dKey=await opens(dshFile);const privateWrites=await p.evaluate(()=>__writes.length);
 await p.locator('#fit').click();const d0=sc(dKey,q0.id),d1=sc(dKey,q1.id),d2=sc(dKey,q2.id);
@@ -41,11 +43,11 @@ await drag(d0,44,31);await stamp([d0,d1],q0.text);await choose(d2,'Space');await
 assert.equal(await p.locator('.stamp-border').count(),1);assert.equal(await p.evaluate(id=>map.isPinned(id),d0),true);assert.ok(await p.evaluate(id=>cards.has(id),d2));
 await shot('presentation-01-dsh-user-stamp');
 let cKey=await opens(coreFile);const c0=sc(cKey,coreQuestion),c1=sc(cKey,coreAccount),cLast=sc(cKey,coreLast);
-await p.locator('#fit').click();await drag(c0,51,-24);await choose(c1,'Space');await p.locator('#fit').click();assert.ok(await p.evaluate(id=>map.isPinned(id),c0));await shot('presentation-02-core-layout');
+await p.locator('#fit').click();await drag(c0,51,-24);assert.equal(await p.evaluate(id=>map.isPinned(id),c0),false);await p.evaluate(id=>map.pin(id),c0);await choose(c1,'Space');await p.locator('#fit').click();assert.ok(await p.evaluate(id=>map.isPinned(id),c0));await shot('presentation-02-core-layout');
 await switchSource(dKey);assert.equal(await p.locator('.stamp-border').count(),1);
 await p.locator('#compose').click();await pick(dKey,[d0,d1,d2],q0.text);await pick(dKey,[sc(dKey,q3.id),sc(dKey,q4.id),sc(dKey,q5.id)],q3.text);await p.locator('.block-size').nth(1).click();
 await pick(cKey,[c0,c1,cLast],core.items.find(e=>e.id===coreQuestion).args.text);await pick('personal',['p-q-source','p-a-idea'],'合成参照');
-await p.locator('#fit').click();await stamp([d0,d1],q1.text);await choose(c1,'Space');await p.locator('#fit').click();await drag(c0,39,23);await p.locator('#fit').click();
+await p.locator('#fit').click();await stamp([d0,d1],q1.text);await choose(c1,'Space');await p.locator('#fit').click();await drag(c0,39,23);await p.evaluate(id=>map.pin(id),c0);await p.locator('#fit').click();
 await p.locator('#layers').click();await p.locator('[data-layer=candidate]').check();await action('apply-composition-settings');
 assert.equal(await p.locator('.block-row').count(),4);assert.equal(await p.locator('.compact-node').count(),3);assert.equal(await p.locator('.stamp-border').count(),1);await shot('presentation-03-composition-before');
 const original=await geometry(),saved=await save(),planFile=path.join(__dirname,'dist','Atlas-呈现方案-官方测试数据示例.json');await saved.saveAs(planFile);

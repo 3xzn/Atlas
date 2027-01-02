@@ -1,0 +1,45 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const test=require('node:test');
+for(const name of ['model','records','importers','workspace'])require('./src/'+name+'.js');
+const raw=fs.readFileSync(__dirname+'/test-data/dsh-v7-graph-data.json','utf8');
+const source=(id,text=raw)=>AtlasWorkspace.source(text,id,'快照');
+const create=()=>AtlasRecords.catalog({personal:AtlasModel.personal()},{});
+test('local references survive reordered inputs and reject ambiguous snapshots',async()=>{
+ const c=create(),a=source('local-1');
+ c.replace(a.id,a);
+ assert.equal(await c.reference('p-q-proof'),null);
+ const ref=await c.reference(a.nodes[0].id);
+ assert.equal(ref.record,a.nodes[0].recordId);
+ assert.equal(ref.key,undefined);
+ assert.equal(await c.resolve(ref),a.nodes[0].id);
+ const view=c.view();assert.equal(view,c.view());
+ const other=source('local-9');
+ c.replace(other.id,other);
+ assert.equal(await c.resolve(ref),null);
+ assert.notEqual(view,c.view());
+ c.clearImports();
+ assert.equal(await c.resolve(ref),null);
+ assert.equal(c.origins.has(a.nodes[0].id),false);
+ c.replace(other.id,other);
+ assert.equal(await c.resolve(JSON.parse(JSON.stringify(ref))),other.nodes[0].id);
+ const pending=c.resolve(ref);c.clearImports();
+ assert.equal(await pending,null);
+});
+test('same IDs with changed question text invalidate a reference and combined view',async()=>{
+ const c=create(),a=source('local-1'),data=JSON.parse(raw);
+ c.replace(a.id,a);
+ const id=a.nodes.find(n=>n.kind==='question').id,ref=await c.reference(id);
+ data.questions[0].text+=' 修订';
+ const later=source(a.id,JSON.stringify(data));
+ const before=c.view();c.replace(a.id,later);
+ assert.notEqual(c.view().byId.get(id).title,before.byId.get(id).title);
+ assert.equal(await c.resolve(ref),null);
+ assert.equal(await c.resolve(await c.reference(id)),id);
+ assert.throws(()=>c.replace('local-2',later));
+ assert.equal((await c.reference(id)).snapshot.length,64);
+});
+test('research prototype v5 cannot overwrite a production v5 workspace',async()=>{
+ await assert.rejects(AtlasWorkspace.parse(JSON.stringify({schema:'atlas-workspace/5',researchJudgments:[]}),{}),/旧研究原型/);
+});

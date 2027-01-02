@@ -1,6 +1,6 @@
 {
   "name": "dsh-atlas",
-  "version": "0.14.0",
+  "version": "0.15.0-dev.1",
   "description": "Atlas question graph for DeepSeek Harness",
   "private": true,
   "license": "Apache-2.0",
@@ -14,6 +14,7 @@
   "files": [
     "index.js",
     "storage.js",
+    "validate.js",
     "client.js",
     "cordis.patch.yml",
     "icon.svg",

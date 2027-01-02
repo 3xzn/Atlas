@@ -14,7 +14,19 @@ const make=folder=>{
  const service=archiveService({get:name=>name==='storageDomain'?facility:undefined});
  return {run:(body,allowed=true)=>service.run(body,()=>allowed),close:async()=>{await service.close();await facility.closeAll()}};
 };
-const payload=tag=>JSON.stringify({schema:'atlas-workspace/3',sources:[],presentation:{},checksum:tag});
+const samples=new Map();
+async function prepare(){
+ for(const name of ['model','importers','presentation','notes','marks','threads','workspace'])require('../src/'+name+'.js');
+ const camera={cx:0,cy:0,scale:1};
+ const active={dataset:'personal',composing:true,expanded:false,layers:['recorded'],depth:1};
+ const note={id:'note-local',x:1,y:2,anchor:null,lost:null,collapsed:true,size:{w:100,h:40},revisions:[{by:'local',at:0,text:'sample'}]};
+ const composition={map:{locations:[],pins:[],cardOffsets:[],stamps:[],camera:null},cards:[],blocked:[],autoPreview:false,blocks:[],notes:[note]};
+ for(const tag of ['first','last','interrupted','retry','A','B','C','X']){
+   note.revisions[0].text=tag;
+   samples.set(tag,await AtlasWorkspace.create({personal:AtlasModel.personal()},{composition},active,camera,{focus:null,reading:false,camera}));
+ }
+}
+const payload=tag=>{assert.ok(samples.has(tag));return samples.get(tag)};
 // Interrupt only a dedicated child writing a synthetic third revision.
 // Never intercept the desktop process or write outside the fresh fixture.
 const interruptions=['partial','before-rename','after-rename'];
@@ -124,7 +136,7 @@ async function test(){
    console.log('PASS concurrent stale save/delete blocked; prior version retrievable; scoped removal durable');
  }finally{await service.close();fs.rmSync(folder,{recursive:true,force:true})}
 }
-const run=process.argv[2]==='--write-then-exit'?writeThenExit(process.argv[3]):
+const run=prepare().then(()=>process.argv[2]==='--write-then-exit'?writeThenExit(process.argv[3]):
  process.argv[2]==='--interrupt'?interruptSave(process.argv[3],process.argv[4]):
- test().then(async()=>{await checkExit();for(const stage of interruptions)await checkExit(stage)});
+ test().then(async()=>{await checkExit();for(const stage of interruptions)await checkExit(stage)}));
 run.catch(e=>{console.error(e);process.exitCode=1});

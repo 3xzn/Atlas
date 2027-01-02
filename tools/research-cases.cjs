@@ -28,6 +28,7 @@ module.exports=async function cases({tool,writer,exec,call,list,deny,submit,revi
  await deny(expiry);
  console.log('PASS 共同研究拒绝未知范围、越权提案、异源、非所有者、过期、身份变化与并发越界');
  const close=()=>click('[data-act=dismiss-local]');
+ const settled=()=>frame.waitForFunction(()=>document.getElementById('net').dataset.physicsRunning!=='true');
  const pick=async count=>frame.evaluate(count=>{
    setMultiMode(false);clearSelection();
    for(const id of visible.slice(0,count))choose(id,{multi:true});
@@ -59,9 +60,11 @@ module.exports=async function cases({tool,writer,exec,call,list,deny,submit,revi
  await read('viewport',null,'record');
  await read('range',0,'record');
  await frame.evaluate(()=>{cards.add(visible[0]);renderMap();map.resumeCamera({...map.point(visible[0]),cx:map.point(visible[0]).x,cy:map.point(visible[0]).y,scale:1.2})});
+ await settled();
  const card=await read('expanded',null,'record');
  assert.equal(card.title,await frame.evaluate(()=>V.byId.get(visible[0]).title));
  await frame.evaluate(()=>{cards.clear();renderMap();map.fit()});
+ await settled();
  console.log('PASS 视野、展开项和自选范围只发勾选预览，镜头变化拦截交付');
  const accept=async(type,text)=>{
    const answer=submit(text,type);await review();
@@ -74,19 +77,27 @@ module.exports=async function cases({tool,writer,exec,call,list,deny,submit,revi
  const stale=submit('冲突','thread');await review();await pick(1);
  await click('#proposal-add');assert.match(await el('#proposal-error').textContent(),/变化/);
  await click('#proposal-deny');await el('#agent-result').waitFor();await deny(stale);await close();
+ await settled();
  const failed=submit('不应保留','circle');await review();
  const oldCount=await frame.evaluate(()=>{
    const orig=showNotes;
    showNotes=()=>{showNotes=orig;throw Error('synthetic render failure')};
    return marks.length;
  });
- await click('#proposal-add');await deny(failed);
+ await click('#proposal-add');
+ await el('#proposal-error').filter({hasText:'未写入'}).waitFor({timeout:5000});
+ await deny(failed);
  assert.equal(await frame.evaluate(()=>marks.length),oldCount);
  await click('#dialog-close');await pick(1);
+ const pen=await frame.evaluate(()=>{
+   const pen={id:'mark-pen',anchor:null,lost:null,revisions:[{by:'local',at:1,kind:'pen',color:'mint',x:4,y:7,w:80,h:60,points:[[0,0],[1,1]]}]};
+   marks.push(pen);notes[0].size={w:165,h:90};notes[0].collapsed=true;
+   showNotes();persist();return pen;
+ });
  await accept('circle','圈出待辨析概念');await accept('highlight','高亮证据');
  const signed=await frame.evaluate(()=>marks.at(-1).revisions[0]);
  assert.equal(signed.by,'agent');assert.equal(signed.session,'writer-session');assert.equal(signed.kind,'highlight');
- await click('#notes');await click('[data-mark-index="2"]');
+ await click('#notes');await click('[data-mark-index="3"]');
  await el('#mark-color').selectOption('blue');await click('#mark-save');
  const edited=await frame.evaluate(()=>marks.at(-1).revisions.at(-1));
  assert.equal(edited.by,'local');assert.ok(!('ticket' in edited)&&!('session' in edited));
@@ -100,7 +111,7 @@ module.exports=async function cases({tool,writer,exec,call,list,deny,submit,revi
  const rev=await read('history',0,'revision');
  assert.ok(!JSON.stringify(rev).includes('旧文字绝不外发'));
  await frame.evaluate(()=>{addBlock([V.nodes[2].id],'局部排布外的节点');map.fit()});
- await pick(2);
+ await settled();await pick(2);
  const state=()=>frame.evaluate(()=>({points:visible.map(id=>map.point(id)),count:notes.length}));
  const before=await state();
  const noMove=submit('无法排布','arrange');await review();
@@ -131,13 +142,15 @@ module.exports=async function cases({tool,writer,exec,call,list,deny,submit,revi
  const prior=[...boards.values()][0];
  await click('#vault');await click('#vault-save');await el('#vault-consent').check();await click('#vault-confirm');
  await el('#vault').filter({hasText:'v'+(prior.revision+1)}).waitFor();
- const next=[...boards.values()][0];assert.equal(JSON.parse(next.text).schema,'atlas-workspace/7');
+ const next=[...boards.values()][0];assert.equal(JSON.parse(next.text).schema,'atlas-workspace/9');
  assert.equal(next.previous.text,prior.text);
  frame=await remount();await click('#vault');await click('[data-load="0"]');await click('[data-act=apply-workspace]');
  assert.deepEqual(await frame.evaluate(()=>threads[0]),t);
+ assert.deepEqual(await frame.evaluate(()=>marks.find(m=>m.id==='mark-pen')),pen);
+ assert.equal(await frame.evaluate(()=>notes[0].collapsed),true);
  const threadIndex=await frame.evaluate(()=>notes.length+marks.length);
  const shared=await read('history',threadIndex,'revision');
  assert.equal(shared.body,'对照依据');assert.match(shared.title,/Agent/);
  for(const hidden of ['writer-session','临时对照',t.revisions[1].ticket])assert.ok(!JSON.stringify(shared).includes(hidden));
- console.log('PASS v7 实际宿主回调保存和新会话接续，批准一版不泄露其他修订、票据或会话号');
+ console.log('PASS v9 实际宿主回调保存和新会话接续，批准一版不泄露其他修订、票据或会话号');
 };
